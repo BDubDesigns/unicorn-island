@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unicorn Island</title>
-<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers. Walk a little plush character around a tile-based home island with a floating joystick, chop pastel trees for wood and mine rocks for stone with one action button, and sail a boat far out to Pebble Rock, a mining island whose rocks move every day and whose pink rocks hold crystal. Low poly, cel shaded 3D with a soft, cute neocutealism interface.">
+<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers. Walk a plush character around a tile-based home island with a floating joystick, chop pastel trees and mine rocks with one action button, sail far out to Pebble Rock for crystal, and craft a sturdy axe, fences and glowing crystal lamps at a workbench, then place them on the grid and pick them back up. Low poly, cel shaded 3D with a soft neocutealism interface, like a tiny Animal Crossing style sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -42,19 +42,49 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .pop{position:fixed;left:0;top:0;font-weight:700;font-size:22px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;pointer-events:none;white-space:nowrap;animation:rise .9s ease-out forwards}
 .pop.gold{color:var(--gold);font-size:26px}
 @keyframes rise{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}15%{transform:translate(-50%,-80%) scale(1.15);opacity:1}100%{transform:translate(-50%,-190%) scale(1);opacity:0}}
-/* timing cue: sits on the tree or rock, so a thumb on the button never hides it */
-#cue{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;display:none}
-#cue.on{display:block}
-#cue b,#cue i{position:absolute;border-radius:50%;left:0;top:0}
-#cue b{width:54px;height:54px;margin:-27px 0 0 -27px;border:5px solid var(--accent);box-shadow:0 0 0 2.5px var(--ink),inset 0 0 0 2.5px var(--ink)}
-#cue i{width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--accent);border:3px solid var(--ink)}
-#cue.hot b{border-color:var(--gold)} #cue.hot i{background:var(--gold);transform:scale(1.35)}
-#cue.got b{border-color:#fff} #cue.got i{background:#fff}
+/* build button: sits above the action button, same jelly */
+#buildb{position:fixed;right:max(36px,calc(env(safe-area-inset-right) + 28px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 142px));width:72px;height:72px;border-radius:50% 46% 52% 48%/48% 52% 47% 53%;border:3px solid var(--ink);background:var(--butter);box-shadow:0 5px 0 var(--ink);padding:0;display:grid;place-items:center;cursor:pointer;touch-action:none;font:600 13px Fredoka,system-ui,sans-serif;color:var(--ink)}
+#buildb svg{width:38px;height:38px;margin-top:4px}
+#buildb span{margin-top:-6px}
+#buildb.on{background:var(--mint)}
+#buildb.hide{display:none}
+#buildb.bump{animation:jelly .45s}
+#buildb:active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 2px 0 var(--ink)}
+/* build tray: what you're placing, under the HUD so thumbs never cover it */
+#tray{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 96px);transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--cream);border:3px solid var(--ink);border-radius:20px 24px 19px 25px/24px 19px 25px 20px;box-shadow:0 4px 0 var(--ink);padding:6px 8px;rotate:-.5deg;max-width:calc(100vw - 24px)}
+#tray.hide{display:none}
+#tray b{font-weight:700;padding:0 4px 0 6px;white-space:nowrap}
+.chip{display:flex;align-items:center;gap:4px;border:3px solid var(--ink);border-radius:16px 13px 17px 14px/14px 17px 13px 16px;background:var(--lilac);padding:2px 9px 2px 4px;font:700 17px Fredoka,system-ui,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.chip svg{width:30px;height:30px}
+.chip.sel{background:var(--accent);color:#fff}
+.chip.empty{opacity:.45}
+/* craft sheet */
+#craft{position:fixed;left:50%;bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:var(--cream);border:3.5px solid var(--ink);border-radius:26px 30px 25px 31px/30px 25px 31px 26px;box-shadow:0 6px 0 var(--ink);padding:12px 12px 14px;rotate:.4deg}
+#craft.hide{display:none}
+#craft header{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px 6px}
+#craft h2{margin:0;font-size:22px;font-weight:700}
+#craft .x{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--pink);box-shadow:0 3px 0 var(--ink);font:700 22px Fredoka,system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:0;line-height:1}
+.card{display:flex;align-items:center;gap:10px;border:3px solid var(--ink);border-radius:18px 21px 17px 22px/21px 17px 22px 18px;background:#fff;padding:8px;margin-top:8px;box-shadow:0 3px 0 var(--ink)}
+.card:nth-child(2n){rotate:-.4deg}
+.card .ic{width:56px;height:56px;flex:none;border-radius:14px;background:var(--sky);border:2.5px solid var(--ink);display:grid;place-items:center}
+.card .ic svg{width:46px;height:46px}
+.card .tx{flex:1}
+.card .nm{font-weight:700;font-size:18px;line-height:1.1}
+.card .ds{font-size:13px;opacity:.8;line-height:1.2;margin-top:1px}
+.card .cost{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.card .cost span{display:flex;align-items:center;gap:2px;font-weight:700;font-size:14px;background:var(--mint);border:2px solid var(--ink);border-radius:10px;padding:0 6px 0 2px}
+.card .cost span.low{background:var(--pink)}
+.card .cost svg{width:20px;height:20px}
+.card button{flex:none;min-width:78px;height:48px;border-radius:16px 13px 17px 14px/14px 17px 13px 16px;border:3px solid var(--ink);background:var(--accent);color:#fff;font:700 17px Fredoka,system-ui,sans-serif;box-shadow:0 4px 0 var(--ink);cursor:pointer;padding:0 10px}
+.card button:disabled{background:var(--lilac);color:var(--ink);opacity:.7;box-shadow:0 2px 0 var(--ink);cursor:default}
+.card button:not(:disabled):active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 1px 0 var(--ink)}
+.card.bump{animation:jelly .45s}
+#craft .foot{margin:10px 4px 0;font-size:14px;text-align:center}
 #fade{position:fixed;inset:0;background:var(--sky);opacity:0;pointer-events:none}
 #voy{position:fixed;left:50%;top:22%;transform:translateX(-50%);rotate:-.7deg;background:var(--cream);border:3px solid var(--ink);border-radius:20px 25px 21px 26px/25px 20px 26px 21px;box-shadow:0 4px 0 var(--ink);padding:8px 18px;font-weight:700;font-size:19px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none}
 #voy.on{opacity:1}
 #err{position:fixed;inset:auto 12px 12px 12px;background:#fff;border:2px solid #c00;padding:8px;font:13px monospace;display:none;white-space:pre-wrap}
-@media (prefers-reduced-motion:reduce){.pill.bump,#act,#act.jel{animation:none}}
+@media (prefers-reduced-motion:reduce){.pill.bump,#act,#act.jel,#buildb.bump,.card.bump{animation:none}}
 </style>
 </head>
 <body>
@@ -66,9 +96,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <div class="pill" id="place">Home island</div>
   <div class="pill" id="dayp"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="7" fill="#ffc93d" stroke="#4a2850" stroke-width="2.5"/><path d="M17 3V7M17 27V31M3 17H7M27 17H31M7 7L9.5 9.5M24.5 24.5L27 27M7 27L9.5 24.5M24.5 9.5L27 7" stroke="#4a2850" stroke-width="2.5" stroke-linecap="round"/></svg><span id="day">Day 1</span><span class="bar"><i id="dayfill"></i></span></div>
 </div>
-<div id="cue"><b></b><i></i></div>
 <div id="joy"><i></i></div>
 <button id="act" class="idle" aria-label="Action"><svg id="ico" viewBox="0 0 54 54" aria-hidden="true"></svg></button>
+<button id="buildb" class="hide" data-ui aria-label="Build"><svg id="bico" viewBox="0 0 54 54" aria-hidden="true"></svg><span id="blab">Build</span></button>
+<div id="tray" class="hide" data-ui></div>
+<div id="craft" class="hide" data-ui role="dialog" aria-label="Workbench"><header><h2>Workbench</h2><button class="x" id="craftx" aria-label="Close">&times;</button></header><div id="cards"></div><div class="foot" id="craftfoot"></div></div>
 <div id="hint"></div>
 <div id="fade"></div>
 <div id="voy"></div>
@@ -82,11 +114,8 @@ var L = (function () {
     SWING: 0.42,     // one swing, seconds
     WIND: 0.17,      // arm up
     IMPACT: 0.26,    // tool meets wood or stone
-    EARLY: 0.14,     // press this soon before impact still counts as "nice"
-    LATE: 0.08,      // ...or this long after
-    HITS: 3,         // hits to fell a tree
+    HITS: 3,         // hits to fell a tree with the starting axe (see TOOLS for better ones)
     LOGS: 3,         // logs from a tree
-    MAXB: 3,         // most bonus logs from one tree
     REGROW: 30,      // seconds until a stump grows back
     JOY_R: 56,       // joystick throw in px
     DEAD: 0.12,      // joystick dead zone (fraction)
@@ -100,12 +129,13 @@ var L = (function () {
     ROCK_HITS: 4,    // stone from a rock each day
     CRYSTAL_HITS: 3, // crystal from a pink rock each day
     PEBBLE_ROCKS: 9, // rocks on Pebble Rock each day
-    PEBBLE_PINK: 2   // ...of which hold crystal
+    PEBBLE_PINK: 2,  // ...of which hold crystal
+    BENCH_REACH: 1.9 // how close you stand to use the workbench
   };
 
   // Island maps, one character per tile. North is the top row.
   //  ~ water   s sand   g grass   c stone ground   D dock   B boat mooring (water)
-  //  T tree    R rock (home rocks refill each day)  f flowers   @ start
+  //  T tree    R rock (home rocks refill each day)  f flowers   @ start   W workbench
   var MAPS = {
     home: [
       '~~~~~~~~~~~DB~~~~~~~~~',
@@ -116,7 +146,7 @@ var L = (function () {
       '~~~sggggggggggggggs~~~',
       '~~ssgTgggRgggTgggRgs~~',
       '~~sgggggggggggggggggs~',
-      '~~sgRggTggg@gggTggggs~',
+      '~~sgRggTggg@gWgTggggs~',
       '~ssgggggggggggggggggs~',
       '~sggTgggfgggTgggRggss~',
       '~sggggggggggggggggss~~',
@@ -142,7 +172,7 @@ var L = (function () {
       '~~~~~~~D~~~~~~~~~~',
       '~~~~~~~DB~~~~~~~~~']
   };
-  var GROUND = { s: 'sand', g: 'grass', c: 'stone', D: 'dock', T: 'grass', R: 'grass', f: 'grass', '@': 'grass' };
+  var GROUND = { s: 'sand', g: 'grass', c: 'stone', D: 'dock', T: 'grass', R: 'grass', f: 'grass', '@': 'grass', W: 'grass' };
   var HEIGHT = { grass: 0.65, stone: 0.65, sand: 0.5, dock: 0.58 };
 
   function joyVec(dx, dy, R) {
@@ -168,7 +198,8 @@ var L = (function () {
   function inGrid(g, c, r) { return c >= 0 && r >= 0 && c < g.w && r < g.h; }
   function groundOf(g, c, r) { return inGrid(g, c, r) ? g.ground[r * g.w + c] : null; }
   function isSolid(g, c, r) { return inGrid(g, c, r) && g.solid[r * g.w + c] > 0; }
-  function setSolid(g, c, r, on) { if (inGrid(g, c, r)) g.solid[r * g.w + c] = on ? 1 : 0; }
+  // 1 = a blocker with a margin round it (tree, rock, lamp); 2 = fills the whole tile edge to edge (fence)
+  function setSolid(g, c, r, on) { if (inGrid(g, c, r)) g.solid[r * g.w + c] = on === true ? 1 : on ? on : 0; }
   function cellAt(g, x, z) {
     return { c: Math.floor((x - g.cx) / C.TILE + g.w / 2), r: Math.floor((z - g.cz) / C.TILE + g.h / 2) };
   }
@@ -185,7 +216,7 @@ var L = (function () {
     var a = cellAt(g, x - rr, z - rr), b = cellAt(g, x + rr, z + rr);
     for (var c = a.c; c <= b.c; c++) for (var r = a.r; r <= b.r; r++) {
       if (!isSolid(g, c, r)) continue;
-      var p = center(g, c, r), half = C.TILE / 2 - C.INSET;
+      var p = center(g, c, r), half = C.TILE / 2 - (g.solid[r * g.w + c] === 2 ? 0 : C.INSET);
       if (Math.abs(x - p.x) < half + rr && Math.abs(z - p.z) < half + rr) return false;
     }
     return true;
@@ -236,26 +267,19 @@ var L = (function () {
   }
 
   /* ---------- the swing (shared by axe and pickaxe) ---------- */
-  // Press to start; press again as the tool lands for a "nice" hit (a bonus). Mashing early spoils it.
-  function newSwing() { return { on: false, t: 0, hit: false, perfect: false, mashed: false, queued: false }; }
-  function begin(s) { s.on = true; s.t = 0; s.hit = false; s.perfect = false; s.mashed = false; s.queued = false; }
+  // Press to start a swing; pressing again during it queues the next one. No timing game: every hit counts the same.
+  function newSwing() { return { on: false, t: 0, hit: false, queued: false }; }
+  function begin(s) { s.on = true; s.t = 0; s.hit = false; s.queued = false; }
   function press(s) {
     if (!s.on) { begin(s); return 'start'; }
-    var d = s.t - C.IMPACT;
-    if (!s.perfect && !s.mashed && d >= -C.EARLY && d <= C.LATE) {
-      s.perfect = true; s.queued = true;
-      return s.hit ? 'perfectLate' : 'perfect';
-    }
-    if (d < -C.EARLY && !s.perfect) s.mashed = true;
     s.queued = true;
     return 'queued';
   }
-  function inWindow(s) { var d = s.t - C.IMPACT; return s.on && !s.mashed && !s.perfect && d >= -C.EARLY && d <= C.LATE; }
   function step(s, dt) {
     var ev = [];
     if (!s.on) return ev;
     s.t += dt;
-    if (!s.hit && s.t >= C.IMPACT) { s.hit = true; ev.push(s.perfect ? 'impactNice' : 'impact'); }
+    if (!s.hit && s.t >= C.IMPACT) { s.hit = true; ev.push('impact'); }
     if (s.t >= C.SWING) {
       var q = s.queued;
       s.on = false; ev.push('end');
@@ -266,34 +290,30 @@ var L = (function () {
   function cancelQueue(s) { s.queued = false; }
 
   /* ---------- trees ---------- */
-  function newTree() { return { state: 'up', hits: 0, bonus: 0, timer: 0 }; }
-  function hitTree(tr, nice) {
+  function newTree() { return { state: 'up', hits: 0, timer: 0 }; }
+  // need = hits this axe takes to fell a tree (axeHits)
+  function hitTree(tr, need) {
     if (tr.state !== 'up') return 'none';
     tr.hits++;
-    if (nice) tr.bonus = Math.min(C.MAXB, tr.bonus + 1);
-    if (tr.hits >= C.HITS) { tr.state = 'falling'; return 'fell'; }
+    if (tr.hits >= (need || C.HITS)) { tr.state = 'falling'; return 'fell'; }
     return 'hit';
   }
-  function lateBonus(tr) {
-    if ((tr.state === 'up' || tr.state === 'falling') && tr.bonus < C.MAXB) { tr.bonus++; return true; }
-    return false;
-  }
-  function logsOf(tr) { return C.LOGS + tr.bonus; }
+  function logsOf(tr) { return C.LOGS; }
   function felled(tr) { tr.state = 'down'; tr.timer = C.REGROW; }
   function tickTree(tr, dt, blocked) {
     if (tr.state !== 'down') return false;
     tr.timer -= dt;
-    if (tr.timer <= 0 && !blocked) { tr.state = 'up'; tr.hits = 0; tr.bonus = 0; return true; }
+    if (tr.timer <= 0 && !blocked) { tr.state = 'up'; tr.hits = 0; return true; }
     return false;
   }
 
   /* ---------- rocks and the day ---------- */
-  // Each hit gives one stone (or crystal from a pink rock); a nice hit gives one more. A rock is spent until the next day.
+  // Each hit gives one stone (or crystal from a pink rock). A rock is spent until the next day.
   function newRock(kind) { var m = kind === 'crystal' ? C.CRYSTAL_HITS : C.ROCK_HITS; return { kind: kind || 'stone', max: m, left: m }; }
-  function hitRock(rk, nice) {
+  function hitRock(rk) {
     if (rk.left <= 0) return null;
     rk.left--;
-    return { item: rk.kind === 'crystal' ? 'crystal' : 'stone', n: nice ? 2 : 1, spent: rk.left === 0 };
+    return { item: rk.kind === 'crystal' ? 'crystal' : 'stone', n: 1, spent: rk.left === 0 };
   }
   function refillRock(rk) { var was = rk.left < rk.max; rk.left = rk.max; return was; }
   function newClock() { return { day: 1, t: 0 }; }
@@ -322,6 +342,60 @@ var L = (function () {
     return out;
   }
 
+  /* ---------- tools, the catalog and crafting ----------
+     The catalog is plain data. Add a row here (and, if you like, a look in LOOKS in the main script)
+     and it shows up at the workbench. Items with no look of their own get a plain crate, so a
+     generated item can land in the catalog before anyone has drawn it. */
+  var TOOLS = { axe: [null, { name: 'Axe', hits: 3 }, { name: 'Sturdy axe', hits: 2 }] };
+  var CATALOG = {
+    axe2:  { name: 'Sturdy axe', kind: 'tool', tool: 'axe', level: 2, cost: { wood: 6, stone: 4 }, desc: 'Fells a tree in 2 hits, not 3' },
+    fence: { name: 'Fence', kind: 'place', block: 2, cost: { wood: 2 }, desc: 'Joins up with fences beside it' },
+    lamp:  { name: 'Crystal lamp', kind: 'place', block: 1, cost: { wood: 2, stone: 2, crystal: 1 }, desc: 'Glows pink. Crystal is on Pebble Rock' }
+  };
+  var RECIPES = ['axe2', 'fence', 'lamp']; // the order they show at the workbench
+  function newKit() { return { tools: { axe: 1 }, bag: {} }; }
+  function axeHits(kit) { var t = TOOLS.axe[(kit && kit.tools.axe) || 1]; return t ? t.hits : C.HITS; }
+  function shortOf(inv, cost) { var out = {}, any = false; for (var k in cost) { var n = cost[k] - (inv[k] || 0); if (n > 0) { out[k] = n; any = true; } } return any ? out : null; }
+  // 'ok' | 'owned' (tool already that good) | 'short' (not enough stuff) | 'unknown'
+  function craftCheck(inv, kit, id) {
+    var it = CATALOG[id]; if (!it) return 'unknown';
+    if (it.kind === 'tool' && (kit.tools[it.tool] || 0) >= it.level) return 'owned';
+    return shortOf(inv, it.cost) ? 'short' : 'ok';
+  }
+  function craft(inv, kit, id) {
+    var why = craftCheck(inv, kit, id); if (why !== 'ok') return why;
+    var it = CATALOG[id];
+    for (var k in it.cost) inv[k] -= it.cost[k];
+    if (it.kind === 'tool') kit.tools[it.tool] = it.level; else kit.bag[id] = (kit.bag[id] || 0) + 1;
+    return 'ok';
+  }
+  function bagCount(kit) { var n = 0; for (var k in kit.bag) n += kit.bag[k]; return n; }
+
+  /* ---------- building on the tile grid ---------- */
+  // The tile in front of a walker facing yaw (snapped to the four grid directions).
+  function frontCell(g, x, z, yaw) {
+    var k = cellAt(g, x, z), dx = Math.sin(yaw), dz = Math.cos(yaw);
+    if (Math.abs(dx) > Math.abs(dz)) k.c += dx > 0 ? 1 : -1; else k.r += dz > 0 ? 1 : -1;
+    return k;
+  }
+  // Can a block go on (c,r)? me = walker {x,z,rr}; goal = a tile that must stay reachable (the dock end);
+  // keep = tiles to keep clear (the dock). Answers 'ok' or why not.
+  function placeCheck(g, c, r, block, me, goal, keep) {
+    var t = groundOf(g, c, r);
+    if (!t) return 'water';
+    if (t === 'dock') return 'dock';
+    for (var i = 0; i < (keep || []).length; i++) if (Math.abs(keep[i].c - c) <= 1 && Math.abs(keep[i].r - r) <= 1) return 'dock';
+    if (isSolid(g, c, r)) return 'taken';
+    var was = g.solid[r * g.w + c]; g.solid[r * g.w + c] = block || 1;
+    var why = 'ok';
+    if (me && !canStand(g, me.x, me.z, me.rr)) why = 'you';
+    else if (me && goal && !path(g, cellAt(g, me.x, me.z), goal)) why = 'trap';
+    g.solid[r * g.w + c] = was;
+    return why;
+  }
+  // Which of the four neighbours hold a fence? fenceAt(c,r) -> true/false
+  function links(c, r, fenceAt) { return { n: !!fenceAt(c, r - 1), s: !!fenceAt(c, r + 1), w: !!fenceAt(c - 1, r), e: !!fenceAt(c + 1, r) }; }
+
   /* ---------- small helpers ---------- */
   function newInv() { return { wood: 0, stone: 0, crystal: 0 }; }
   function addItem(inv, k, n) { inv[k] = (inv[k] || 0) + n; return inv[k]; }
@@ -332,8 +406,10 @@ var L = (function () {
     makeGrid: makeGrid, groundOf: groundOf, isSolid: isSolid, setSolid: setSolid, cellAt: cellAt, center: center,
     groundAt: groundAt, heightAt: heightAt, canStand: canStand, move: move, walkTile: walkTile, path: path,
     reachCount: reachCount, openCount: openCount, spaced: spaced,
-    newSwing: newSwing, press: press, inWindow: inWindow, step: step, cancelQueue: cancelQueue,
-    newTree: newTree, hitTree: hitTree, lateBonus: lateBonus, logsOf: logsOf, felled: felled, tickTree: tickTree,
+    newSwing: newSwing, press: press, step: step, cancelQueue: cancelQueue,
+    newTree: newTree, hitTree: hitTree, logsOf: logsOf, felled: felled, tickTree: tickTree,
+    TOOLS: TOOLS, CATALOG: CATALOG, RECIPES: RECIPES, newKit: newKit, axeHits: axeHits, shortOf: shortOf, craftCheck: craftCheck, craft: craft, bagCount: bagCount,
+    frontCell: frontCell, placeCheck: placeCheck, links: links,
     newRock: newRock, hitRock: hitRock, refillRock: refillRock, newClock: newClock, tickClock: tickClock, rng: rng, rockSpots: rockSpots,
     newInv: newInv, addItem: addItem, ease: ease, angTo: angTo };
 })();
@@ -351,7 +427,7 @@ const P = {
   sky: 0xcfe9ff, sea: 0x7fd0e6, shallow: 0xa6e3ee, foam: 0xffffff, sand: 0xf6e3b4, grass: 0xa8d98a, grass2: 0x95cf7a, stoneG: 0xd9d3e8,
   trunk: 0x9a6b4a, trunkB: 0xb98a6a, leaf: 0x7fcf7a, leaf2: 0x68c06e, bloom: 0xffb8d6, bloom2: 0xff9cc6, pine: 0x6fbf8f, pine2: 0x5aae7f,
   wood: 0xe8c08a, woodEnd: 0xf3d3a4, bark: 0xc98a5a, rock: 0xc3bfd6, rock2: 0xb1abc9, crystal: 0xff9cd0, crystal2: 0xd7a8ff,
-  plank: 0xd9a877, post: 0x9a6b4a,
+  plank: 0xd9a877, post: 0x9a6b4a, fence: 0xfff1e0, bench: 0xe2b07e, glow: 0xff7fbf, lampPost: 0x8b6a9a,
   skin: 0xf7d7c4, hair: 0x8f5f3e, shirt: 0xff94c2, pants: 0xc9b6f2, shoes: 0xf28fb8, cheeks: 0xf7a1a1, eye: 0x4a2850,
   axe: 0xc6ccd8, ink: 0x4a2850, sail: 0xfff6fb, flower1: 0xffe577, flower2: 0xffffff, flower3: 0xc19af0
 };
@@ -419,7 +495,7 @@ const islands = [
   { id: 'pebble', name: 'Pebble Rock', x: 0, z: -700, theme: 'rock' }
 ];
 const PEBBLE = 1;
-const trees = [], rocks = [];
+const trees = [], rocks = [], benches = [];
 const foamMat = new THREE.MeshBasicMaterial({ color: P.foam, transparent: true, opacity: 0.6, depthWrite: false });
 const hAt = (I, x, z) => L.heightAt(I.g, x, z);
 
@@ -465,6 +541,7 @@ function buildIsland(I, idx) {
   // trees and home rocks from the map
   (g.marks.T || []).forEach(k => { const t = makeTree(I, idx, k); trees.push(t); L.setSolid(g, k.c, k.r, true); });
   (g.marks.R || []).forEach(k => { const rk = makeRock(idx, 'stone'); placeRock(rk, k); rocks.push(rk); });
+  (g.marks.W || []).forEach(k => { benches.push(makeBench(I, idx, k)); L.setSolid(g, k.c, k.r, true); });
   // flowers and tufts on open grass (no collision)
   const fcols = [P.flower1, P.flower2, P.flower3];
   const stemG = new THREE.CylinderGeometry(0.02, 0.02, 0.25, 4), headG = new THREE.IcosahedronGeometry(0.09, 0), tuftG = new THREE.ConeGeometry(0.12, 0.35, 4);
@@ -521,6 +598,74 @@ function makeTree(I, isl, k) {
     kind: 'tree', root, pivot, crown, trunk, stump, h, isl, pink, leafCol: pink ? P.bloom : theme === 'pine' ? P.pine : P.leaf, x, z, cell: k,
     s: L.newTree(), wob: 0, wobV: 0, axis: new THREE.Vector3(1, 0, 0), fall: 0, fallV: 0, landed: 0, grow: 1
   };
+}
+
+/* ---------------- the workbench ---------------- */
+function makeBench(I, idx, k) {
+  const p = L.center(I.g, k.c, k.r), root = new THREE.Group(); root.position.set(p.x, L.HEIGHT.grass, p.z); scene.add(root);
+  const body = new THREE.Group(); root.add(body);
+  const top = mesh(new THREE.BoxGeometry(1.55, 0.2, 0.95), P.bench, { flat: true, line: 0.05 }); top.position.y = 0.8; body.add(top);
+  [[-0.62, -0.33], [0.62, -0.33], [-0.62, 0.33], [0.62, 0.33]].forEach(([x, z]) => {
+    const l = mesh(new THREE.BoxGeometry(0.17, 0.72, 0.17), P.post, { flat: true, line: 0.08 }); l.position.set(x, 0.36, z); body.add(l);
+  });
+  const shelf = mesh(new THREE.BoxGeometry(1.32, 0.08, 0.72), P.bark, { flat: true }); shelf.position.y = 0.26; body.add(shelf);
+  // a hammer and a little log on top
+  const hh = mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.6, 6), P.trunk, { line: 0.12 }); hh.rotation.z = Math.PI / 2; hh.rotation.y = 0.5; hh.position.set(-0.25, 0.94, 0.1); body.add(hh);
+  const hd = mesh(new THREE.BoxGeometry(0.14, 0.14, 0.3), P.axe, { flat: true, line: 0.1 }); hd.position.set(-0.52, 0.96, 0.27); hd.rotation.y = 0.5; body.add(hd);
+  const lg = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.5, 8), P.bark, { flat: true, line: 0.08 }); lg.rotation.x = Math.PI / 2; lg.position.set(0.4, 0.99, -0.05); body.add(lg);
+  // the marker: a pink crystal bobbing above it says "you can use this"
+  const mark = mesh(new THREE.OctahedronGeometry(0.17, 0), P.crystal, { flat: true, line: 0.1, cast: false }); mark.scale.y = 1.5; mark.position.y = 1.75; root.add(mark);
+  return { kind: 'bench', root, body, mark, isl: idx, x: p.x, z: p.z, cell: k, squash: 0 };
+}
+
+/* ---------------- things you make and place ----------------
+   LOOKS draws an item from the catalog. An item with no look gets a crate, so new catalog rows
+   (say, generated ones) can be placed before anyone draws them. */
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+const LOOKS = {
+  fence() {
+    const g = new THREE.Group();
+    const post = mesh(new THREE.BoxGeometry(0.28, 1.0, 0.28), P.fence, { flat: true, line: 0.08 }); post.position.y = 0.5; g.add(post);
+    const cap = mesh(new THREE.ConeGeometry(0.22, 0.22, 4), P.fence, { flat: true, line: 0.08 }); cap.position.y = 1.1; cap.rotation.y = Math.PI / 4; g.add(cap);
+    const railG = new THREE.BoxGeometry(0.12, 0.14, T / 2);
+    const rails = {};
+    [['n', 0, -1], ['s', 0, 1], ['w', -1, 0], ['e', 1, 0]].forEach(([k, dx, dz]) => {
+      const side = new THREE.Group(); side.rotation.y = Math.atan2(dx, dz); g.add(side);
+      [0.36, 0.74].forEach(y => { const r = mesh(railG, P.fence, { flat: true, line: 0.1 }); r.position.set(0, y, T / 4); side.add(r); });
+      rails[k] = side;
+    });
+    g.userData.rails = rails; setLinks(g, {});
+    return g;
+  },
+  lamp() {
+    const g = new THREE.Group();
+    const base = mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.18, 8), P.rock, { flat: true, line: 0.06 }); base.position.y = 0.09; g.add(base);
+    const pole = mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.35, 7), P.lampPost, { flat: true, line: 0.12 }); pole.position.y = 0.85; g.add(pole);
+    const cage = new THREE.Group(); cage.position.y = 1.72; g.add(cage);
+    const roof = mesh(new THREE.ConeGeometry(0.34, 0.26, 6), P.lampPost, { flat: true, line: 0.08 }); roof.position.y = 0.36; cage.add(roof);
+    const floor = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 6), P.lampPost, { flat: true }); floor.position.y = -0.22; cage.add(floor);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, b = mesh(new THREE.BoxGeometry(0.05, 0.46, 0.05), P.lampPost, { flat: true }); b.position.set(Math.cos(a) * 0.2, 0.02, Math.sin(a) * 0.2); cage.add(b); }
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), new THREE.MeshBasicMaterial({ color: P.glow })); gem.scale.y = 1.5; gem.position.y = 0.03; cage.add(gem);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8), new THREE.MeshBasicMaterial({ color: P.glow, transparent: true, opacity: 0.22, depthWrite: false })); halo.position.y = 0.03; cage.add(halo);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), new THREE.MeshBasicMaterial({ color: P.glow, transparent: true, opacity: 0.16, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.03; g.add(pool);
+    g.userData.glow = { gem, halo, pool };
+    return g;
+  },
+  crate() {
+    const g = new THREE.Group();
+    const b = mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), P.bench, { flat: true, line: 0.06 }); b.position.y = 0.45; g.add(b);
+    return g;
+  }
+};
+function setLinks(obj, k) {
+  const r = obj.userData.rails; if (!r) return;
+  const none = !k.n && !k.s && !k.e && !k.w;
+  r.n.visible = !!k.n; r.s.visible = !!k.s; r.e.visible = !!k.e || none; r.w.visible = !!k.w || none;
+}
+function makeLook(id, ghost) {
+  const obj = (LOOKS[id] || LOOKS.crate)();
+  if (ghost) obj.traverse(m => { if (!m.isMesh) return; if (m.material === inkMat) m.visible = false; else m.material = ghostMat; m.castShadow = false; });
+  return obj;
 }
 
 /* ---------------- rocks ---------------- */
@@ -617,9 +762,17 @@ function makeDoll() {
     const e = mesh(new THREE.SphereGeometry(0.038, 8, 6), P.eye, { cast: false }); e.position.set(x, 0.0, 0.255); e.scale.y = 1.3; headG.add(e);
     const c = mesh(new THREE.SphereGeometry(0.045, 8, 6), P.cheeks, { cast: false }); c.position.set(x * 1.6, -0.08, 0.22); c.scale.set(1, 0.6, 0.4); headG.add(c);
   });
-  return { root, body, legs, arms, axeHead, pickHead, head: headG, stride: 0, walk: 0, tool: 'axe' };
+  // the sturdy axe: a bigger stone head with a crystal stud, hidden until you make it
+  const axe2 = new THREE.Group(); axe2.position.set(0, -0.09, 0.44); grip.add(axe2); axe2.visible = false;
+  const a2 = mesh(new THREE.BoxGeometry(0.08, 0.3, 0.2), P.rock, { flat: true, line: 0.12 }); axe2.add(a2);
+  const st = mesh(new THREE.OctahedronGeometry(0.05, 0), P.crystal, { flat: true }); st.position.set(0.05, 0.02, 0); axe2.add(st);
+  return { root, body, legs, arms, axeHead, axe2, pickHead, head: headG, stride: 0, walk: 0, tool: 'axe', axeLevel: 1 };
 }
-function holdTool(k) { if (doll.tool === k) return; doll.tool = k; doll.axeHead.visible = k === 'axe'; doll.pickHead.visible = k === 'pick'; }
+function holdTool(k) { if (doll.tool === k) return; doll.tool = k; showTool(); }
+function showTool() {
+  const axe = doll.tool === 'axe', lv = kit.tools.axe || 1;
+  doll.axeHead.visible = axe && lv < 2; doll.axe2.visible = axe && lv >= 2; doll.pickHead.visible = doll.tool === 'pick';
+}
 
 const actor = {
   pos: new THREE.Vector3(), yaw: Math.PI, speed: C.SPEED, r: C.BODY,
@@ -714,8 +867,13 @@ const Sfx = (() => {
   return {
     init, chime,
     whoosh() { hiss('bandpass', 350, 1600, 1.2, 0.18, 0.06, 0.12); },
-    thunk(nice) { tone('sine', 170, 70, 0.9, 0.14); hiss('bandpass', 1100, 700, 1.4, 0.5, 0.002, 0.07); if (nice) chime(); },
-    clink(nice) { tone('square', 980, 760, 0.12, 0.09); tone('sine', 2400, 1800, 0.16, 0.12); hiss('highpass', 3000, 2000, 1, 0.3, 0.002, 0.05); if (nice) chime(); },
+    thunk(big) { tone('sine', big ? 140 : 170, big ? 52 : 70, big ? 1.0 : 0.9, big ? 0.18 : 0.14); hiss('bandpass', big ? 900 : 1100, 700, 1.4, 0.5, 0.002, 0.07); },
+    clink() { tone('square', 980, 760, 0.12, 0.09); tone('sine', 2400, 1800, 0.16, 0.12); hiss('highpass', 3000, 2000, 1, 0.3, 0.002, 0.05); },
+    craft() { [0, 0.13, 0.26].forEach(d => { tone('sine', 260, 120, 0.6, 0.08, d); hiss('bandpass', 1500, 900, 2, 0.25, 0.002, 0.05, d); }); tone('triangle', 784, 784, 0.18, 0.3, 0.38); tone('triangle', 1175, 1175, 0.16, 0.4, 0.46); },
+    place() { tone('sine', 220, 90, 0.8, 0.12); hiss('lowpass', 800, 300, 0.8, 0.35, 0.003, 0.12); },
+    lift() { tone('sine', 380, 760, 0.2, 0.12); },
+    nope() { tone('square', 200, 170, 0.07, 0.12); },
+    open() { tone('triangle', 660, 990, 0.12, 0.12); },
     crumble() { hiss('lowpass', 900, 200, 0.7, 0.5, 0.01, 0.4); tone('sine', 90, 50, 0.5, 0.3); },
     creak() { tone('sawtooth', 110, 70, 0.08, 0.5); hiss('bandpass', 600, 300, 4, 0.12, 0.05, 0.4); },
     thud() { tone('sine', 80, 34, 1.0, 0.45); hiss('lowpass', 500, 120, 0.7, 0.55, 0.004, 0.35); },
@@ -729,22 +887,35 @@ function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) 
 
 /* ---------------- HUD ---------------- */
 const $ = id => document.getElementById(id);
-const placeEl = $('place'), act = $('act'), ico = $('ico'), cue = $('cue'), fadeEl = $('fade'), voyEl = $('voy');
+const placeEl = $('place'), act = $('act'), ico = $('ico'), fadeEl = $('fade'), voyEl = $('voy');
 const joyEl = $('joy'), knob = joyEl.firstElementChild, hint = $('hint'), dayEl = $('day'), dayFill = $('dayfill');
 const PILLS = { wood: [$('wood'), $('woodp')], stone: [$('stone'), $('stonep')], crystal: [$('crys'), $('crysp')] };
 const touchy = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 const ICONS = {
   axe: '<path d="M20 44 L36 14" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M20 44 L36 14" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M30 9 C40 6 49 12 49 22 C43 20 37 21 33 24 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
   pick: '<path d="M18 46 L34 16" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M18 46 L34 16" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M14 14 C24 6 40 6 48 18 C40 14 26 13 14 14 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
-  anchor: '<circle cx="27" cy="12" r="5" fill="#fff6ee" stroke="#4a2850" stroke-width="4"/><path d="M27 17 V45 M17 24 H37 M10 32 C12 42 20 46 27 46 C34 46 42 42 44 32" fill="none" stroke="#4a2850" stroke-width="4.5" stroke-linecap="round"/>'
+  anchor: '<circle cx="27" cy="12" r="5" fill="#fff6ee" stroke="#4a2850" stroke-width="4"/><path d="M27 17 V45 M17 24 H37 M10 32 C12 42 20 46 27 46 C34 46 42 42 44 32" fill="none" stroke="#4a2850" stroke-width="4.5" stroke-linecap="round"/>',
+  hammer: '<path d="M23 46 L31 22" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M23 46 L31 22" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><rect x="17" y="9" width="26" height="13" rx="4" transform="rotate(18 30 15)" fill="#eef0f6" stroke="#4a2850" stroke-width="3"/>',
+  place: '<rect x="9" y="30" width="36" height="14" rx="4" fill="#d7f4e3" stroke="#4a2850" stroke-width="3"/><path d="M27 7 V27 M17 17 H37" stroke="#4a2850" stroke-width="5.5" stroke-linecap="round"/>',
+  pickup: '<rect x="9" y="30" width="36" height="14" rx="4" fill="#fff0b3" stroke="#4a2850" stroke-width="3"/><path d="M27 27 V8 M18 16 L27 7 L36 16" fill="none" stroke="#4a2850" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+  check: '<path d="M12 28 L23 39 L43 15" fill="none" stroke="#4a2850" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'
 };
-const LABEL = { axe: 'Chop', pick: 'Mine', anchor: 'Sail' };
+const LABEL = { axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up' };
+// pictures of catalog items, for the workbench and the build tray
+const ITEM_SVG = {
+  axe2: '<path d="M20 46 L34 14" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M20 46 L34 14" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M27 7 C40 3 51 11 50 24 C43 21 36 22 30 26 Z" fill="#c3bfd6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M42 14 L45 17 L42 20 L39 17 Z" fill="#ff9cd0" stroke="#4a2850" stroke-width="1.8"/>',
+  fence: '<path d="M5 22 H49 M5 34 H49" stroke="#4a2850" stroke-width="7" stroke-linecap="round"/><path d="M5 22 H49 M5 34 H49" stroke="#fff1e0" stroke-width="3.5" stroke-linecap="round"/><path d="M12 46 V16 L16 11 L20 16 V46 Z M34 46 V16 L38 11 L42 16 V46 Z" fill="#fff1e0" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
+  lamp: '<circle cx="27" cy="18" r="13" fill="#ff7fbf" opacity=".28"/><path d="M27 30 V47 M20 48 H34" stroke="#4a2850" stroke-width="4.5" stroke-linecap="round"/><path d="M17 12 L27 5 L37 12 Z" fill="#8b6a9a" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><rect x="19" y="12" width="16" height="17" rx="3" fill="#fff6ee" stroke="#4a2850" stroke-width="3"/><path d="M27 14 L31 20 L27 27 L23 20 Z" fill="#ff7fbf" stroke="#4a2850" stroke-width="2"/>',
+  crate: '<rect x="10" y="12" width="34" height="32" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><path d="M10 28 H44 M27 12 V44" stroke="#4a2850" stroke-width="2.5"/>'
+};
+const itemSvg = id => '<svg viewBox="0 0 54 54" aria-hidden="true">' + (ITEM_SVG[id] || ITEM_SVG.crate) + '</svg>';
 let iconNow = '';
 function setIcon(k, state) { // state: 'ready' | 'idle' | 'gone' | 'busy'
   if (iconNow !== k) { ico.innerHTML = ICONS[k]; iconNow = k; act.setAttribute('aria-label', LABEL[k]); }
   act.classList.toggle('ready', state === 'ready'); act.classList.toggle('idle', state === 'idle'); act.classList.toggle('gone', state === 'gone');
 }
 const inv = L.newInv();
+const kit = L.newKit(); // tools you own and things in your bag
 function showInv() { for (const k in PILLS) PILLS[k][0].textContent = inv[k]; PILLS.crystal[1].classList.toggle('hide', !inv.crystal); }
 function addItem(k, n) {
   L.addItem(inv, k, n); showInv();
@@ -769,6 +940,7 @@ const joy = { id: null, ox: 0, oy: 0, v: L.joyVec(0, 0) };
 window.addEventListener('pointerdown', e => {
   Sfx.init();
   if (e.target instanceof Node && act.contains(e.target)) return;
+  if (menuOpen || (e.target && e.target.closest && e.target.closest('[data-ui]'))) return;
   if (joy.id !== null) return;
   if (e.clientX > innerWidth * 0.6 && e.pointerType !== 'mouse') return; // right side is for the button
   joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.v = L.joyVec(0, 0);
@@ -791,12 +963,19 @@ act.addEventListener('click', e => { if (e.detail === 0) doAction(); }); // keyb
 window.addEventListener('keydown', e => {
   Sfx.init();
   const k = e.key.toLowerCase(); keys[k] = true;
+  if (menuOpen) {
+    if (/^[1-9]$/.test(k)) { const id = L.RECIPES[+k - 1]; if (id) craftItem(id); }
+    if (k === 'escape' || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) closeCraft();
+  } else if (k === 'b' && !e.repeat) setBuild(!build.on);
+  else if (k === 'escape' && build.on) setBuild(false);
+  else if (build.on && /^[1-9]$/.test(k)) { const id = placeIds()[+k - 1]; if (id) { build.sel = id; renderTray(); } }
   if ((k === ' ' || k === 'e' || k === 'enter') && !e.repeat) { if (document.activeElement !== act || k !== 'enter') { e.preventDefault(); doAction(); } }
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 function moveInput() {
+  if (menuOpen) return { x: 0, y: 0, m: 0 };
   let x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
   if (x || y) { const d = Math.hypot(x, y); return { x: x / d, y: y / d, m: 1 }; }
@@ -829,13 +1008,16 @@ function standAt(i, x, z) { actor.isl = i; actor.pos.set(x, hAt(islands[i], x, z
 function start(d) {
   d = d || {};
   if (d.inv) { Object.assign(inv, d.inv); showInv(); }
+  if (d.kit) { Object.assign(kit.tools, d.kit.tools || {}); Object.assign(kit.bag, d.kit.bag || {}); }
+  (d.placed || []).forEach(q => { if (islands[q.isl] && !L.isSolid(islands[q.isl].g, q.c, q.r)) placeItem(q.id, q.isl, q.c, q.r, false); });
+  showTool();
   if (d.day > 1) { clock.day = d.day | 0; clock.t = +d.t || 0; layoutPebble(clock.day); }
   if (d.isl === PEBBLE) { const I = islands[PEBBLE]; standAt(PEBBLE, I.dockEnd.x - I.out.x * T, I.dockEnd.z - I.out.z * T * 1.5); placeBoat(PEBBLE); }
   else { const s = islands[0].g.marks['@'][0], p = L.center(islands[0].g, s.c, s.r); standAt(0, p.x, p.z); placeBoat(0); }
   camPos.copy(actor.pos).add(CAM_WALK); camLook.copy(actor.pos);
   showDay();
   showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ inv, isl: actor.isl, day: clock.day, t: clock.t })); } catch (e) { }
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ inv, kit, placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r })), isl: actor.isl, day: clock.day, t: clock.t })); } catch (e) { }
   requestAnimationFrame(frame);
 }
 
@@ -851,6 +1033,15 @@ function nearestHit() {
   }
   return best ? { kind: best.kind, h: best, d: bd } : null;
 }
+function nearBench() {
+  let best = null;
+  for (const b of benches) {
+    if (b.isl !== actor.isl) continue;
+    const d = Math.hypot(b.x - actor.pos.x, b.z - actor.pos.z);
+    if (d < C.BENCH_REACH && (!best || d < best.d)) best = { kind: 'bench', b, d };
+  }
+  return best;
+}
 function nearDock() {
   const I = islands[actor.isl];
   if (boat.at !== actor.isl) return null;
@@ -859,24 +1050,21 @@ function nearDock() {
 }
 function pickTarget() {
   if (actor.mode !== 'walk') return null;
-  const a = nearestHit(), b = nearDock();
-  if (a && b) return a.d < b.d ? a : b;
-  return a || b;
+  return [nearestHit(), nearDock(), nearBench()].filter(Boolean).sort((p, q) => p.d - q.d)[0] || null;
 }
 const toolFor = k => k === 'rock' ? 'pick' : 'axe';
 function face(h) { actor.yaw = Math.atan2(h.x - actor.pos.x, h.z - actor.pos.z); }
 function doAction() {
+  if (menuOpen) { closeCraft(); return; }
   if (actor.mode !== 'walk') return;
+  if (build.on) { buildAct(); return; }
   if (!swing.on && target && target.kind === 'boat') { board(); return; }
+  if (!swing.on && target && target.kind === 'bench') { openCraft(target.b); return; }
   const r = L.press(swing);
   if (r === 'start') {
     swingTarget = target && target.h ? target.h : null;
     if (swingTarget) { face(swingTarget); holdTool(toolFor(swingTarget.kind)); }
     Sfx.whoosh();
-    if (swingTarget) tellOnce('timing', 'Tap again when the pink circle shrinks onto the dot for a bonus', 5);
-  } else if ((r === 'perfect' || r === 'perfectLate') && swingTarget) {
-    cue.classList.add('got');
-    if (r === 'perfectLate') niceHit(swingTarget, true);
   }
 }
 function hitPoint(h) {
@@ -884,31 +1072,23 @@ function hitPoint(h) {
   const k = h.kind === 'tree' ? 0.32 : 0.55;
   return new THREE.Vector3(h.x + dx / d * k, (h.kind === 'tree' ? L.HEIGHT.grass + 0.75 : h.root.position.y + 0.45), h.z + dz / d * k);
 }
-function niceHit(h, late) {
-  if (h.kind === 'tree' && late && !L.lateBonus(h.s)) return;
-  const p = hitPoint(h);
-  popText(h.kind === 'tree' ? 'Nice! +1 wood' : 'Nice! +1', p.clone().add(new THREE.Vector3(0, 1.1, 0)), true);
-  for (let i = 0; i < 6; i++) spawn('star', p.x, p.y + 0.3, p.z, (Math.random() - 0.5) * 3, 3 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.6);
-  if (late) { Sfx.chime(); if (h.kind === 'rock') dropFrom(h, h.s.kind === 'crystal' ? 'crystal' : 'stone', 1); }
-  buzz([12, 30, 25]);
-}
-function onImpact(nice) {
+function onImpact() {
   const h = swingTarget;
   if (!h || !canHit(h) || Math.hypot(h.x - actor.pos.x, h.z - actor.pos.z) > C.REACH + 0.6) { L.cancelQueue(swing); return; }
-  if (h.kind === 'tree') return chopTree(h, nice);
-  mineRock(h, nice);
+  if (h.kind === 'tree') return chopTree(h);
+  mineRock(h);
 }
 function chips(p, dx, dz, col, n) {
   for (let i = 0; i < n; i++) spawn('chip', p.x, p.y, p.z, dx * (1.5 + Math.random() * 2.5) + (Math.random() - 0.5) * 2, 2 + Math.random() * 3, dz * (1.5 + Math.random() * 2.5) + (Math.random() - 0.5) * 2, 0.9, col);
 }
-function chopTree(t, nice) {
-  const res = L.hitTree(t.s, nice);
+function chopTree(t) {
+  const res = L.hitTree(t.s, L.axeHits(kit));
   const p = hitPoint(t), dx = actor.pos.x - t.x, dz = actor.pos.z - t.z, d = Math.hypot(dx, dz) || 1;
-  Sfx.thunk(nice); buzz(nice ? [22, 30, 25] : 22);
-  shake = Math.min(1, shake + (nice ? 0.55 : 0.4));
+  const big = kit.tools.axe >= 2;
+  Sfx.thunk(big); buzz(big ? [26, 20, 18] : 22);
+  shake = Math.min(1, shake + (big ? 0.5 : 0.4));
   chips(p, dx / d, dz / d, P.wood, 9);
   for (let i = 0; i < 4; i++) spawn('leaf', t.x + (Math.random() - 0.5) * 1.6, L.HEIGHT.grass + t.h + 0.4 + Math.random(), t.z + (Math.random() - 0.5) * 1.6, (Math.random() - 0.5), 0.5, (Math.random() - 0.5), 1.6, t.leafCol);
-  if (nice) niceHit(t, false);
   // wobble away from the player
   t.axis.set(-dz / d, 0, dx / d);
   t.wobV += res === 'fell' ? 0 : 2.6;
@@ -921,15 +1101,14 @@ function dropFrom(rk, item, n) {
     spawnDrop(item, rk.x + dx / d * 1.05, rk.root.position.y + 0.6, rk.z + dz / d * 0.7, Math.cos(a) * v, 4 + Math.random() * 1.5, Math.sin(a) * v, rk.isl);
   }
 }
-function mineRock(rk, nice) {
-  const out = L.hitRock(rk.s, nice); if (!out) { L.cancelQueue(swing); return; }
+function mineRock(rk) {
+  const out = L.hitRock(rk.s); if (!out) { L.cancelQueue(swing); return; }
   const p = hitPoint(rk), dx = actor.pos.x - rk.x, dz = actor.pos.z - rk.z, d = Math.hypot(dx, dz) || 1;
-  Sfx.clink(nice); buzz(nice ? [18, 30, 22] : 16);
-  shake = Math.min(1, shake + (nice ? 0.45 : 0.3));
+  Sfx.clink(false); buzz(16);
+  shake = Math.min(1, shake + 0.3);
   chips(p, dx / d, dz / d, rk.s.kind === 'crystal' ? P.crystal : P.rock, 8);
   rk.squash = 1;
   dropFrom(rk, out.item, out.n);
-  if (nice) niceHit(rk, false);
   if (out.spent) {
     L.cancelQueue(swing); Sfx.crumble();
     for (let i = 0; i < 6; i++) spawn('puff', rk.x + (Math.random() - 0.5) * 1.2, rk.root.position.y + 0.3, rk.z + (Math.random() - 0.5) * 1.2, (Math.random() - 0.5), 0.7, (Math.random() - 0.5), 0.7);
@@ -944,7 +1123,7 @@ function mineRock(rk, nice) {
 const VOY = { OUT: 3.2, SEA: 2.4, IN: 3.4, DIST: 48, FADE: 0.4 };
 function board() {
   const from = actor.isl, to = from === 0 ? PEBBLE : 0;
-  actor.mode = 'hop'; hideHint(); cue.className = '';
+  actor.mode = 'hop'; hideHint();
   const seat = boat.g.localToWorld(boat.seat.clone());
   hop = { from: actor.pos.clone(), to: seat, t: 0, dur: 0.4, then: () => { actor.mode = 'sail'; Sfx.splash(); voyage = startLeg('out', from, to); } };
   actor.yaw = Math.atan2(seat.x - actor.pos.x, seat.z - actor.pos.z);
@@ -1014,17 +1193,194 @@ function newDay() {
   popText('Day ' + clock.day + '! Rocks refilled', new THREE.Vector3(actor.pos.x, actor.pos.y + 2.2, actor.pos.z), true);
 }
 
+/* ---------------- the workbench: crafting ---------------- */
+const craftEl = $('craft'), cardsEl = $('cards'), footEl = $('craftfoot');
+let menuOpen = false, menuBench = null;
+const RES = k => PILLS[k][1].querySelector('svg').outerHTML;
+function openCraft(b) {
+  menuOpen = true; menuBench = b || benches[0]; L.cancelQueue(swing);
+  if (joy.id !== null) joyEnd({ pointerId: joy.id });
+  hideHint(); Sfx.open(); buzz(8);
+  craftEl.classList.remove('hide'); renderCraft();
+}
+function closeCraft() {
+  if (!menuOpen) return;
+  menuOpen = false; craftEl.classList.add('hide');
+  if (L.bagCount(kit) && !build.on) tellOnce('buildTip', touchy ? 'Tap Build, just above the button, to place what you made' : 'Press B to place what you made', 5);
+}
+function renderCraft() {
+  cardsEl.innerHTML = '';
+  L.RECIPES.forEach((id, i) => {
+    const it = L.CATALOG[id], why = L.craftCheck(inv, kit, id), card = document.createElement('div');
+    card.className = 'card'; card.dataset.id = id;
+    const cost = Object.keys(it.cost).map(k => `<span class="${(inv[k] || 0) < it.cost[k] ? 'low' : ''}">${RES(k)}${Math.min(inv[k] || 0, it.cost[k])}/${it.cost[k]}</span>`).join('');
+    const have = it.kind === 'place' && kit.bag[id] ? ` · ${kit.bag[id]} in your bag` : '';
+    card.innerHTML = `<div class="ic">${itemSvg(id)}</div><div class="tx"><div class="nm">${it.name}</div><div class="ds">${it.desc}${have}</div><div class="cost">${why === 'owned' ? '' : cost}</div></div>`;
+    const btn = document.createElement('button');
+    btn.textContent = why === 'owned' ? 'Made' : 'Craft'; btn.disabled = why !== 'ok';
+    btn.setAttribute('aria-label', (why === 'owned' ? 'Already made ' : 'Craft ') + it.name);
+    btn.addEventListener('click', () => craftItem(id));
+    card.appendChild(btn); cardsEl.appendChild(card);
+  });
+  footEl.textContent = L.bagCount(kit) ? (touchy ? 'Close, then tap Build to place things' : 'Close, then press B to place things') : (touchy ? '' : 'Press 1, 2 or 3 to craft. Esc to close');
+}
+function craftItem(id) {
+  const r = L.craft(inv, kit, id);
+  if (r !== 'ok') { Sfx.nope(); buzz(10); return r; }
+  const it = L.CATALOG[id], b = menuBench || benches[0];
+  showInv(); Sfx.craft(); buzz([14, 40, 14, 40, 30]);
+  b.squash = 1; shake = Math.min(1, shake + 0.2);
+  for (let i = 0; i < 8; i++) spawn('star', b.x, L.HEIGHT.grass + 1.1, b.z, (Math.random() - 0.5) * 3, 3 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.7);
+  popText(it.kind === 'tool' ? it.name + '!' : '+1 ' + it.name, new THREE.Vector3(b.x, L.HEIGHT.grass + 2.2, b.z), true);
+  if (it.kind === 'tool') showTool(); else { build.sel = build.sel && kit.bag[build.sel] ? build.sel : id; bumpBuild = true; }
+  if (menuOpen) { renderCraft(); const c = cardsEl.querySelector(`[data-id="${id}"]`); if (c) c.classList.add('bump'); }
+  return r;
+}
+function stepBench(dt, tt) {
+  for (const b of benches) {
+    b.squash = Math.max(0, b.squash - dt * 3.5);
+    const q = Math.sin(b.squash * Math.PI * 2) * 0.12 * b.squash;
+    b.body.scale.set(1 + q, 1 - q, 1 + q);
+    b.mark.position.y = 1.75 + Math.sin(tt * 2.2) * 0.12; b.mark.rotation.y = tt * 1.5;
+    b.mark.visible = !menuOpen;
+  }
+  if (menuOpen && (actor.isl !== menuBench.isl || Math.hypot(menuBench.x - actor.pos.x, menuBench.z - actor.pos.z) > C.BENCH_REACH + 1)) closeCraft();
+}
+
+/* ---------------- building: place what you made on the tile grid, pick it back up ----------------
+   Build mode aims at the tile in front of you. Walk to aim; the action button places there, or picks up
+   what is already there. Only on your home island for now (visitors' rules come with friends' islands). */
+const placed = []; // { id, isl, c, r, obj, pop }
+const build = { on: false, sel: null, cell: null, why: '', here: null };
+const buildEl = $('buildb'), bico = $('bico'), blab = $('blab'), trayEl = $('tray');
+let bumpBuild = false, buildKey = '';
+const placedAt = (isl, c, r) => placed.find(q => q.isl === isl && q.c === c && q.r === r);
+const fenceAt = isl => (c, r) => { const q = placedAt(isl, c, r); return q && q.id === 'fence'; };
+const canBuildHere = () => actor.isl === 0 && actor.mode === 'walk';
+function placeIds() {
+  const ids = L.RECIPES.filter(id => L.CATALOG[id].kind === 'place');
+  for (const id in kit.bag) if (!ids.includes(id)) ids.push(id);
+  return ids;
+}
+function setBuild(on) {
+  if (on && (!canBuildHere() || menuOpen)) return;
+  if (on === build.on) return;
+  build.on = on; hideHint();
+  if (on) {
+    L.cancelQueue(swing);
+    if (!build.sel || !kit.bag[build.sel]) build.sel = placeIds().find(id => kit.bag[id] > 0) || placeIds()[0];
+    tellOnce('build', touchy ? 'Walk to aim. Tap the button to place, or face something you placed to pick it up' : 'Walk to aim. Space places, or picks up what you face. B when done', 6);
+  }
+  Sfx.open(); renderTray();
+}
+function renderTray() {
+  trayEl.classList.toggle('hide', !build.on);
+  if (!build.on) return;
+  const ids = placeIds();
+  if (build.sel && !kit.bag[build.sel]) { const other = ids.find(id => kit.bag[id] > 0); if (other) build.sel = other; }
+  trayEl.innerHTML = '<b>Build</b>';
+  ids.forEach(id => {
+    const n = kit.bag[id] || 0, b = document.createElement('button');
+    b.className = 'chip' + (id === build.sel ? ' sel' : '') + (n ? '' : ' empty');
+    b.innerHTML = itemSvg(id) + '×' + n; b.setAttribute('aria-label', (L.CATALOG[id] ? L.CATALOG[id].name : id) + ', ' + n + ' in bag');
+    b.addEventListener('click', () => { build.sel = id; Sfx.pop(2); renderTray(); });
+    trayEl.appendChild(b);
+  });
+}
+function updateBuildButton() {
+  if (build.on && !canBuildHere() && actor.mode === 'walk') setBuild(false);
+  const show = !menuOpen && canBuildHere() && (build.on || L.bagCount(kit) > 0 || placed.some(q => q.isl === 0));
+  const key = show + '|' + build.on;
+  if (key !== buildKey) {
+    buildKey = key;
+    buildEl.classList.toggle('hide', !show); buildEl.classList.toggle('on', build.on);
+    bico.innerHTML = build.on ? ICONS.check : ICONS.hammer; blab.textContent = build.on ? 'Done' : 'Build';
+    buildEl.setAttribute('aria-label', build.on ? 'Done building' : 'Build');
+  }
+  if (bumpBuild && show) { bumpBuild = false; buildEl.classList.remove('bump'); void buildEl.offsetWidth; buildEl.classList.add('bump'); }
+}
+buildEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.init(); setBuild(!build.on); });
+buildEl.addEventListener('click', e => { if (e.detail === 0) setBuild(!build.on); });
+$('craftx').addEventListener('click', () => closeCraft());
+
+// the aim marker: an ink-edged tile, mint when you can place, butter to pick up, pink when you can't
+const aimG = new THREE.Group(); scene.add(aimG); aimG.visible = false;
+const aimEdge = new THREE.Mesh(new THREE.PlaneGeometry(T * 0.98, T * 0.98), new THREE.MeshBasicMaterial({ color: P.ink, transparent: true, opacity: 0.55, depthWrite: false }));
+const aimFill = new THREE.Mesh(new THREE.PlaneGeometry(T * 0.8, T * 0.8), new THREE.MeshBasicMaterial({ color: 0xd7f4e3, transparent: true, opacity: 0.75, depthWrite: false }));
+aimEdge.rotation.x = aimFill.rotation.x = -Math.PI / 2; aimFill.position.y = 0.006; aimG.add(aimEdge, aimFill);
+const ghosts = {};
+function ghostOf(id) { if (!ghosts[id]) { ghosts[id] = makeLook(id, true); ghosts[id].visible = false; scene.add(ghosts[id]); } return ghosts[id]; }
+const WHY = { water: "Can't build on water", dock: 'Keep the dock clear', taken: 'Something is already there', you: 'Step back a little first', trap: 'That would block your way to the dock', empty: 'Nothing left to place. Craft more at the workbench' };
+function stepBuild(dt, tt) {
+  for (const id in ghosts) ghosts[id].visible = false;
+  for (const q of placed) {
+    if (q.pop < 1) { q.pop = Math.min(1, q.pop + dt * 3.5); const k = q.pop; q.obj.scale.setScalar(Math.max(0.01, 1 + Math.sin(k * Math.PI) * 0.22 - (1 - k) * (1 - k))); }
+    else q.obj.scale.setScalar(1);
+    const gl = q.obj.userData.glow;
+    if (gl) { const w = 0.5 + 0.5 * Math.sin(tt * 2 + q.c); gl.halo.material.opacity = 0.16 + w * 0.14; gl.halo.scale.setScalar(0.9 + w * 0.2); gl.pool.material.opacity = 0.12 + w * 0.08; }
+  }
+  if (!build.on || actor.mode !== 'walk' || actor.isl !== 0) { aimG.visible = false; build.cell = null; build.why = ''; build.here = null; return; }
+  const I = islands[0], g = I.g, k = L.frontCell(g, actor.pos.x, actor.pos.z, actor.yaw), here = placedAt(0, k.c, k.r);
+  let why;
+  if (here) why = 'pick';
+  else if (!build.sel || !(kit.bag[build.sel] > 0)) why = 'empty';
+  else why = L.placeCheck(g, k.c, k.r, (L.CATALOG[build.sel] || {}).block || 1, { x: actor.pos.x, z: actor.pos.z, rr: actor.r }, I.dockCell, g.marks.D);
+  build.cell = k; build.why = why; build.here = here;
+  const p = L.center(g, k.c, k.r), gy = L.HEIGHT[L.groundOf(g, k.c, k.r)];
+  aimG.visible = true; aimG.position.set(p.x, (gy || 0.08) + 0.02, p.z);
+  aimFill.material.color.setHex(why === 'ok' ? 0xd7f4e3 : why === 'pick' ? 0xfff0b3 : 0xffb3cc);
+  aimFill.material.opacity = 0.6 + 0.2 * Math.sin(tt * 6);
+  if (here) { here.obj.scale.setScalar(1 + 0.05 * Math.sin(tt * 8)); }
+  else if (build.sel && why !== 'empty' && gy) {
+    const gh = ghostOf(build.sel); gh.visible = true; gh.position.set(p.x, gy, p.z);
+    ghostMat.color.setHex(why === 'ok' ? 0xffffff : 0xff6b8a); ghostMat.opacity = 0.45 + 0.12 * Math.sin(tt * 5);
+    if (gh.userData.rails) setLinks(gh, L.links(k.c, k.r, fenceAt(0)));
+  }
+}
+function buildAct() {
+  if (!build.cell) return;
+  if (build.why === 'pick') return pickUp(build.here);
+  if (build.why === 'ok') return placeItem(build.sel, 0, build.cell.c, build.cell.r, true);
+  Sfx.nope(); buzz(10); showHint(WHY[build.why] || "Can't build there", 2.2);
+}
+function placeItem(id, isl, c, r, juice) {
+  const I = islands[isl], it = L.CATALOG[id] || { block: 1 }, p = L.center(I.g, c, r);
+  const obj = makeLook(id); obj.position.set(p.x, L.HEIGHT[L.groundOf(I.g, c, r)] || 0.65, p.z); scene.add(obj);
+  const q = { id, isl, c, r, obj, pop: juice ? 0 : 1 }; placed.push(q);
+  L.setSolid(I.g, c, r, it.block || 1);
+  if (juice) {
+    kit.bag[id]--; if (kit.bag[id] <= 0) delete kit.bag[id];
+    obj.scale.setScalar(0.01); Sfx.place(); buzz(18); shake = Math.min(1, shake + 0.18);
+    for (let i = 0; i < 5; i++) spawn('puff', p.x + (Math.random() - 0.5) * 1.4, L.HEIGHT.grass + 0.15, p.z + (Math.random() - 0.5) * 1.4, (Math.random() - 0.5), 0.5, (Math.random() - 0.5), 0.6);
+    if (id === 'lamp') for (let i = 0; i < 6; i++) spawn('star', p.x, L.HEIGHT.grass + 1.7, p.z, (Math.random() - 0.5) * 2.5, 2 + Math.random() * 2, (Math.random() - 0.5) * 2.5, 0.6);
+  }
+  relink(isl); renderTray();
+  return q;
+}
+function pickUp(q) {
+  const I = islands[q.isl], p = L.center(I.g, q.c, q.r);
+  scene.remove(q.obj); placed.splice(placed.indexOf(q), 1); L.setSolid(I.g, q.c, q.r, false);
+  kit.bag[q.id] = (kit.bag[q.id] || 0) + 1;
+  Sfx.lift(); buzz(12);
+  popText('+1 ' + ((L.CATALOG[q.id] || {}).name || q.id), new THREE.Vector3(p.x, L.HEIGHT.grass + 1.6, p.z), false);
+  for (let i = 0; i < 4; i++) spawn('puff', p.x + (Math.random() - 0.5), L.HEIGHT.grass + 0.2, p.z + (Math.random() - 0.5), 0, 0.7, 0, 0.5);
+  relink(q.isl); renderTray();
+}
+function relink(isl) { const f = fenceAt(isl); placed.forEach(q => { if (q.isl === isl && q.obj.userData.rails) setLinks(q.obj, L.links(q.c, q.r, f)); }); }
+
 /* ---------------- per-frame updates ---------------- */
 function stepActor(dt) {
   const inp = moveInput(), I = islands[actor.isl];
   if (actor.mode === 'walk') {
     // swinging slows you down to a shuffle
-    const sp = actor.speed * inp.m * (swing.on ? 0.25 : 1);
+    // in build mode a light push on the stick only turns you, so you can aim without stepping
+    const turnOnly = build.on && inp.m > 0 && inp.m < 0.3;
+    const sp = turnOnly ? 0 : actor.speed * inp.m * (swing.on ? 0.25 : 1);
     if (inp.m > 0) {
       if (!told.walk) { told.walk = true; showHint(touchy ? 'Walk up to a tree and tap the button' : 'Walk up to a tree and press Space'); }
       const m = L.move(I.g, actor.pos.x, actor.pos.z, actor.pos.x + inp.x * sp * dt, actor.pos.z + inp.y * sp * dt, actor.r);
       actor.pos.x = m[0]; actor.pos.z = m[1];
-      if (!swing.on) actor.yaw = L.angTo(actor.yaw, Math.atan2(inp.x, inp.y), dt * 14);
+      if (!swing.on) actor.yaw = L.angTo(actor.yaw, Math.atan2(inp.x, inp.y), dt * (turnOnly ? 20 : 14));
     }
     // step in toward the target during the wind-up, so the tool really meets it
     if (swing.on && swingTarget && canHit(swingTarget) && swing.t < C.IMPACT) {
@@ -1126,8 +1482,6 @@ function treeGone(t) {
     const k = 0.5 + (i + 0.5) / n * t.h, a = Math.random() * Math.PI * 2, v = 1.2 + Math.random() * 1.6;
     spawnDrop('wood', t.x + dir.x * k, L.HEIGHT.grass + 0.4, t.z + dir.z * k, Math.cos(a) * v, 4.5 + Math.random() * 2.5, Math.sin(a) * v, t.isl);
   }
-  if (t.s.bonus) popText('+' + t.s.bonus + ' bonus wood', new THREE.Vector3(cx, L.HEIGHT.grass + 1.5, cz), true);
-  else if (told.timing && !told.timingAgain) { told.timingAgain = true; showHint('Tip: tap again just as the circle closes on the dot for bonus wood', 5); }
   t.pivot.visible = false; t.stump.visible = true;
   L.felled(t.s);
 }
@@ -1190,8 +1544,19 @@ function stepDrops(dt) {
 }
 
 function updateButton() {
+  if (menuOpen) { target = null; setIcon('hammer', 'gone'); return; }
+  if (build.on && actor.mode === 'walk') {
+    target = null;
+    setIcon(build.why === 'pick' ? 'pickup' : 'place', build.why === 'ok' || build.why === 'pick' ? 'ready' : 'idle');
+    return;
+  }
   target = pickTarget();
   if (actor.mode !== 'walk') { setIcon('anchor', 'gone'); return; }
+  if (target && target.kind === 'bench' && !swing.on) {
+    setIcon('hammer', 'ready');
+    tellOnce('bench', 'Your workbench! ' + (touchy ? 'Tap the hammer' : 'Press Space') + ' to craft', 3.5);
+    return;
+  }
   if (target && target.kind === 'boat' && !swing.on) {
     setIcon('anchor', 'ready');
     tellOnce('boat', (touchy ? 'Tap the anchor' : 'Press Space') + ' to sail to ' + islands[actor.isl === 0 ? PEBBLE : 0].name, 3.5);
@@ -1200,17 +1565,6 @@ function updateButton() {
     setIcon(toolFor(k) === 'pick' ? 'pick' : 'axe', target && target.h || swing.on ? 'ready' : 'idle');
     if (target && target.kind === 'rock' && !swing.on) tellOnce('rock', 'Rocks give stone. Tap to mine', 3);
   }
-}
-// The timing cue sits on the thing you're hitting: a circle that shrinks onto a dot as the tool lands.
-function updateCue() {
-  const h = swingTarget;
-  if (!swing.on || !h || !canHit(h) || swing.t > C.IMPACT + C.LATE || actor.mode !== 'walk') { if (cue.className) cue.className = ''; return; }
-  const [x, y] = screenOf(hitPoint(h).add(new THREE.Vector3(0, 0.25, 0)));
-  const k = Math.max(0, (C.IMPACT - swing.t) / C.IMPACT);
-  cue.style.transform = `translate(${x}px,${y}px)`;
-  cue.firstElementChild.style.transform = `scale(${0.42 + k * 1.6})`;
-  cue.classList.add('on'); cue.classList.toggle('hot', L.inWindow(swing));
-  if (!swing.perfect) cue.classList.remove('got');
 }
 
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
@@ -1250,20 +1604,21 @@ function frame(now) {
   if (L.tickClock(clock, dt)) newDay();
   if (Math.floor(clock.t) !== dayShown) { dayShown = Math.floor(clock.t); showDay(); }
   for (const ev of L.step(swing, dt)) {
-    if (ev === 'impact' || ev === 'impactNice') onImpact(ev === 'impactNice');
+    if (ev === 'impact') onImpact();
     if (ev === 'restart') {
       if (!swingTarget || !canHit(swingTarget)) { const n = nearestHit(); swingTarget = n ? n.h : null; }
       if (swingTarget) { face(swingTarget); holdTool(toolFor(swingTarget.kind)); }
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); updateButton(); stepCamera(dt); updateCue();
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepBench(dt, now / 1000); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepCamera(dt);
   const tt = now / 1000;
   foamMat.opacity = 0.45 + Math.sin(tt * 0.9) * 0.18;
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
   renderer.render(scene, camera);
 }
-window.__ui = { actor, trees, rocks, drops, swing, islands, boat, clock, inv, doAction, L, get voyage() { return voyage; }, get target() { return target; }, newDay, layoutPebble };
+window.__ui = { actor, trees, rocks, drops, swing, islands, boat, clock, inv, kit, benches, placed, build, doAction, L, doll,
+  openCraft, closeCraft, craftItem, setBuild, get menuOpen() { return menuOpen; }, get voyage() { return voyage; }, get target() { return target; }, newDay, layoutPebble };
 
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);

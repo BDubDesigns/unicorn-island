@@ -33,13 +33,16 @@ function goTo(c,r,stop=0.3){
 const approach=h=>{goTo(h.cell.c,h.cell.r);steer(h.x,h.z,1.2,60);};
 const dist=h=>Math.hypot(h.x-A.pos.x,h.z-A.pos.z);
 function nearestOf(list){return list.filter(h=>h.isl===A.isl&&(h.kind==='tree'?h.s.state==='up':h.cell&&h.s.left>0)).sort((a,b)=>dist(a)-dist(b))[0];}
-function swingAt(h,nice,done){
-  tap();
+// hold the rhythm: tap once per swing, counting the hits it takes
+function swingAt(h,done){
+  let impacts=0,was=false;tap();
   for(let k=0;k<400&&!done();k++){
     frame();
-    if(nice&&ui.swing.on&&!ui.swing.perfect&&ui.swing.t>C.IMPACT-0.06&&ui.swing.t<C.IMPACT) tap();
-    if(!nice&&ui.swing.on&&ui.swing.t>C.IMPACT+0.1&&!ui.swing.queued) tap();
+    if(ui.swing.hit&&!was)impacts++;was=ui.swing.on&&ui.swing.hit;
+    if(ui.swing.on&&ui.swing.t>C.IMPACT+0.1&&!ui.swing.queued) tap();
+    if(!ui.swing.on&&!done()) tap();
   }
+  return impacts;
 }
 const sweep=()=>{frame(60);for(let n=0;n<30;n++){const d=ui.drops.find(d=>d.alive&&d.isl===A.isl);if(!d)break;const k=L.cellAt(G(),d.x,d.z);if(!L.isSolid(G(),k.c,k.r))goTo(k.c,k.r);steer(d.x,d.z,0.3,300);frame(30);}};
 
@@ -54,20 +57,17 @@ for(let i=0;i<40;i++){const dx=t.x-A.pos.x,dz=t.z-A.pos.z;key('d',dx>0);key('a',
 assert(dist(t)>=C.TILE/2-C.INSET+C.BODY-0.01,'cannot walk into a tree ('+dist(t).toFixed(2)+')');
 assert(dist(t)<C.REACH,'close enough to chop');
 assert.strictEqual(ui.target&&ui.target.kind,'tree','button targets the tree');
-// 2) chop with good timing: the cue shows on the tree, then three nice hits
-tap();frame(5);const cue=w.document.getElementById('cue');assert(cue.classList.contains('on'),'timing cue shows during the swing');
-for(let i=0;i<12;i++)frame();
-// finish this first swing plainly, then chop nicely
-for(let k=0;k<60&&ui.swing.on;k++)frame();
-swingAt(t,true,()=>t.s.state!=='up');
-assert(t.s.state!=='up','tree fell');assert(t.s.bonus>=2,'nice hits give bonus ('+t.s.bonus+')');
+// 2) chop: no timing cue any more, three plain hits fell a tree
+assert(!w.document.getElementById('cue'),'timing cue is gone');
+let hits=swingAt(t,()=>t.s.state!=='up');
+assert(t.s.state!=='up','tree fell');assert.strictEqual(t.s.hits,3,'three hits with the starting axe');
 frame(250);sweep();
-const woodGot=ui.inv.wood;console.log('wood after chop',woodGot,'bonus',t.s.bonus);
-assert.strictEqual(woodGot,C.LOGS+t.s.bonus,'all logs collected');
+const woodGot=ui.inv.wood;console.log('wood after chop',woodGot);
+assert.strictEqual(woodGot,C.LOGS,'all logs collected');
 // 3) mine a home rock to empty, then a new day refills it
 let rk=nearestOf(ui.rocks.filter(r=>r.isl===0));approach(rk);
 assert(dist(rk)<C.REACH,"near rock "+dist(rk).toFixed(2)+" "+JSON.stringify(rk.cell)+" at "+JSON.stringify(L.cellAt(G(),A.pos.x,A.pos.z)));frame(2);assert.strictEqual(ui.target.kind,'rock','button targets the rock');
-swingAt(rk,false,()=>rk.s.left===0);
+swingAt(rk,()=>rk.s.left===0);
 assert.strictEqual(rk.s.left,0,'rock spent');frame(120);sweep();
 assert.strictEqual(ui.inv.stone,C.ROCK_HITS,'one stone per plain hit ('+ui.inv.stone+')');
 frame(5);assert(!ui.target||ui.target.h!==rk,'spent rock is not a target');
@@ -86,7 +86,7 @@ assert(L.canStand(G(),A.pos.x,A.pos.z),'standing on the Pebble dock');
 const pr=ui.rocks.filter(r=>r.isl===1&&r.cell);assert.strictEqual(pr.length,C.PEBBLE_ROCKS);assert.strictEqual(pr.filter(r=>r.s.kind==='crystal').length,C.PEBBLE_PINK);
 const pink=pr.filter(r=>r.s.kind==='crystal').sort((a,b)=>dist(a)-dist(b))[0];
 approach(pink);assert(dist(pink)<C.REACH,"near pink rock");
-swingAt(pink,false,()=>pink.s.left===0);frame(120);sweep();
+swingAt(pink,()=>pink.s.left===0);frame(120);sweep();
 assert.strictEqual(ui.inv.crystal,C.CRYSTAL_HITS,'crystal collected');
 assert(!w.document.getElementById('crysp').classList.contains('hide'),'crystal pill shows');
 // 6) a new day while on Pebble waits; layout changes once you leave
@@ -99,7 +99,76 @@ assert.strictEqual(A.isl,0,'back home');
 const after=ui.rocks.filter(r=>r.isl===1&&r.cell);assert.strictEqual(after.length,C.PEBBLE_ROCKS);
 assert.notStrictEqual(after.map(r=>r.cell.c+','+r.cell.r).join(' '),before,'new rock spots for the new day');
 assert(after.every(r=>r.s.left===r.s.max),'new rocks are full');
-// 7) the joystick still walks
+// 7) the workbench: walk up, tap, the craft sheet opens
+const doc=w.document,B=ui.benches[0],craftEl=doc.getElementById('craft');
+assert(B&&L.isSolid(G(),B.cell.c,B.cell.r),'workbench stands on its tile');
+assert(doc.getElementById('buildb').classList.contains('hide'),'no Build button before you have anything to place');
+goTo(B.cell.c,B.cell.r);steer(B.x,B.z,1.3,80);frame(2);
+assert.strictEqual(ui.target&&ui.target.kind,'bench','button targets the workbench');
+assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Craft');
+tap();frame(2);assert(ui.menuOpen&&!craftEl.classList.contains('hide'),'craft sheet open');
+const cards=[...doc.querySelectorAll('#cards .card')];assert.strictEqual(cards.length,3,'three recipes');
+const btn=id=>doc.querySelector('#cards .card[data-id="'+id+'"] button');
+// stock up so all three can be made (the toy run above already earned some)
+Object.assign(ui.inv,{wood:20,stone:10,crystal:2});ui.closeCraft();frame(2);tap();frame(2);
+assert(!btn('axe2').disabled,'axe craftable');
+btn('axe2').click();frame(3);
+assert.strictEqual(ui.kit.tools.axe,2,'sturdy axe made');assert.strictEqual(btn('axe2').textContent,'Made');assert(btn('axe2').disabled,'only once');
+assert(ui.doll.axe2.visible||ui.doll.tool!=='axe','sturdy axe in hand');
+assert.strictEqual(ui.inv.wood,20-L.CATALOG.axe2.cost.wood);
+btn('fence').click();btn('fence').click();btn('fence').click();btn('lamp').click();frame(2);
+assert.deepStrictEqual({...ui.kit.bag},{fence:3,lamp:1},'bag holds 3 fences and a lamp');
+assert(ui.menuOpen,'still open after crafting');
+key('Escape',true);key('Escape',false);frame(2);assert(!ui.menuOpen&&craftEl.classList.contains('hide'),'Esc closes');
+// a short craft check with not enough stuff
+Object.assign(ui.inv,{wood:0,stone:0,crystal:0});frame(2);tap();frame(2);assert(btn('fence').disabled&&btn('lamp').disabled,'cannot craft with nothing');
+doc.getElementById('craftx').click();frame(2);assert(!ui.menuOpen,'X closes');
+// 8) sturdy axe fells in two
+t=nearestOf(ui.trees);approach(t);hits=swingAt(t,()=>t.s.state!=='up');assert.strictEqual(t.s.hits,2,'two hits with the sturdy axe');frame(250);sweep();
+// 9) build mode: place fences in a row, they link, pick one back up
+const bb=doc.getElementById('buildb');assert(!bb.classList.contains('hide'),'Build button shows once you have things to place');
+const H=ui.islands[0].g;
+// find an open 3-tile row of grass, away from the dock, to build along
+let row=null;
+for(let r=3;r<H.h-3&&!row;r++)for(let c=3;c<H.w-6&&!row;c++){
+  let good=true;for(let dc=0;dc<=2;dc++)for(let dr=0;dr<=1;dr++){if(L.groundOf(H,c+dc,r+dr)!=='grass'||L.isSolid(H,c+dc,r+dr))good=false;}
+  if(good)row={c,r};
+}
+assert(row,'found room to build');
+goTo(row.c,row.r);
+const faceSouth=()=>{A.yaw=0;frame(2);};
+const stepEast=()=>{const q=L.center(H,L.cellAt(H,A.pos.x,A.pos.z).c+1,row.r);steer(q.x,q.z,0.2);};
+bb.dispatchEvent(new w.Event('pointerdown',{bubbles:true,cancelable:true}));frame(2);
+assert(ui.build.on&&bb.classList.contains('on'),'build mode on');assert(!doc.getElementById('tray').classList.contains('hide'),'tray shows');
+assert.strictEqual(doc.querySelectorAll('#tray .chip').length,2,'fence and lamp chips');
+goTo(row.c,row.r);A.yaw=Math.PI;const nz=A.pos.clone();
+{const e=(type,x,y)=>{const ev=new w.Event(type,{bubbles:true});Object.assign(ev,{clientX:x,clientY:y,pointerId:7,pointerType:'touch'});doc.getElementById('c').dispatchEvent(ev);};
+ e('pointerdown',100,500);e('pointermove',100,500+C.JOY_R*0.22);frame(20);e('pointerup',100,512);}
+assert(Math.abs(Math.cos(A.yaw)-1)<0.05,'a light push turns you to face south');assert(A.pos.distanceTo(nz)<0.01,'...without stepping');
+for(let i=0;i<3;i++){goTo(row.c+i,row.r);faceSouth();assert.strictEqual(ui.build.why,'ok','fence spot '+i+' ok');assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Place');tap();frame(30);}
+const fences=ui.placed.filter(q=>q.id==='fence');assert.strictEqual(fences.length,3,'three fences placed');assert(!ui.kit.bag.fence,'fence bag empty');
+fences.forEach(q=>assert.strictEqual(L.groundOf(H,q.c,q.r),'grass')&&0);
+assert(fences.every(q=>q.r===row.r+1&&L.isSolid(H,q.c,q.r)),'fences on the row below, tiles blocked');
+const mid=fences.find(q=>q.c===row.c+1).obj.userData.rails;assert(mid.e.visible&&mid.w.visible&&!mid.n.visible,'middle fence links both ways');
+// the fence row really blocks walking south
+goTo(row.c+1,row.r);for(let i=0;i<40;i++){key('s',true);frame();}key('s',false);frame();
+assert(L.cellAt(H,A.pos.x,A.pos.z).r===row.r,'fence stops you');
+// facing a fence: button is pick up; picking it up returns it to the bag
+assert.strictEqual(ui.build.why,'pick');assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Pick up');
+tap();frame(5);assert.strictEqual(ui.kit.bag.fence,1,'fence back in bag');assert.strictEqual(ui.placed.filter(q=>q.id==='fence').length,2);
+assert(!L.isSolid(H,row.c+1,row.r+1),'tile free again');
+const left=ui.placed.find(q=>q.c===row.c).obj.userData.rails;assert(left.e.visible&&left.w.visible&&!left.n.visible&&!left.s.visible,'lone fence shows as a short segment');
+// select the lamp with key 2 and place it in the gap
+key('2',true);key('2',false);frame(2);assert.strictEqual(ui.build.sel,'lamp');tap();frame(30);
+assert(ui.placed.some(q=>q.id==='lamp'&&q.c===row.c+1&&q.r===row.r+1),'lamp placed in the gap');
+// refusals: on water, and next to the dock
+const DE=ui.islands[0].dockCell;goTo(DE.c,DE.r+2);key('w',true);frame(3);key('w',false);frame(2);
+assert(['dock','pick','empty'].includes(ui.build.why),'dock area refused ('+ui.build.why+')');
+// done: B leaves build mode; the action button chops again
+key('b',true);key('b',false);frame(2);assert(!ui.build.on&&doc.getElementById('tray').classList.contains('hide'),'B ends build mode');
+// placed things survive the hot snapshot shape
+assert(ui.placed.every(q=>typeof q.c==='number'&&q.isl===0));
+// 10) the joystick still walks
 const ev=(type,x,y,id=1)=>{const e=new w.Event(type,{bubbles:true});Object.assign(e,{clientX:x,clientY:y,pointerId:id,pointerType:'touch'});w.document.getElementById('c').dispatchEvent(e);};
 goTo(s0.c,s0.r);const p0=A.pos.clone();ev('pointerdown',100,500);ev('pointermove',100,560);frame(20);ev('pointerup',100,560);
 console.log('joystick moved z by',(A.pos.z-p0.z).toFixed(2));assert(A.pos.z-p0.z>1);
