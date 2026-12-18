@@ -2,7 +2,7 @@
   "name": "unicorn-island",
   "private": true,
   "scripts": {
-    "test": "node test/logic.test.js index.html && node test/game.test.js index.html"
+    "test": "node test/logic.test.js index.html && node test/game.test.js index.html && node test/save.test.js index.html"
   },
   "devDependencies": {
     "jsdom": "24.1.3",
