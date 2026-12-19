@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unicorn Island</title>
-<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers. Walk a plush character around a tile-based home island with a floating joystick, chop pastel trees and mine rocks with one action button, sail far out to Pebble Rock for crystal, and carry it all in a five slot quick bar, bonk Clacker the beach crab for meat, claws and shells, and craft a sturdy axe, claw gloves, fences, glowing crystal lamps, a shell chest with quick stack and a bed from a tabbed workbench, then place them on the grid and pick them back up. A gear screen holds one slot per job (axe, pickaxe, weapon) and the right tool comes out by itself, stacks drag between slots with a long press, and five hearts take crab pinches, with a soft faint that wakes you at home. Ten minutes of sun and five of moonlit night run on the game clock, with shadows that swing round as the sun moves, and each sunrise washes up shells, sprouts saplings and sometimes a glimmer rock with crystal. Your first unicorn comes to say hi and you give it a name: call it from anywhere, hop on and gallop with the same stick, and leap the river to Starflower Meadow, where glowing starflowers grow that make it a flower crown. Low poly, cel shaded 3D with a soft neocutealism interface, like a tiny Animal Crossing style sandbox.">
+<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound and start over. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -132,7 +132,36 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #gearb span{margin-top:-7px}
 #gearb.hide{display:none}
 #gearb.bump{animation:jelly .45s}
-.hud{right:max(72px,calc(env(safe-area-inset-right) + 72px))}
+.hud{right:max(132px,calc(env(safe-area-inset-right) + 132px))}
+/* menu button: beside Gear; the pause sheet */
+#menub{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(72px,calc(env(safe-area-inset-right) + 72px));width:52px;height:52px;border-radius:48% 52% 46% 54%/52% 47% 53% 48%;border:3px solid var(--ink);background:var(--cream);box-shadow:0 4px 0 var(--ink);padding:0;display:grid;place-items:center;cursor:pointer;touch-action:none;font:600 11px Fredoka,system-ui,sans-serif;color:var(--ink);rotate:1.5deg}
+#menub svg{width:25px;height:25px;margin-top:4px}
+#menub span{margin-top:-8px}
+#menub.hide{display:none}
+#menub:active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 1px 0 var(--ink)}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:58px;margin-top:8px;border:3px solid var(--ink);border-radius:18px 21px 17px 22px/21px 17px 22px 18px;background:#fff;box-shadow:0 3px 0 var(--ink);padding:6px 12px;font:600 18px Fredoka,system-ui,sans-serif;color:var(--ink);text-align:left;cursor:pointer}
+.prow:nth-child(2n){rotate:-.4deg}
+.prow small{display:block;font-size:13px;font-weight:500;opacity:.75;line-height:1.15}
+.prow:active{transform:translateY(3px) scale(1.02,.95);box-shadow:0 1px 0 var(--ink)}
+.tog{flex:none;width:62px;height:34px;border-radius:18px;border:3px solid var(--ink);background:var(--lilac);position:relative;transition:background-color .2s}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);transition:transform .2s}
+.tog.on{background:var(--mint)}
+.tog.on::after{transform:translateX(27px)}
+.big{display:block;width:100%;margin-top:12px;border:3px solid var(--ink);border-radius:18px 15px 19px 16px/16px 19px 15px 18px;background:var(--accent);color:#fff;font:700 20px Fredoka,system-ui,sans-serif;box-shadow:0 4px 0 var(--ink);padding:10px;cursor:pointer}
+.big.soft{background:var(--mint);color:var(--ink)}
+.big:active{transform:translateY(3px) scale(1.03,.94);box-shadow:0 1px 0 var(--ink)}
+#pconfirm p{margin:4px 6px 2px;font-size:17px;line-height:1.35}
+#pconfirm.hide,#pmain.hide{display:none}
+/* hit progress: little pips over what you're chopping, mining or bonking */
+#pips{position:fixed;left:0;top:0;transform:translate(-50%,-100%);display:none;gap:4px;padding:4px 6px;background:var(--cream);border:2.5px solid var(--ink);border-radius:12px 14px 11px 15px/14px 11px 15px 12px;box-shadow:0 3px 0 var(--ink);pointer-events:none;transition:opacity .25s}
+#pips.on{display:flex}
+#pips i{width:11px;height:11px;border-radius:50%;border:2.5px solid var(--ink);background:#fff}
+#pips i.f{background:var(--accent)}
+#pips i.n{animation:pip .3s ease-out}
+#pips.done i{background:var(--gold)}
+@keyframes pip{0%{transform:scale(1.8)}100%{transform:scale(1)}}
+#hint{pointer-events:auto;cursor:pointer}
+#hint.off{pointer-events:none}
 #gearb:active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 1px 0 var(--ink)}
 /* gear sheet: one big slot per job, your bar under them */
 .gearrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 4px}
@@ -170,7 +199,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .chip:active{transform:translateY(2px) scale(1.05,.92)}
 #nmok{display:block;width:100%;margin-top:12px;border:3px solid var(--ink);border-radius:18px 15px 19px 16px/16px 19px 15px 18px;background:var(--accent);color:#fff;font:700 20px Fredoka,system-ui,sans-serif;box-shadow:0 4px 0 var(--ink);padding:9px 10px;cursor:pointer}
 #nmok:active{transform:translateY(3px) scale(1.03,.94);box-shadow:0 1px 0 var(--ink)}
-@media (prefers-reduced-motion:reduce){#callb.bump{animation:none}}
+@media (prefers-reduced-motion:reduce){#callb.bump{animation:none}#pips i.n{animation:none}}
 @media (prefers-reduced-motion:reduce){.pill.bump,#act,#act.jel,#buildb.bump,#gearb.bump,.card.bump,.slot.bump,#bar.shake,.grid.shake,#hearts.shake,#hearts .h.pop{animation:none}}
 </style>
 </head>
@@ -186,13 +215,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <button id="buildb" class="hide" data-ui aria-label="Build"><svg id="bico" viewBox="0 0 54 54" aria-hidden="true"></svg><span id="blab">Build</span></button>
 <div id="bar" data-ui role="toolbar" aria-label="Your bar"></div>
 <div id="hearts" role="img" aria-label="Hearts"></div>
+<button id="menub" data-ui aria-label="Menu"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="13" y="11" width="10" height="32" rx="4" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/><rect x="31" y="11" width="10" height="32" rx="4" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/></svg><span>Menu</span></button>
+<div id="pause" class="sheet hide" data-ui role="dialog" aria-label="Paused"><header><h2>Paused</h2><button class="x" id="pausex" aria-label="Close">&times;</button></header>
+<div id="pmain"><button class="prow" id="psound" role="switch" aria-checked="true"><span>Sound<small>Chops, clinks and neighs</small></span><span class="tog on" id="ptog"></span></button>
+<button class="prow" id="ptips"><span>Show tips again<small>The little how-to bubbles come back once each</small></span></button>
+<button class="prow" id="pnew"><span>Start over<small>A brand new island, from the very start</small></span></button>
+<button class="big" id="pgo">Keep playing</button></div>
+<div id="pconfirm" class="hide"><p id="pask">Start a brand new island?</p><button class="big" id="pyes">Yes, start fresh</button><button class="big soft" id="pno">No, keep my island</button></div></div>
 <button id="gearb" data-ui aria-label="Gear"><svg id="gico" viewBox="0 0 54 54" aria-hidden="true"></svg><span>Gear</span></button>
 <div id="craft" class="sheet hide" data-ui role="dialog" aria-label="Workbench"><header><h2>Workbench</h2><button class="x" id="craftx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs" role="tablist"></div><div id="cards"></div><div class="foot" id="craftfoot"></div></div>
 <div id="chest" class="sheet hide" data-ui role="dialog" aria-label="Shell chest"><header><h2>Shell chest</h2><button class="x" id="chestx" aria-label="Close">&times;</button></header><div class="lab">In the chest</div><div class="grid" id="cslots"></div><div class="lab">Your bar &middot; tap a stack to move it</div><div class="grid mine" id="bslots"></div><button id="qs">Quick stack<small>Puts away anything this chest already holds</small></button><div class="foot" id="chestfoot"></div></div>
 <div id="gear" class="sheet hide" data-ui role="dialog" aria-label="Gear"><header><h2>Gear</h2><button class="x" id="gearx" aria-label="Close">&times;</button></header><div class="gearrow" id="gslots"></div><div class="lab">Your bar &middot; tap a tool to put it on</div><div class="grid mine" id="gbar"></div><div class="foot" id="gearfoot"></div></div>
 <button id="callb" class="hide" data-ui aria-label="Call your unicorn"><svg id="cico" viewBox="0 0 54 54" aria-hidden="true"></svg><span>Call</span></button>
 <div id="namer" class="sheet hide" data-ui role="dialog" aria-label="Name your unicorn"><header><h2><svg id="nmico" viewBox="0 0 54 54" aria-hidden="true"></svg>A unicorn came to say hi!</h2></header><div class="lab">What will you call your unicorn? Pick one or type your own</div><input id="nmin" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type a name" aria-label="Your unicorn's name"><div class="chips" id="nmchips"></div><button id="nmok">That's it!</button></div>
-<div id="hint"></div>
+<div id="hint" data-ui></div>
+<div id="pips" aria-hidden="true"></div>
 <div id="say" aria-live="polite"></div>
 <div id="hurt"></div>
 <div id="drag"></div>
@@ -496,6 +533,8 @@ var L = (function () {
 
   /* ---------- trees ---------- */
   function newTree() { return { state: 'up', hits: 0, timer: 0 }; }
+  // how far along a job is, 0 on the first hit to 1 on the last (sounds climb as you go)
+  function hitProg(done, need) { return need > 1 ? Math.max(0, Math.min(1, (done - 1) / (need - 1))) : 1; }
   // need = hits this axe takes to fell a tree (axeHits)
   function hitTree(tr, need) {
     if (tr.state !== 'up') return 'none';
@@ -841,7 +880,7 @@ var L = (function () {
   function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
   function angTo(a, b, k) { var d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * Math.min(1, k); }
 
-  return { C: C, MAPS: MAPS, HEIGHT: HEIGHT, joyVec: joyVec,
+  return { C: C, MAPS: MAPS, HEIGHT: HEIGHT, joyVec: joyVec, hitProg: hitProg,
     makeGrid: makeGrid, groundOf: groundOf, isSolid: isSolid, setSolid: setSolid, cellAt: cellAt, center: center,
     groundAt: groundAt, heightAt: heightAt, canStand: canStand, move: move, walkTile: walkTile, path: path,
     reachCount: reachCount, openCount: openCount, spaced: spaced, landFrom: landFrom, leapFrom: leapFrom, leapAt: leapAt, uniPath: uniPath, NAMES: NAMES, cleanName: cleanName, wears: wears,
@@ -1396,10 +1435,11 @@ function bonkCrab(cr) {
   const dmg = L.weaponDmg(kit), res = L.hitCrab(cr.s, dmg); if (res === 'none') { L.cancelQueue(swing); return; }
   const dx = cr.x - actor.pos.x, dz = cr.z - actor.pos.z, d = Math.hypot(dx, dz) || 1;
   const p = hitPoint(cr);
-  Sfx.bonk(dmg > 1); buzz(dmg > 1 ? [20, 20, 20] : 18); shake = Math.min(1, shake + (dmg > 1 ? 0.35 : 0.25));
+  Sfx.bonk(dmg > 1, L.hitProg(C.CRAB_HP - cr.s.hp, C.CRAB_HP)); buzz(dmg > 1 ? [20, 20, 20] : 18);
+  showPips(cr, C.CRAB_HP - cr.s.hp, C.CRAB_HP, res === 'down'); shake = Math.min(1, shake + (dmg > 1 ? 0.35 : 0.25));
   cr.squash = 1; cr.stun = 0.6; cr.wind = 0; cr.cool = Math.max(cr.cool, 0.8); cr.kb = { vx: dx / d * 5, vz: dz / d * 5, t: 0.18 };
   for (let i = 0; i < 5 * dmg; i++) spawn('star', p.x, p.y + 0.2, p.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.5);
-  popText(res === 'down' ? 'Bonk!' : cr.s.hp + ' more', new THREE.Vector3(cr.x, cr.root.position.y + 1.2, cr.z), res === 'down');
+  if (res === 'down') popText('Bonk!', new THREE.Vector3(cr.x, cr.root.position.y + 1.2, cr.z), true);
   if (res === 'down') { L.cancelQueue(swing); crabGone(cr); }
 }
 function crabGone(cr) {
@@ -1682,11 +1722,11 @@ function spawnDrop(item, x, y, z, vx, vy, vz, isl) {
 
 /* ---------------- sound (Web Audio) ---------------- */
 const Sfx = (() => {
-  let ctx = null, noise = null, master = null;
+  let ctx = null, noise = null, master = null, muted = false;
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(ctx.destination);
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
@@ -1704,9 +1744,11 @@ const Sfx = (() => {
   const chime = () => { tone('triangle', 1320, 1320, 0.22, 0.3, 0.02); tone('triangle', 1980, 1980, 0.14, 0.35, 0.08); };
   return {
     init, chime,
+    setOn(on) { muted = !on; if (master) master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.03); },
+    get on() { return !muted; },
     whoosh() { hiss('bandpass', 350, 1600, 1.2, 0.18, 0.06, 0.12); },
-    thunk(big) { tone('sine', big ? 140 : 170, big ? 52 : 70, big ? 1.0 : 0.9, big ? 0.18 : 0.14); hiss('bandpass', big ? 900 : 1100, 700, 1.4, 0.5, 0.002, 0.07); },
-    clink() { tone('square', 980, 760, 0.12, 0.09); tone('sine', 2400, 1800, 0.16, 0.12); hiss('highpass', 3000, 2000, 1, 0.3, 0.002, 0.05); },
+    thunk(big, prog = 0) { const k = 1 + prog * 0.35; tone('sine', (big ? 140 : 170) * k, (big ? 52 : 70) * k, big ? 1.0 : 0.9, big ? 0.18 : 0.14); hiss('bandpass', (big ? 900 : 1100) * k, 700 * k, 1.4, 0.5, 0.002, 0.07); tone('triangle', 520 * k, 520 * k, 0.05, 0.08, 0.01); },
+    clink(prog = 0) { const k = 1 + prog * 0.3; tone('square', 980 * k, 760 * k, 0.12, 0.09); tone('sine', 2400 * k, 1800 * k, 0.16, 0.12); hiss('highpass', 3000, 2000, 1, 0.3, 0.002, 0.05); tone('sine', 150, 70, 0.4, 0.08); },
     craft() { [0, 0.13, 0.26].forEach(d => { tone('sine', 260, 120, 0.6, 0.08, d); hiss('bandpass', 1500, 900, 2, 0.25, 0.002, 0.05, d); }); tone('triangle', 784, 784, 0.18, 0.3, 0.38); tone('triangle', 1175, 1175, 0.16, 0.4, 0.46); },
     place() { tone('sine', 220, 90, 0.8, 0.12); hiss('lowpass', 800, 300, 0.8, 0.35, 0.003, 0.12); },
     lift() { tone('sine', 380, 760, 0.2, 0.12); },
@@ -1720,7 +1762,7 @@ const Sfx = (() => {
     grow() { tone('sine', 400, 900, 0.12, 0.25); },
     clack(v = 1) { [0, 0.085].forEach(d => { tone('square', 2300, 1700, 0.05 * v, 0.03, d); hiss('highpass', 4200, 3200, 2, 0.22 * v, 0.001, 0.025, d); }); },
     pinch() { tone('sawtooth', 640, 260, 0.13, 0.1); [0, 0.05].forEach(d => tone('square', 2500, 1800, 0.08, 0.03, d)); },
-    bonk(hard) { tone('sine', 430, 150, 0.75, 0.13); hiss('bandpass', 1300, 600, 1.5, 0.3, 0.002, 0.06); if (hard) [0, 0.05].forEach(d => tone('square', 2400, 1700, 0.07, 0.03, d)); },
+    bonk(hard, prog = 0) { tone('sine', 430 * (1 + prog * 0.3), 150, 0.75, 0.13); hiss('bandpass', 1300, 600, 1.5, 0.3, 0.002, 0.06); if (hard) [0, 0.05].forEach(d => tone('square', 2400, 1700, 0.07, 0.03, d)); },
     ouch() { tone('triangle', 620, 300, 0.3, 0.2); tone('sine', 180, 90, 0.5, 0.15); },
     heal() { tone('triangle', 880, 1320, 0.12, 0.18); },
     faint() { [523, 440, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.98, 0.16, 0.35, i * 0.16)); },
@@ -1741,6 +1783,7 @@ const Sfx = (() => {
     leap() { hiss('bandpass', 400, 2200, 1.1, 0.2, 0.08, 0.3); [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.12, 0.2, 0.05 + i * 0.07)); },
     land() { tone('sine', 130, 55, 0.7, 0.2); hiss('lowpass', 700, 200, 0.7, 0.35, 0.004, 0.2); chime(); },
     pluck() { tone('triangle', 880, 1320, 0.16, 0.12); tone('triangle', 1760, 1760, 0.1, 0.25, 0.08); },
+    ding() { tone('triangle', 1568, 1568, 0.12, 0.25); tone('triangle', 2093, 2093, 0.09, 0.3, 0.06); },
     hearts() { [1047, 1319, 1568].forEach((f, i) => tone('sine', f, f * 1.02, 0.12, 0.22, i * 0.08)); }
   };
 })();
@@ -1857,6 +1900,7 @@ const told = {};
 let hintTimer = 0;
 function showHint(t, secs) { hint.textContent = t; hint.classList.remove('off'); clearTimeout(hintTimer); if (secs) hintTimer = setTimeout(hideHint, secs * 1000); }
 function hideHint() { hint.classList.add('off'); }
+hint.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(hintTimer); hideHint(); });
 function tellOnce(k, t, secs) { if (told[k]) return false; told[k] = true; showHint(t, secs); return true; }
 
 /* ---------------- input ---------------- */
@@ -1900,6 +1944,7 @@ window.addEventListener('keydown', e => {
   } else if ((k === 'g' || k === 'i') && !e.repeat) openGear();
   else if (k === 'b' && !e.repeat) setBuild(!build.on);
   else if (k === 'escape' && build.on) setBuild(false);
+  else if ((k === 'p' || k === 'escape') && !e.repeat) openPause();
   else if (/^[1-9]$/.test(k) && +k <= bar.length && !e.repeat) tapSlot(+k - 1);
   if ((k === ' ' || k === 'e' || k === 'enter') && !e.repeat) { if (document.activeElement !== act || k !== 'enter') { e.preventDefault(); doAction(); } }
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
@@ -1940,6 +1985,8 @@ function placeBoat(i) { const I = islands[i]; boat.at = i; boat.g.position.set(I
 function standAt(i, x, z) { actor.isl = i; actor.pos.set(x, hAt(islands[i], x, z), z); placeEl.textContent = islands[i].name; }
 function start(d) {
   d = d || {};
+  (d.tips || []).forEach(k => { if (typeof k === 'string') told[k] = true; });
+  if (d.opts && d.opts.sound === false) setSound(false);
   (d.bar || []).forEach(q => { if (q && q.id && q.n > 0) L.addTo(bar, q.id, q.n | 0); });
   if (d.inv) for (const k in d.inv) if (d.inv[k] > 0) L.addTo(bar, k, d.inv[k] | 0); // saves from before the bar
   if (d.kit) { const k2 = L.kitFrom(d.kit); kit.gear = k2.gear; kit.wear = k2.wear; for (const k in d.kit.bag || {}) L.addTo(bar, k, d.kit.bag[k] | 0); }
@@ -1970,7 +2017,7 @@ function start(d) {
     placeUni(u.x, u.z, uni.met ? Math.atan2(p.x - u.x, p.z - u.z) : Math.PI); showUniWear(); poseUni(0, 0); }
   showDay();
   showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, tips: Object.keys(told), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
     uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined })), isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
     glimmer: glimmer && glimmer.cell ? { c: glimmer.cell.c, r: glimmer.cell.r, left: glimmer.s.left } : null,
@@ -2061,15 +2108,17 @@ function chips(p, dx, dz, col, n) {
 function chopTree(t) {
   const res = L.hitTree(t.s, L.axeHits(kit));
   const p = hitPoint(t), dx = actor.pos.x - t.x, dz = actor.pos.z - t.z, d = Math.hypot(dx, dz) || 1;
-  const big = L.equipped(kit, 'axe') === 'axe2';
-  Sfx.thunk(big); buzz(big ? [26, 20, 18] : 22);
+  const big = L.equipped(kit, 'axe') === 'axe2', need = L.axeHits(kit), prog = L.hitProg(t.s.hits, need);
+  Sfx.thunk(big, prog); buzz(big ? [26, 20, 18] : 22);
+  showPips(t, t.s.hits, need, res === 'fell');
+  t.bump = 1;
   shake = Math.min(1, shake + (big ? 0.5 : 0.4));
   chips(p, dx / d, dz / d, P.wood, 9);
   for (let i = 0; i < 4; i++) spawn('leaf', t.x + (Math.random() - 0.5) * 1.6, L.HEIGHT.grass + t.h + 0.4 + Math.random(), t.z + (Math.random() - 0.5) * 1.6, (Math.random() - 0.5), 0.5, (Math.random() - 0.5), 1.6, t.leafCol);
   // wobble away from the player
   t.axis.set(-dz / d, 0, dx / d);
-  t.wobV += res === 'fell' ? 0 : 2.6;
-  if (res === 'fell') { L.cancelQueue(swing); t.fall = 0.02; t.fallV = 0.5; t.landed = 0; Sfx.creak(); }
+  t.wobV += res === 'fell' ? 0 : 2.6 + prog * 1.6;
+  if (res === 'fell') { L.cancelQueue(swing); told.felled = true; t.fall = 0.02; t.fallV = 0.5; t.landed = 0; Sfx.creak(); }
 }
 function dropFrom(rk, item, n) {
   const dx = actor.pos.x - rk.x, dz = actor.pos.z - rk.z, d = Math.hypot(dx, dz) || 1;
@@ -2081,7 +2130,8 @@ function dropFrom(rk, item, n) {
 function mineRock(rk) {
   const out = L.hitRock(rk.s); if (!out) { L.cancelQueue(swing); return; }
   const p = hitPoint(rk), dx = actor.pos.x - rk.x, dz = actor.pos.z - rk.z, d = Math.hypot(dx, dz) || 1;
-  Sfx.clink(false); buzz(16);
+  Sfx.clink(L.hitProg(rk.s.max - rk.s.left, rk.s.max)); buzz(16);
+  showPips(rk, rk.s.max - rk.s.left, rk.s.max, out.spent);
   shake = Math.min(1, shake + 0.3);
   chips(p, dx / d, dz / d, rk.s.kind === 'crystal' ? P.crystal : P.rock, 8);
   rk.squash = 1;
@@ -2526,6 +2576,7 @@ function dismountUni() {
 // leap: the same for riding and for your unicorn coming to you on its own
 function leapTo(to, ridden) {
   const fy = uni.pos.y, ty = hAt(home(), to.x, to.z) || L.HEIGHT.grass, d = Math.hypot(to.x - uni.pos.x, to.z - uni.pos.z);
+  if (ridden) told.leapt = true;
   uni.leap = { fx: uni.pos.x, fz: uni.pos.z, fy, tx: to.x, tz: to.z, ty, t: 0, dur: C.LEAP_TIME * (0.85 + d * 0.025), h: 1.2 + d * 0.13, ridden };
   uni.yaw = Math.atan2(to.x - uni.pos.x, to.z - uni.pos.z); if (ridden) actor.yaw = uni.yaw;
   uni.push = 0; Sfx.leap(); if (ridden) { Sfx.neigh(0.8, 0.05); buzz(15); }
@@ -2689,7 +2740,7 @@ function openSheet(el) {
 }
 function closeSheet() {
   if (!menuOpen) return;
-  menuOpen = false; craftEl.classList.add('hide'); chestEl.classList.add('hide'); gearEl.classList.add('hide');
+  menuOpen = false; craftEl.classList.add('hide'); chestEl.classList.add('hide'); gearEl.classList.add('hide'); pauseEl.classList.add('hide'); paused = false;
   if (nameOpen) finishName();
   if (chestOpen) { chestOpen = null; Sfx.shut(); }
   gearOpen = false; endDrag(false);
@@ -2743,7 +2794,7 @@ function craftItem(id) {
   const r = L.craft(bar, kit, id);
   if (r !== 'ok') { Sfx.nope(); buzz(10); if (r === 'full') showHint('No room in your bar for that. Put something in a chest first', 2.6); return r; }
   const it = L.CATALOG[id], b = menuBench || benches[0];
-  renderBar(); Sfx.craft(); buzz([14, 40, 14, 40, 30]);
+  renderBar(); Sfx.craft(); buzz([14, 40, 14, 40, 30]); told.crafted = true;
   b.squash = 1; shake = Math.min(1, shake + 0.2);
   for (let i = 0; i < 8; i++) spawn('star', b.x, L.HEIGHT.grass + 1.1, b.z, (Math.random() - 0.5) * 3, 3 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.7);
   popText(it.kind === 'tool' ? it.name + '!' : '+1 ' + it.name, new THREE.Vector3(b.x, L.HEIGHT.grass + 2.2, b.z), true);
@@ -2941,13 +2992,77 @@ function unequipToBar(g) {
 gearB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.init(); openGear(); });
 gearB.addEventListener('click', e => { if (e.detail === 0) openGear(); });
 $('gearx').addEventListener('click', () => closeSheet());
+/* ---------------- the pause menu: sound, tips again, start over ----------------
+   The world stops while it's open. Start over saves an empty island, then reloads. */
+const menuB = $('menub'), pauseEl = $('pause'), pmain = $('pmain'), pconfirm = $('pconfirm');
+let paused = false, wiping = false;
+function setSound(on) { Sfx.setOn(on); $('ptog').classList.toggle('on', on); $('psound').setAttribute('aria-checked', on); }
+function openPause() {
+  if (menuOpen || voyage || sleepOn() || koOn()) return;
+  openSheet(pauseEl); paused = true; showConfirm(false); setSound(Sfx.on);
+}
+function showConfirm(on) {
+  pmain.classList.toggle('hide', on); pconfirm.classList.toggle('hide', !on);
+  if (on) $('pask').textContent = 'Start a brand new island? Your things, what you built' + (uni.met ? ', and ' + uni.name + "'s name" : '') + ' will all be gone.';
+}
+function startOver() {
+  if (wiping) return; wiping = true; Sfx.dawn(); buzz([20, 40, 20]);
+  fadeEl.style.transition = 'opacity .6s'; fadeEl.style.opacity = 1;
+  setTimeout(() => { try { location.reload(); } catch (e) { } }, 900);
+  setTimeout(() => showHint('Close the game and open it again to see your new island', 8), 3000);
+}
+menuB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.init(); openPause(); });
+menuB.addEventListener('click', e => { if (e.detail === 0) openPause(); });
+$('pausex').addEventListener('click', () => closeSheet());
+$('pgo').addEventListener('click', () => closeSheet());
+$('psound').addEventListener('click', () => { setSound(!Sfx.on); Sfx.init(); Sfx.pop(4); buzz(8); });
+$('ptips').addEventListener('click', () => { for (const k in told) delete told[k]; told.walk = true; Sfx.pop(6); buzz(8); closeSheet(); showHint('Tips are back. Each one shows once more', 3); });
+$('pnew').addEventListener('click', () => { Sfx.pop(2); buzz(8); showConfirm(true); });
+$('pno').addEventListener('click', () => { Sfx.pop(2); showConfirm(false); });
+$('pyes').addEventListener('click', () => startOver());
+
+/* ---------------- first-time tips ----------------
+   Each shows once (saved), waits for a quiet moment, and a tap on the bubble hides it. */
+let tipT = 0, rideT = 0;
+const TIPS = [
+  { k: 'gearTip', when: () => told.felled, t: () => 'Your axe and pickaxe live in Gear, top right. They come out by themselves', s: 5 },
+  { k: 'dragTip', when: () => bar.filter(Boolean).length >= 3, t: () => 'Hold a stack in your bar to lift it. Drag it to another slot, onto grass to drop it, or into the sea to toss it', s: 6.5 },
+  { k: 'craftTip', when: () => !told.crafted && actor.isl === 0 && L.RECIPES.some(id => L.craftCheck(bar, kit, id) === 'ok'), t: () => 'You have enough to make something! Visit the workbench by your start spot', s: 5 },
+  { k: 'callTip', when: () => uni.met && actor.mode === 'walk' && actor.isl === 0 && Math.hypot(uni.pos.x - actor.pos.x, uni.pos.z - actor.pos.z) > 16, t: () => 'Far from ' + uniName() + '? Tap Call, bottom left, and ' + uniName() + ' comes to you', s: 5 },
+  { k: 'leapTip0', when: () => uni.met && actor.mode === 'ride' && !told.leapt && (rideT += 1) > 25, t: () => 'The river in the south: ride straight at it and ' + uniName() + ' leaps across', s: 5 }
+];
+function stepTips(dt) {
+  tipT += dt; if (tipT < 1) return; tipT = 0;
+  if (menuOpen || voyage || sleepOn() || koOn() || build.on || !hint.classList.contains('off')) return;
+  for (const tp of TIPS) if (!told[tp.k] && tp.when()) { tellOnce(tp.k, tp.t(), tp.s); return; }
+}
+
+/* ---------------- hit pips: how many more hits ---------------- */
+const pipsEl = $('pips'); let pip = null;
+function showPips(h, done, need, end) {
+  if (!pip || pip.h !== h || pipsEl.children.length !== need) { pipsEl.innerHTML = '<i></i>'.repeat(need); }
+  pip = { h, t: end ? 0.7 : 1.8 };
+  [...pipsEl.children].forEach((el, i) => { el.className = (i < done ? 'f' : '') + (i === done - 1 ? ' n' : ''); });
+  pipsEl.classList.toggle('done', !!end); pipsEl.classList.add('on'); pipsEl.style.opacity = 1;
+  if (end) Sfx.ding();
+}
+function stepPips(dt) {
+  if (!pip) return;
+  pip.t -= dt; const h = pip.h;
+  if (pip.t <= 0) { pip = null; pipsEl.classList.remove('on'); return; }
+  const y = h.kind === 'tree' ? L.HEIGHT.grass + (h.h || 1.7) + 1.5 : h.root.position.y + (h.kind === 'crab' ? 1.3 : 1.5);
+  const [x, sy] = screenOf(new THREE.Vector3(h.x, y, h.z));
+  pipsEl.style.left = x + 'px'; pipsEl.style.top = sy + 'px'; pipsEl.style.opacity = Math.min(1, pip.t / 0.3);
+}
+
 let hudKey = '';
 function stepHud() {
   const walk = actor.mode === 'walk' && !voyage;
   const showGear = walk && !menuOpen && !sleepOn() && !koOn(), showHearts = !menuOpen && (walk || koOn() || actor.mode === 'ride');
   const showCall = showGear && uni.met && actor.isl === 0;
-  const key = showGear + '|' + showHearts + '|' + showCall;
-  if (key !== hudKey) { hudKey = key; gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); callB.classList.toggle('hide', !showCall); }
+  const showMenu = !menuOpen && !voyage && !sleepOn() && !koOn();
+  const key = showGear + '|' + showHearts + '|' + showCall + '|' + showMenu;
+  if (key !== hudKey) { hudKey = key; menuB.classList.toggle('hide', !showMenu); gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); callB.classList.toggle('hide', !showCall); }
 }
 function noTool(kind) {
   const slot = toolFor(kind), g = L.GEAR[L.gearIndex(slot)];
@@ -3373,6 +3488,7 @@ function stepTrees(dt) {
       t.pivot.quaternion.setFromAxisAngle(local, ang);
       if (t.young) { if (t.sap < 1) { t.sap = Math.min(1, t.sap + dt * 1.4); t.pivot.scale.setScalar(Math.max(0.01, 0.36 * (1 + Math.sin(t.sap * Math.PI) * 0.25 - (1 - t.sap) * (1 - t.sap)))); } }
       else if (t.grow < 1) { t.grow = Math.min(1, t.grow + dt * 1.6); const g = t.grow; t.pivot.scale.setScalar(1 + Math.sin(g * Math.PI) * 0.15 - (1 - g) * (1 - g)); }
+      else if (t.bump > 0) { t.bump = Math.max(0, t.bump - dt * 6); const b = Math.sin(t.bump * Math.PI) * 0.07; t.pivot.scale.set(1 + b, 1 - b * 1.3, 1 + b); }
     } else if (t.s.state === 'down') {
       const blocked = actor.isl === t.isl && Math.hypot(actor.pos.x - t.x, actor.pos.z - t.z) < 1.6;
       if (L.tickTree(t.s, dt, blocked)) regrow(t);
@@ -3548,6 +3664,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
   if (document.hidden) return;
+  if (paused) { stepHud(); renderer.render(scene, camera); return; }
   if (L.tickClock(clock, dt)) newDay();
   stepSleep(dt); stepKo(dt); applySky();
   if (Math.floor(clock.t) !== dayShown) { dayShown = Math.floor(clock.t); showDay(); }
@@ -3559,7 +3676,7 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepSay(dt); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepCamera(dt); stepShadows();
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepCamera(dt); stepShadows();
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
@@ -3573,6 +3690,7 @@ window.__ui = { actor, trees, rocks, drops, swing, islands, boat, clock, bar, ki
   clearBar() { bar.fill(null); renderBar(); },
   get sel() { return sel; }, get chestOpen() { return chestOpen; }, get menuOpen() { return menuOpen; }, get voyage() { return voyage; }, get target() { return target; },
   set crabPause(v) { crabPause = v; }, set crabRand(f) { crabRand = f; }, newDay, layoutPebble,
+  openPause, startOver, setSound, Sfx, TIPS, get paused() { return paused; }, get wiping() { return wiping; }, told, get pip() { return pip; },
   set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree, blobs, clouds, cloudMat };
 
 const hot = window.claude && window.claude.hot;
