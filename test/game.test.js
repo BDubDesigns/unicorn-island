@@ -114,7 +114,7 @@ const tabs=[...doc.querySelectorAll('#tabs .tab')];assert.deepStrictEqual(tabs.m
 const shown=()=>[...doc.querySelectorAll('#cards .card')].map(c=>c.dataset.id).join();
 tabs[1].click();frame(2);assert.strictEqual(shown(),'fence,lamp','Outdoor tab: fence and lamp');assert(doc.querySelector('#tabs .tab.on').textContent==='Outdoor','tapped tab is on');
 doc.querySelectorAll('#tabs .tab')[2].click();frame(2);assert.strictEqual(shown(),'chest,bed','Home tab: chest and bed');
-key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'axe2','right arrow wraps round to Tools');assert(ui.menuOpen,'arrows switch tabs, they do not close the sheet');
+key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'axe2,gloves','right arrow wraps round to Tools');assert(ui.menuOpen,'arrows switch tabs, they do not close the sheet');
 assert(doc.getElementById('bar').classList.contains('hide'),'bar hides behind the sheet');
 const btn=id=>{if(ui.craftTab!==L.CATALOG[id].cat)ui.setTab(L.CATALOG[id].cat);return doc.querySelector('#cards .card[data-id="'+id+'"] button');};
 // stock up so all three can be made (the toy run above already earned some)
@@ -122,9 +122,9 @@ ui.clearBar();ui.gain('wood',20);ui.gain('stone',10);ui.gain('crystal',2);ui.clo
 assert(btn('chest').disabled,'no whole shell yet, no chest');
 assert(!btn('axe2').disabled,'axe craftable');
 btn('axe2').click();frame(3);
-assert.strictEqual(ui.kit.tools.axe,2,'sturdy axe made');assert.strictEqual(btn('axe2').textContent,'Made');assert(btn('axe2').disabled,'only once');
+assert.strictEqual(L.equipped(ui.kit,'axe'),'axe2','sturdy axe made and on');assert.strictEqual(btn('axe2').textContent,'Have it');assert(btn('axe2').disabled,'only once');
 assert(ui.doll.axe2.visible||ui.doll.tool!=='axe','sturdy axe in hand');
-assert.strictEqual(has('wood'),20-L.CATALOG.axe2.cost.wood);assert(!ui.bar.some(q=>q&&q.id==='axe2'),'the axe takes no slot');
+assert.strictEqual(has('wood'),20-L.CATALOG.axe2.cost.wood);assert(!ui.bar.some(q=>q&&(q.id==='axe2'||q.id==='axe')),'the axe takes no slot, the old one went into it');
 btn('fence').click();btn('fence').click();btn('fence').click();btn('lamp').click();frame(2);
 assert(has('fence')===3&&has('lamp')===1,'bar holds 3 fences and a lamp');
 assert.strictEqual(ui.bar.filter(q=>q&&q.id==='fence').length,1,'fences share one slot');
@@ -196,9 +196,13 @@ assert(Math.hypot(cr.x-c0.x,cr.z-c0.z)<0.05,'a warning crab stays put');assert(!
 spot=tileAt(cr,1.2,1.9,true);assert(spot,'a beach spot close to the crab');stand(spot.p.x,spot.p.z);
 let pinched=false,angry=false;for(let i=0;i<200&&!pinched;i++){frame();if(cr.mood==='angry')angry=true;if(A.kb)pinched=true;}
 assert(angry,'within 2 tiles it gets cross');assert(pinched,'and pinches, which bumps you back');
-assert(A.mode==='walk'&&!('hp' in A),'a pinch is only a bump: no hearts');
+assert.strictEqual(ui.health.hp,C.HEARTS-1,'a pinch takes a heart');
+assert.strictEqual(doc.querySelectorAll('#hearts svg').length,C.HEARTS,'five hearts above the bar');assert(/4 of 5/.test(doc.getElementById('hearts').getAttribute('aria-label')),'they show 4 of 5');
+assert(/heart/.test(doc.getElementById('hint').textContent),'the first pinch says hearts come back ('+doc.getElementById('hint').textContent+')');
 // stepping well away calms it down
 spot=tileAt(cr,4.5,6,false);stand(spot.p.x,spot.p.z);frame(5);assert.strictEqual(cr.mood,'calm','far away: calm again');
+{let n=0;while(ui.health.hp<C.HEARTS&&n<2000){frame();n++;}assert.strictEqual(ui.health.hp,C.HEARTS,'away from the crab, the heart comes back');
+ const secs=n*0.016;assert(secs>C.HEAL_WAIT+C.HEAL_EVERY-1&&secs<C.HEAL_WAIT+C.HEAL_EVERY+1,'after about '+(C.HEAL_WAIT+C.HEAL_EVERY)+' seconds ('+secs.toFixed(1)+')');}
 // the crab never leaves its beach
 for(let i=0;i<300;i++){frame();const k=L.cellAt(H,cr.x,cr.z);assert(ZS.has(k.c+','+k.r),'crab stays on the beach');}
 // bonk it three times: meat, a whole shell (rigged) and a claw
@@ -322,4 +326,81 @@ assert(ui.trees.length>trees0&&ui.trees.filter(t=>t.extra).length<=C.EXTRA_TREES
 ui.clearBar();const sh=ui.drops.filter(d=>d.alive&&d.find).sort((a,b)=>Math.hypot(a.x-A.pos.x,a.z-A.pos.z)-Math.hypot(b.x-A.pos.x,b.z-A.pos.z))[0];
 const sid=sh.item,sk=L.cellAt(H,sh.x,sh.z);goTo(sk.c,sk.r);steer(sh.x,sh.z,0.3,120);frame(60);assert(!sh.alive&&has(sid)===1,'picked up a beach shell');
 ui.newsOff=true;
+// 17) gear: one slot per job, used by itself, no switching
+ui.crabs.forEach(c=>{c.s.hp=0;c.s.back=1e9;c.root.visible=false;});ui.crabPause=true;ui.clock.t=100;frame(3);
+const gb=doc.getElementById('gearb');assert(!gb.classList.contains('hide'),'Gear button shows');
+gb.dispatchEvent(new w.Event('pointerdown',{bubbles:true,cancelable:true}));frame(2);
+assert(ui.gearOpen&&!doc.getElementById('gear').classList.contains('hide'),'gear sheet opens');
+assert(doc.getElementById('hearts').classList.contains('hide')&&gb.classList.contains('hide'),'hearts and the Gear button step aside for the sheet');
+let gs=[...doc.querySelectorAll('#gslots .slot')];assert.strictEqual(gs.length,3,'three gear slots');
+assert(/Sturdy axe/.test(gs[0].getAttribute('aria-label'))&&/Pickaxe/.test(gs[1].getAttribute('aria-label'))&&/empty.*paws/.test(gs[2].getAttribute('aria-label')),'sturdy axe and pickaxe on, weapon empty');
+assert(/paws/.test(doc.getElementById('gearfoot').textContent),'says you bonk with your paws for now');
+ui.clearBar();ui.renderBar();
+gs[1].click();frame(2);assert(!L.equipped(ui.kit,'pick')&&has('pick')===1,'tap the pickaxe: it comes off into the bar');
+assert(!doc.querySelector('#gbar .slot b'),'a tool shows no stack count');
+key('g',true);key('g',false);frame(2);assert(!ui.gearOpen&&!ui.menuOpen,'G closes it again');
+// no pickaxe on: the rock waits
+rk=nearestOf(ui.rocks.filter(r=>r.isl===0));approach(rk);frame(2);assert.strictEqual(ui.target&&ui.target.kind,'rock');
+assert(doc.getElementById('act').classList.contains('idle'),'no pickaxe on: the button is dimmed');
+const left0=rk.s.left;tap();frame(40);assert.strictEqual(rk.s.left,left0,'nothing mined');assert(/No pickaxe on/.test(doc.getElementById('hint').textContent),'says to put one on');
+doc.querySelectorAll('#bar .slot')[ui.bar.findIndex(q=>q&&q.id==='pick')].click();frame(2);
+assert(L.equipped(ui.kit,'pick')==='pick'&&!has('pick'),'tap it in your bar: it goes back on');
+frame(3);assert(ui.doll.tool==='pick'&&ui.doll.pickHead.visible,'facing a rock: the pickaxe is in hand');
+swingAt(rk,()=>rk.s.left<left0);assert(rk.s.left<left0,'mines again');frame(60);
+t=nearestOf(ui.trees);approach(t);frame(3);assert(ui.doll.tool==='axe'&&ui.doll.axe2.visible&&!ui.doll.pickHead.visible,'walk up to a tree: the sturdy axe comes out by itself');
+// claw gloves: 2 claws at the workbench
+ui.clearBar();ui.gain('claw',2);goTo(B.cell.c,B.cell.r);steer(B.x,B.z,1.3,80);frame(2);tap();frame(2);
+assert(!btn('gloves').disabled,'claw gloves craftable from 2 claws');btn('gloves').click();frame(2);
+assert(L.equipped(ui.kit,'weapon')==='gloves'&&!has('claw')&&!has('gloves'),'claw gloves made, and straight on');assert.strictEqual(btn('gloves').textContent,'Have it');
+ui.closeSheet();frame(2);
+cr.s.back=0.01;frame(3);assert(cr.root.visible,'crab is back');ui.crabPause=false;
+for(let tries=0;tries<12;tries++){spot=tileAt(cr,0.4,1.2,tries%2===0)||tileAt(cr,0.3,1.5,false);stand(spot.p.x,spot.p.z);frame(2);if(ui.target&&ui.target.kind==='crab')break;frame(30);}
+assert.strictEqual(ui.target&&ui.target.kind,'crab','button targets the crab');
+assert(doc.getElementById('ico').innerHTML.includes('#ff9478'),'the button shows the claw gloves');
+frame(2);assert(ui.doll.tool==='weapon'&&ui.doll.gloves.every(g=>g.visible)&&!ui.doll.handle.visible,'facing a crab: claw gloves on, axe away');
+bonks=0;for(let k=0;k<20&&cr.s.hp>0;k++){const hp=cr.s.hp;if(dist(cr)>1.5)stand(cr.x+0.9,cr.z);tap();for(let j=0;j<60&&cr.s.hp===hp;j++)frame();if(cr.s.hp<hp)bonks++;frame(10);}
+assert.strictEqual(bonks,2,'claw gloves: two bonks');ui.crabPause=true;frame(60);
+// long press and drag
+ui.clearBar();ui.gain('wood',30);ui.gain('stone',5);ui.renderBar();
+assert.strictEqual(ui.dropStack('bar',0,'bar',3),'move');assert(ui.bar[3].id==='wood'&&!ui.bar[0],'drag a stack to another slot');
+const bs=()=>[...doc.querySelectorAll('#bar .slot')];
+const pev=(el,type,x,y)=>{const e=new w.Event(type,{bubbles:true,cancelable:true});Object.assign(e,{clientX:x,clientY:y,pointerId:7,pointerType:'touch'});el.dispatchEvent(e);};
+pev(bs()[3],'pointerdown',100,700);assert(ui.drag&&!ui.drag.on,'a press starts the hold');
+pev(bs()[3],'pointermove',140,700);assert(!ui.drag,'moving off before the hold is up is not a drag');
+pev(bs()[0],'pointerdown',100,700);assert(!ui.drag,'nothing to drag from an empty slot');
+pev(bs()[3],'pointerdown',100,700);ui.liftDrag();assert(ui.drag.on&&bs()[3].classList.contains('lifted')&&doc.getElementById('drag').classList.contains('on'),'held long enough: it lifts');
+w.document.elementFromPoint=()=>bs()[2];pev(bs()[3],'pointermove',120,700);assert(bs()[2].classList.contains('over'),'the slot under your finger lights up');
+pev(bs()[3],'pointerup',120,700);assert(!ui.drag&&ui.bar[2]&&ui.bar[2].id==='wood'&&ui.bar[2].n===30&&!ui.bar[3],'let go: it lands there');
+doc.getElementById('hint').textContent='-';bs()[2].click();assert.strictEqual(doc.getElementById('hint').textContent,'-','the tap that ends a drag is not a tap');
+w.document.elementFromPoint=()=>bs()[1];pev(bs()[2],'pointerdown',100,700);ui.liftDrag();pev(bs()[2],'pointermove',110,700);pev(bs()[2],'pointerup',110,700);
+assert(ui.bar[1].id==='wood'&&ui.bar[2].id==='stone','onto another stack: they swap');
+w.document.elementFromPoint=()=>bs()[2];pev(bs()[1],'pointerdown',100,700);ui.liftDrag();pev(bs()[1],'pointermove',110,700);pev(bs()[1],'pointerup',110,700);
+assert(ui.bar[2].id==='wood'&&ui.bar[1].id==='stone','and back');
+w.document.elementFromPoint=()=>null;pev(bs()[2],'pointerdown',100,700);ui.liftDrag();pev(bs()[2],'pointermove',300,300);pev(bs()[2],'pointerup',300,300);
+assert(ui.bar[2].id==='wood','let go somewhere else: nothing changes');delete w.document.elementFromPoint;
+ui.openGear();frame(2);
+assert.strictEqual(ui.dropStack('bar',2,'gear',0),'no');assert(/Only an axe/.test(doc.getElementById('hint').textContent)&&L.equipped(ui.kit,'axe')==='axe2','wood does not go in the axe slot');
+assert.strictEqual(ui.dropStack('gear',0,'bar',4),'move');assert(!L.equipped(ui.kit,'axe')&&ui.bar[4].id==='axe2','drag the axe off');
+assert(doc.querySelectorAll('#gslots .slot')[0].classList.contains('empty'),'its slot shows empty');
+assert.strictEqual(ui.dropStack('bar',4,'gear',2),'no','an axe is not a weapon');
+assert.strictEqual(ui.dropStack('bar',4,'gear',0),'move');assert(L.equipped(ui.kit,'axe')==='axe2'&&!ui.bar[4],'and back on');
+ui.closeSheet();frame(2);
+// 18) fainting: wake up at home, a little left where you fell
+ui.clearBar();ui.gain('wood',40);ui.gain('stone',8);ui.gain('shellIntact',1);ui.health.hp=1;ui.health.safe=0;ui.renderBar();
+ui.kit.gear[2]=null; // no gloves, so the crab wins this time
+cr.s.hp=0;cr.s.back=0.01;frame(3);ui.crabPause=false;
+spot=tileAt(cr,1.2,1.9,true);stand(spot.p.x,spot.p.z);
+for(let i=0;i<300&&!ui.ko;i++)frame();assert(ui.ko,'the last heart: you faint');
+const fall={x:A.pos.x,z:A.pos.z,isl:A.isl};const kp=A.pos.clone();key('d',true);frame(20);key('d',false);
+for(let i=0;i<250&&ui.ko;i++)frame();assert(!ui.ko,'you wake up');
+assert.strictEqual(ui.health.hp,C.HEARTS,'with all your hearts');
+assert(Math.hypot(A.pos.x-bed.obj.position.x,A.pos.z-bed.obj.position.z)<C.TILE*1.2,'beside your bed');
+assert(has('wood')===30&&has('stone')===6&&has('shellIntact')===1,'a quarter of each bigger stack stayed behind ('+JSON.stringify(ui.bar)+')');
+const lostD=ui.drops.filter(d=>d.alive&&d.lost);assert.strictEqual(lostD.length,12,'12 things lie where you fell');
+assert(lostD.every(d=>Math.hypot(d.x-fall.x,d.z-fall.z)<3.5),'all near the spot');
+assert(/fainted/.test(doc.getElementById('hint').textContent),'says what happened ('+doc.getElementById('hint').textContent+')');
+assert(cr.mood==='calm','the crab has calmed down');
+ui.crabPause=true;const fk=L.cellAt(H,fall.x,fall.z);goTo(fk.c,fk.r);steer(fall.x,fall.z,0.3,100);frame(90);
+for(let n=0;n<20&&ui.drops.some(d=>d.alive&&d.lost);n++){const d=ui.drops.find(d=>d.alive&&d.lost);steer(d.x,d.z,0.3,200);frame(40);}
+assert(has('wood')===40&&has('stone')===8,'walk back and pick it all up');
 assert.deepStrictEqual(errs,[]);console.log('renders',renders,'errors',errs.length,'bar',JSON.stringify(ui.bar),'ALL OK');

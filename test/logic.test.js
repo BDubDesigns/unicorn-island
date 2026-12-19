@@ -127,24 +127,24 @@ let kit=L.newKit();ok(L.axeHits(kit)===3,'starting axe: 3 hits');
 const t=L.newTree();ok(L.hitTree(t,L.axeHits(kit))==='hit');ok(L.hitTree(t,3)==='hit');ok(L.hitTree(t,3)==='fell');ok(L.logsOf(t)===C.LOGS,'always 3 logs');
 L.felled(t);ok(L.hitTree(t,3)==='none','no hit on stump');ok(!L.tickTree(t,C.REGROW-1,false));ok(!L.tickTree(t,2,true),'blocked');ok(L.tickTree(t,0.1,false)&&t.state==='up'&&t.hits===0,'regrow');
 // ---- catalog and crafting ----
-ok(L.RECIPES.length===5&&L.RECIPES.every(id=>L.CATALOG[id]),'five recipes, all in the catalog');
+ok(L.RECIPES.length===6&&L.RECIPES.every(id=>L.CATALOG[id]),'six recipes, all in the catalog');
 // workbench tabs: every recipe sits under exactly one tab, in recipe order
 ok(L.CATS.map(k=>k.id).join()==='tools,outdoor,home','three tabs: tools, outdoor, home');
-ok(L.recipesIn('tools').join()==='axe2'&&L.recipesIn('outdoor').join()==='fence,lamp'&&L.recipesIn('home').join()==='chest,bed','recipes sorted into tabs');
+ok(L.recipesIn('tools').join()==='axe2,gloves'&&L.recipesIn('outdoor').join()==='fence,lamp'&&L.recipesIn('home').join()==='chest,bed','recipes sorted into tabs');
 ok(L.CATS.reduce((n,k)=>n+L.recipesIn(k.id).length,0)===L.RECIPES.length,'none missing, none twice');
 L.CATALOG.mystery={name:'Mystery',kind:'place',block:1,cost:{wood:1},desc:'?'};L.RECIPES.push('mystery');
 ok(L.recipesIn('home').includes('mystery'),'an item with no tab lands in the last tab');L.RECIPES.pop();delete L.CATALOG.mystery;
 ok(L.CATALOG.bed.cost.wood===8&&L.CATALOG.bed.cost.shellCracked===2&&L.placeable('bed')&&L.capOf('bed')===1,'bed: 8 wood and 2 cracked shells, placed, one per slot');
 {const bb=L.newSlots(5);L.addTo(bb,'wood',8);L.addTo(bb,'shellCracked',1);ok(L.craftCheck(bb,L.newKit(),'bed')==='short','one cracked shell is not enough');
  L.addTo(bb,'shellCracked',1);ok(L.craft(bb,L.newKit(),'bed')==='ok'&&L.countOf(bb,'bed')===1&&L.slotsEmpty(bb.filter(q=>q&&q.id!=='bed')),'bed made, cost paid');}
-for(const id in L.CATALOG){const it=L.CATALOG[id];ok(it.name&&it.desc&&it.cost&&Object.keys(it.cost).every(k=>L.ITEMS[k]&&it.cost[k]>0),id+' row is complete');ok(it.kind==='tool'?L.TOOLS[it.tool][it.level]:it.block===1||it.block===2,id+' kind fields');}
+for(const id in L.CATALOG){const it=L.CATALOG[id];ok(it.name&&it.desc&&it.cost&&Object.keys(it.cost).every(k=>L.ITEMS[k]&&it.cost[k]>0),id+' row is complete');ok(it.kind==='tool'?!!L.gearOf(id):it.block===1||it.block===2,id+' kind fields');}
 ok(L.CATALOG.chest.cost.shellIntact===1&&L.CATALOG.chest.cost.wood>0&&L.placeable('chest')&&!L.placeable('axe2')&&!L.placeable('wood'),'shell chest: a whole shell plus wood, and you place it');
 let inv2=L.newSlots(5);
-ok(L.craftCheck(inv2,kit,'axe2')==='short'&&L.craft(inv2,kit,'axe2')==='short'&&kit.tools.axe===1,'cannot craft with nothing');
+ok(L.craftCheck(inv2,kit,'axe2')==='short'&&L.craft(inv2,kit,'axe2')==='short'&&L.equipped(kit,'axe')==='axe','cannot craft with nothing');
 ok(JSON.stringify(L.shortOf(inv2,L.CATALOG.lamp.cost))===JSON.stringify(L.CATALOG.lamp.cost),'short of the whole cost');
 L.addTo(inv2,'wood',20);L.addTo(inv2,'stone',6);L.addTo(inv2,'crystal',1);
-ok(L.craft(inv2,kit,'axe2')==='ok'&&kit.tools.axe===2&&L.countOf(inv2,'wood')===20-L.CATALOG.axe2.cost.wood&&L.countOf(inv2,'stone')===6-L.CATALOG.axe2.cost.stone,'sturdy axe made, cost paid');
-ok(!inv2.some(q=>q&&q.id==='axe2'),'tools do not take a slot');
+ok(L.craft(inv2,kit,'axe2')==='ok'&&L.equipped(kit,'axe')==='axe2'&&L.countOf(inv2,'wood')===20-L.CATALOG.axe2.cost.wood&&L.countOf(inv2,'stone')===6-L.CATALOG.axe2.cost.stone,'sturdy axe made, cost paid');
+ok(!inv2.some(q=>q&&q.id==='axe2')&&L.countOf(inv2,'axe')===0,'the new axe goes straight on; the old one is built into it, no clutter');
 ok(L.axeHits(kit)===2,'sturdy axe: 2 hits');ok(L.craftCheck(inv2,kit,'axe2')==='owned'&&L.craft(inv2,kit,'axe2')==='owned','only made once');
 const t2=L.newTree();ok(L.hitTree(t2,L.axeHits(kit))==='hit'&&L.hitTree(t2,L.axeHits(kit))==='fell','tree falls in 2 with the sturdy axe');
 ok(L.craft(inv2,kit,'fence')==='ok'&&L.countOf(inv2,'fence')===1&&L.craft(inv2,kit,'fence')==='ok'&&L.countOf(inv2,'fence')===2,'fences go in the bar and stack');
@@ -223,4 +223,57 @@ ok(HZ.marks.D.every(d=>hz.every(k=>Math.abs(k.c-d.c)+Math.abs(k.r-d.r)>C.CRAB_CA
  ok(L.morning(5,beach,open,fits,{finds:C.FINDS_MAX-1}).shells.length===1,'only enough to make 6');
  let anySap=false;for(let d=2;d<40;d++)if(L.morning(d,beach,open,fits,{trees:C.EXTRA_TREES}).sapling)anySap=true;ok(!anySap,'no more saplings once the island has its extra trees');
  ok(L.morning(7,beach,open,()=>false,{}).shells.length===0,'nothing goes where it does not fit');}
+// ---- gear: one slot per job, used by itself ----
+{const k=L.newKit();ok(L.GEAR.map(g=>g.id).join()==='axe,pick,weapon'&&k.gear.length===3,'three gear slots: axe, pickaxe, weapon');
+ ok(L.equipped(k,'axe')==='axe'&&L.equipped(k,'pick')==='pick'&&L.equipped(k,'weapon')===null,'you start with an axe and a pickaxe on, no weapon');
+ ok(L.slotFor('tree')==='axe'&&L.slotFor('rock')==='pick'&&L.slotFor('crab')==='weapon','trees get the axe, rocks the pickaxe, crabs the weapon');
+ ok(L.weaponDmg(k)===1&&C.CRAB_HP===3,'no weapon: paws bonk for 1, a crab takes 3');
+ ok(['axe','axe2','pick','gloves'].every(id=>L.capOf(id)===1),'tools are one to a slot');
+ ok(L.fitsGear(0,'axe2')&&!L.fitsGear(0,'pick')&&!L.fitsGear(2,'wood')&&L.fitsGear(2,'gloves'),'gear slots only take their own kind');
+ // claw gloves
+ const b=L.newSlots(5);L.addTo(b,'claw',1);ok(L.craftCheck(b,k,'gloves')==='short','one claw is not enough');
+ L.addTo(b,'claw',2);ok(L.craft(b,k,'gloves')==='ok'&&L.equipped(k,'weapon')==='gloves'&&L.countOf(b,'claw')===1&&!b.some(q=>q&&q.id==='gloves'),'2 claws make claw gloves, worn straight away');
+ ok(L.weaponDmg(k)===2,'claw gloves bonk for 2');ok(L.craftCheck(b,k,'gloves')==='owned','one pair is enough');
+ const cr=L.newCrab();ok(L.hitCrab(cr,L.weaponDmg(k))==='hit'&&L.hitCrab(cr,L.weaponDmg(k))==='down','with claw gloves a crab takes 2 bonks');
+ // take off, put on
+ ok(L.unequip(b,1,k)==='ok'&&!L.equipped(k,'pick')&&L.countOf(b,'pick')===1&&L.axeHits(k)===3,'take the pickaxe off: it goes to the bar');
+ ok(L.unequip(b,1,k)==='none','nothing to take off');
+ const pi=b.findIndex(q=>q&&q.id==='pick');ok(L.equip(b,pi,k)==='ok'&&L.equipped(k,'pick')==='pick'&&!b[pi],'tap it to put it back on');
+ const ci=b.findIndex(q=>q&&q.id==='claw');ok(L.equip(b,ci,k)==='not-gear'&&b[ci].id==='claw','a claw is not something you wear');
+ L.addTo(b,'axe2',1);const ai=b.findIndex(q=>q&&q.id==='axe2');ok(L.equip(b,ai,k)==='ok'&&L.equipped(k,'axe')==='axe2'&&b[ai].id==='axe','putting on a tool swaps out the old one into the same slot');
+ const full=[{id:'wood',n:50}];ok(L.unequip(full,0,k)==='full'&&L.equipped(k,'axe')==='axe2','no room in the bar: it stays on');
+ k.gear[0]=null;ok(L.axeHits(k)===0,'no axe on: no chopping');
+ // a tool never needs a bar slot: it goes on
+ {const k3=L.newKit(),fb5=[{id:'wood',n:50},{id:'stone',n:50}];ok(L.craft(fb5,k3,'axe2')==='ok'&&L.equipped(k3,'axe')==='axe2'&&fb5[0].n===44,'a full bar is no problem for a new tool');}
+ // old saves
+ ok(L.equipped(L.kitFrom({tools:{axe:2}}),'axe')==='axe2'&&L.equipped(L.kitFrom({tools:{axe:1}}),'axe')==='axe'&&L.equipped(L.kitFrom(null),'pick')==='pick','old saves: the sturdy axe stays on');
+ const kk=L.kitFrom({gear:[{id:'axe2',n:1},null,{id:'gloves',n:1}]});ok(L.equipped(kk,'axe')==='axe2'&&!L.equipped(kk,'pick')&&L.equipped(kk,'weapon')==='gloves','new saves keep exactly what was on');
+ ok(!L.equipped(L.kitFrom({gear:[{id:'wood',n:3},{id:'gloves',n:1},null]}),'axe')&&!L.equipped(L.kitFrom({gear:[{id:'wood',n:3},{id:'gloves',n:1},null]}),'pick'),'junk in a gear slot is dropped');}
+// ---- drag and drop ----
+{const A=[{id:'wood',n:30},{id:'stone',n:5},null],B=[{id:'wood',n:40},null,{id:'claw',n:2}];
+ ok(L.dropOn(A,0,B,0)==='merge'&&A[0].n===20&&B[0].n===50,'same item tops up; the rest stays behind');
+ ok(L.dropOn(A,0,B,1)==='move'&&!A[0]&&B[1].id==='wood'&&B[1].n===20,'onto an empty slot: it moves');
+ ok(L.dropOn(A,1,B,2)==='swap'&&A[1].id==='claw'&&B[2].id==='stone','onto something else: they swap');
+ ok(L.dropOn(A,2,B,0)==='none'&&L.dropOn(A,1,A,1)==='same','empty slot or itself: nothing happens');
+ ok(L.dropOn(A,1,A,2)==='move'&&!A[1]&&A[2].id==='claw','reorder within one row');
+ const F=[{id:'wood',n:50}],G=[{id:'wood',n:50}];ok(L.dropOn(F,0,G,0)==='swap'&&F[0].n===50,'two full stacks just swap');
+ const k=L.newKit(),bar=[{id:'axe2',n:1},{id:'wood',n:3},null];const ok0=id=>L.fitsGear(0,id),ok2=id=>L.fitsGear(2,id);
+ ok(L.dropOn(bar,1,k.gear,0,ok0)==='no'&&bar[1].id==='wood','wood does not go in the axe slot');
+ ok(L.dropOn(bar,0,k.gear,2,ok2)==='no','an axe does not go in the weapon slot');
+ ok(L.dropOn(bar,0,k.gear,0,ok0,null)==='swap'&&L.equipped(k,'axe')==='axe2'&&bar[0].id==='axe','drag the sturdy axe onto the axe slot: it swaps on');
+ ok(L.dropOn(k.gear,0,bar,1,null,ok0)==='no'&&L.equipped(k,'axe')==='axe2','an axe dragged off onto wood would swap wood into the axe slot: refused');
+ ok(L.dropOn(k.gear,0,bar,2,null,ok0)==='move'&&!L.equipped(k,'axe')&&bar[2].id==='axe2','drag it off onto an empty bar slot');}
+// ---- hearts ----
+{const h=L.newHealth();ok(h.hp===5&&C.HEARTS===5,'five hearts');
+ ok(L.hurt(h,1)==='hurt'&&h.hp===4,'a pinch takes a heart');ok(L.hurt(h,1)==='safe'&&h.hp===4,'a moment of grace after a pinch');
+ L.tickHealth(h,C.SAFE+0.01,true);ok(L.hurt(h,1)==='hurt'&&h.hp===3,'then it can happen again');
+ let back=false;for(let t=0;t<60;t+=0.1)if(L.tickHealth(h,0.1,true))back=true;ok(!back&&h.hp===3,'no hearts back while a crab is cross');
+ let tt=0;while(h.hp<4&&tt<60){L.tickHealth(h,0.1,false);tt+=0.1;}ok(Math.abs(tt-(C.HEAL_WAIT+C.HEAL_EVERY))<0.25,'first heart back after a short wait ('+tt.toFixed(1)+'s)');
+ while(h.hp<5&&tt<200){L.tickHealth(h,0.1,false);tt+=0.1;}ok(h.hp===5,'all back in the end');
+ for(let t=0;t<100;t++)L.tickHealth(h,0.5,false);ok(h.hp===5,'never more than five');
+ h.hp=1;h.safe=0;ok(L.hurt(h,1)==='ko'&&h.hp===0,'the last heart: you faint');L.healAll(h);ok(h.hp===5&&h.safe===0,'waking up fills them');
+ const sl=[{id:'wood',n:50},{id:'stone',n:7},{id:'crystal',n:3},{id:'axe2',n:1},{id:'shellIntact',n:1},null,{id:'meat',n:4}];
+ const lost=L.koLoss(sl);
+ ok(JSON.stringify(lost)===JSON.stringify([{id:'wood',n:10},{id:'stone',n:1},{id:'meat',n:1}]),'fainting leaves a little: a quarter, at most 10 ('+JSON.stringify(lost)+')');
+ ok(sl[0].n===40&&sl[1].n===6&&sl[2].n===3&&sl[3].id==='axe2'&&sl[4].id==='shellIntact'&&sl[6].n===3,'small stacks, gear and single things are never lost');}
 console.log('logic: '+n+' checks passed');

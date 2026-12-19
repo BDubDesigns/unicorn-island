@@ -21,7 +21,8 @@ const has=(ui,id)=>ui.L.countOf(ui.bar,id);
 assert.deepStrictEqual(a.errs,[]);
 assert.strictEqual(has(a.ui,'wood'),62,'old wood comes across');assert.strictEqual(a.ui.bar.filter(q=>q&&q.id==='wood').length,2,'62 wood is two stacks (cap 50)');
 assert(has(a.ui,'stone')===3&&has(a.ui,'fence')===4&&has(a.ui,'lamp')===1,'stone, fences and lamp move into the bar');
-assert(a.ui.kit.tools.axe===2&&!a.ui.kit.bag,'the sturdy axe stays in hand, no bag');
+assert(a.ui.L.equipped(a.ui.kit,'axe')==='axe2'&&a.ui.L.equipped(a.ui.kit,'pick')==='pick'&&!a.ui.kit.bag&&!a.ui.kit.tools,'the sturdy axe stays on, in the new gear slots');
+assert.strictEqual(a.ui.health.hp,a.ui.L.C.HEARTS,'old saves start with full hearts');
 assert(a.ui.placed.some(q=>q.id==='lamp'&&q.c===spot.c),'placed lamp restored');assert.strictEqual(a.ui.clock.day,3);
 const s=a.snap();assert(Array.isArray(s.bar)&&s.bar.length===5&&!s.inv,'new snapshot shape');
 // toy 4 save with a chest and its contents
@@ -49,4 +50,13 @@ const s5=c5.snap();assert(s5.grown.length===1&&s5.glimmer.left===1&&s5.finds.len
 // a toy 4 save made late in its 4 minute day still loads as daytime
 assert(!a.ui.sky.night,'old saves wake up in daylight');
 const fresh=boot({}).ui;assert(fresh.clock.day===1&&fresh.clock.t>=fresh.L.C.START_T&&fresh.sky.day===1&&fresh.sky.sun>0.9,'a brand new game starts in morning light, not at dark dawn');
+// toy 6 save: gear (gloves on, pickaxe off in the bar), 3 hearts, things left where you fainted
+const sand2=L0.center(G0,7,16);
+const c6=boot({bar:[{id:'pick',n:1},{id:'wood',n:9},null,null,null],kit:{gear:[{id:'axe2',n:1},null,{id:'gloves',n:1}]},hp:3,lost:[{id:'wood',isl:0,x:sand2.x,z:sand2.z},{id:'stone',isl:0,x:sand2.x+0.3,z:sand2.z}]});
+assert.deepStrictEqual(c6.errs,[]);
+assert(c6.ui.L.equipped(c6.ui.kit,'axe')==='axe2'&&!c6.ui.L.equipped(c6.ui.kit,'pick')&&c6.ui.L.equipped(c6.ui.kit,'weapon')==='gloves'&&has(c6.ui,'pick')===1,'gear comes back exactly');
+assert.strictEqual(c6.ui.health.hp,3,'hearts come back');
+assert.strictEqual(c6.ui.drops.filter(d=>d.alive&&d.lost).length,2,'things you left behind are still there');
+const s6=c6.snap();assert(s6.kit.gear[2].id==='gloves'&&s6.kit.gear[1]===null&&s6.hp===3&&s6.lost.length===2,'and all of it is saved again');
+assert.strictEqual(boot({hp:0}).ui.health.hp,1,'a save made mid-faint wakes with a heart');
 console.log('save: old and new saves load, ALL OK');
