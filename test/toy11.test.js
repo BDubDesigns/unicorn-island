@@ -51,6 +51,8 @@ frame(80);assert.strictEqual(ui.intro.step,'meet');assert(ui.gd.on&&ui.gd.fly,'y
 for(let i=0;i<300&&!ui.talk;i++)frame();
 assert(ui.talk&&!ui.gd.fly,'they land and start talking');
 const dist=Math.hypot(ui.gd.pos.x-A.pos.x,ui.gd.pos.z-A.pos.z);assert(dist>1.5&&dist<3.8,'they land beside you ('+dist.toFixed(2)+')');
+const faceCam=()=>{const y=ui.gd.look.root.rotation.y;return Math.cos(y)>0.65;};
+assert(ui.gd.pos.z<A.pos.z+0.3,'on the beach (sea to the north) they land beside you, never in front');frame(30);assert(faceCam(),'facing the camera, face showing (yaw '+ui.gd.look.root.rotation.y.toFixed(2)+')');
 const talkEl=doc.getElementById('talk');assert(!talkEl.classList.contains('hide')&&doc.getElementById('talkn').textContent==='John Owliver','a bubble with their name');
 frame(10);assert(ui.gd.speaking&&ui.gd.look.jaw.rotation.x>=0,'the line types out while the beak goes');
 const tx=()=>doc.getElementById('talkt').textContent;
@@ -83,7 +85,7 @@ for(let i=0;i<300&&tr.s.state==='up';i++){if(!ui.swing.on){g.key(' ',true);g.key
 assert(tr.s.state!=='up','tree felled');
 for(let i=0;i<200&&!ui.talk;i++)frame();
 assert(ui.intro.step==='reward'&&ui.talk,'your guide flies over with the phone');
-assert(Math.hypot(ui.gd.pos.x-A.pos.x,ui.gd.pos.z-A.pos.z)<3.8,'right beside you');
+assert(Math.hypot(ui.gd.pos.x-A.pos.x,ui.gd.pos.z-A.pos.z)<3.8,'right beside you');assert(ui.gd.pos.z<A.pos.z-0.5,'north of you again');frame(30);assert(faceCam(),'face showing again');
 assert(job.classList.contains('hide'),'the job is done');
 ui.nextTalk();ui.nextTalk();frame(2);
 assert(ui.hasPhone()&&!pb.classList.contains('hide')&&!doc.getElementById('hsp').classList.contains('hide'),'the phone, handed over on the gift line');
@@ -95,6 +97,7 @@ ui.openPhone();assert(ui.phoneOpen,'the phone opens now');ui.closeSheet();frame(
 // they chat when you walk up
 A.pos.set(ui.gd.pos.x+1.3,A.pos.y,ui.gd.pos.z);frame(3);assert.strictEqual(ui.target&&ui.target.kind,'guide');
 g.key(' ',true);g.key(' ',false);frame();assert(ui.talk&&L.GUIDES.owliver.idle.includes(ui.talk.lines[0]),'an idle line');
+ui.nextTalk();ui.nextTalk();frame();A.pos.set(ui.gd.pos.x,A.pos.y,ui.gd.pos.z-1.4);frame(3);g.key(' ',true);g.key(' ',false);frame(30);assert(ui.talk&&faceCam(),'talked to from behind, they still turn their face to the camera');
 ui.nextTalk();ui.nextTalk();frame();
 // the unicorn comes now
 A.pos.set(sp.x,A.pos.y,sp.z);frame(3);for(let i=0;i<900&&!ui.uni.needName&&ui.uni.state!=='come';i++)frame();assert(ui.uni.state==='come'||ui.uni.needName,'your unicorn comes to say hi after the opening');
