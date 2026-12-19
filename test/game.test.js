@@ -9,6 +9,7 @@ THREE.WebGLRenderer=class{constructor(){this.shadowMap={};}setPixelRatio(){}setS
 w.THREE=THREE;w.matchMedia=()=>({matches:false});
 let cb=null,now=0;w.requestAnimationFrame=f=>{cb=f;};
 const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+w.claude={hot:{data:{intro:{done:true}},snapshot(){}}}; // the castaway opening has its own test (toy11)
 w.eval(ex(file,'logic'));w.eval(ex(file,'main'));
 const ui=w.__ui,A=ui.actor,L=ui.L,C=L.C;
 const frame=(n=1)=>{for(let i=0;i<n;i++){now+=16;const f=cb;cb=null;f(now);}};

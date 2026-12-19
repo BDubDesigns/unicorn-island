@@ -14,7 +14,8 @@ function boot(data){
   frame(5);
   return {w,ui:w.__ui,doc:w.document,errs,frame,key:(k,d)=>w.dispatchEvent(new w.KeyboardEvent(d?'keydown':'keyup',{key:k})),snap:()=>JSON.parse(JSON.stringify(snap()))};
 }
-const g=boot({});const {ui,doc,frame}=g,L=ui.L;
+const g=boot({intro:{done:true}}); // the castaway opening has its own test (toy11)
+const {ui,doc,frame}=g,L=ui.L;
 ui.crabPause=true;ui.newsOff=true;ui.flintOff=true;ui.uni.meetT=-1e9;
 // hitProg climbs from 0 on the first hit to 1 on the last
 assert.strictEqual(L.hitProg(1,5),0);assert.strictEqual(L.hitProg(5,5),1);assert.strictEqual(L.hitProg(3,5),0.5);assert.strictEqual(L.hitProg(1,1),1);

@@ -1,0 +1,110 @@
+// Toy 11: the castaway opening. A new island starts facedown on the beach with no phone; a random first
+// guide (John Owliver for now) flies down, talks in speech bubbles, gives a first job (chop a tree) and then
+// the phone. Old saves keep their phone; the opening is saved part way through.
+const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('assert');
+const file=process.argv[2],ex=require('./extract'),THREE=require('three');
+THREE.WebGLRenderer=class{constructor(){this.shadowMap={};}setPixelRatio(){}setSize(){}render(s){s.updateMatrixWorld();}};
+function boot(data){
+  const html=fs.readFileSync(file,'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
+  const dom=new JSDOM(html,{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
+  w.THREE=THREE;w.matchMedia=()=>({matches:false});let cb=null,now=0,snap=null;w.requestAnimationFrame=f=>{cb=f;};
+  const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+  w.claude={hot:{data,snapshot:f=>{snap=f;}}};
+  w.eval(ex(file,'logic'));w.eval(ex(file,'main'));
+  const frame=(n=1)=>{for(let i=0;i<n;i++){now+=16;const f=cb;cb=null;f(now);}};
+  frame(5);
+  return {w,ui:w.__ui,doc:w.document,errs,frame,key:(k,d)=>w.dispatchEvent(new w.KeyboardEvent(d?'keydown':'keyup',{key:k})),snap:()=>JSON.parse(JSON.stringify(snap()))};
+}
+const L=(()=>{const m={exports:{}};new Function('module',ex(file,'logic'))(m);return m.exports;})();
+// ---- rules ----
+assert.deepStrictEqual(L.GUIDE_IDS,['owliver']);assert.strictEqual(L.GUIDES.owliver.name,'John Owliver');
+assert.strictEqual(L.pickGuide(()=>0.999),'owliver');assert.strictEqual(L.pickGuide(()=>0),'owliver');
+for(const k of ['hello','nudge','reward','idle'])assert(L.GUIDES.owliver[k].length&&L.GUIDES.owliver[k].every(t=>typeof t==='string'&&t.length<=150),k+' lines short');
+assert(/tap the axe/.test(L.guideLine(L.GUIDES.owliver.hello[3],true))&&/press Space/.test(L.guideLine(L.GUIDES.owliver.hello[3],false)));
+assert.strictEqual(L.introFrom({}).step,'wake','a brand new island starts with the opening');
+assert.strictEqual(L.introFrom(undefined).step,'wake');
+assert.strictEqual(L.introFrom({opts:{sound:false}}).step,'wake','Start over gets the opening too');
+const old=L.introFrom({bar:[{id:'wood',n:3}],day:2});assert(old.step==='done'&&old.phone,'a save from before toy 11 keeps its phone');
+assert.strictEqual(L.introFrom({intro:{step:'job',guide:'owliver'}}).step,'job');
+assert.strictEqual(L.introFrom({intro:{step:'meet',guide:'nobody'}}).step,'wake','mid-hello saves start the opening again');
+assert.strictEqual(L.introFrom({intro:{step:'meet',guide:'nobody'}}).guide,'owliver','an unknown guide becomes a real one');
+assert.deepStrictEqual(L.introSave({step:'done',guide:'owliver'}),{step:'done',guide:'owliver',done:true});
+// ---- in the game ----
+const g=boot({});const {ui,doc,frame}=g;ui.crabPause=true;ui.newsOff=true;ui.flintOff=true;
+const A=ui.actor,hg=ui.islands[0].g,pb=doc.getElementById('phoneb');
+assert.strictEqual(ui.intro.step,'wake');
+const k0=L.cellAt(hg,A.pos.x,A.pos.z);assert.strictEqual(L.groundOf(hg,k0.c,k0.r),'sand','you wash up on the sand');
+frame(30);
+assert(ui.doll.body.rotation.x>1.2,'lying facedown ('+ui.doll.body.rotation.x.toFixed(2)+')');
+assert(pb.classList.contains('hide')&&doc.getElementById('hsp').classList.contains('hide'),'no phone and no Horseshoes yet');
+assert(doc.getElementById('gearb').classList.contains('hide'),'no Gear button while you lie there');
+ui.openPhone();assert(!ui.phoneOpen,'the phone can\'t open before you have one');
+g.key('t',true);g.key('t',false);assert(!ui.phoneOpen);
+const at0=A.pos.clone();g.key('d',true);frame(30);g.key('d',false);assert(A.pos.distanceTo(at0)<0.01,'can\'t walk facedown');
+frame(130);assert(/wake up/.test(doc.getElementById('hint').textContent),'tells you how to wake: '+doc.getElementById('hint').textContent);
+// tap anywhere to wake
+{ const pe=(t)=>{const e=new g.w.MouseEvent(t,{clientX:200,clientY:300,bubbles:true});e.pointerId=1;e.pointerType='touch';return e;};
+  doc.getElementById('c').dispatchEvent(pe('pointerdown'));g.w.dispatchEvent(pe('pointerup'));
+  assert.strictEqual(ui.intro.step,'wake');}
+frame(60);assert(Math.abs(ui.doll.body.rotation.x)<0.05,'up on your feet');
+frame(80);assert.strictEqual(ui.intro.step,'meet');assert(ui.gd.on&&ui.gd.fly,'your guide flies in');
+for(let i=0;i<300&&!ui.talk;i++)frame();
+assert(ui.talk&&!ui.gd.fly,'they land and start talking');
+const dist=Math.hypot(ui.gd.pos.x-A.pos.x,ui.gd.pos.z-A.pos.z);assert(dist>1.5&&dist<3.8,'they land beside you ('+dist.toFixed(2)+')');
+const talkEl=doc.getElementById('talk');assert(!talkEl.classList.contains('hide')&&doc.getElementById('talkn').textContent==='John Owliver','a bubble with their name');
+frame(10);assert(ui.gd.speaking&&ui.gd.look.jaw.rotation.x>=0,'the line types out while the beak goes');
+const tx=()=>doc.getElementById('talkt').textContent;
+const part=tx().length;assert(part>0&&part<L.GUIDES.owliver.hello[0].length,'typing');
+// bubble stays clear of the bar and the top buttons
+{ const top=parseFloat(talkEl.style.top);assert(top>=12,'below the top edge');}
+// tap: finish the line, tap again: next line
+g.key(' ',true);g.key(' ',false);assert.strictEqual(tx(),L.GUIDES.owliver.hello[0],'one tap finishes the line');
+frame(2);assert(talkEl.classList.contains('ready'),'ready for the next line');
+g.key(' ',true);g.key(' ',false);frame(2);assert.strictEqual(ui.talk.i,1,'next line');
+g.key('d',true);frame(20);g.key('d',false);const at1=A.pos.clone();frame(5);g.key('d',true);frame(20);g.key('d',false);assert(A.pos.distanceTo(at1)<0.01,'you stay put while they talk');
+// tap through the rest
+for(let i=0;i<20&&ui.talk;i++){ui.nextTalk();ui.nextTalk();frame();}
+assert(!ui.talk&&ui.intro.step==='job','the job starts');
+const job=doc.getElementById('job');assert(!job.classList.contains('hide')&&/Chop down a tree/.test(job.textContent)&&/0\/1/.test(job.textContent),'the job shows');
+assert(pb.classList.contains('hide'),'still no phone');
+// chat while on the job: a nudge
+ui.gd.pos.set(A.pos.x+1.2,ui.gd.pos.y,A.pos.z);frame(3);assert(ui.nearGuide(),'you can walk up to your guide');
+g.key(' ',true);g.key(' ',false);frame();assert(ui.talk&&L.GUIDES.owliver.nudge.map(s=>L.guideLine(s,false)).includes(ui.talk.lines[0]),'a nudge line');
+ui.nextTalk();ui.nextTalk();frame();assert(!ui.talk);
+// the unicorn waits for the opening
+frame(600);assert(!ui.uni.met&&ui.uni.state==='idle','your unicorn waits until you have your phone');
+// chop a tree for real
+const tr=ui.trees.filter(t=>t.isl===0&&t.s.state==='up'&&!t.young).sort((a,b)=>Math.hypot(a.x-A.pos.x,a.z-A.pos.z)-Math.hypot(b.x-A.pos.x,b.z-A.pos.z))[0];
+const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dc,dr])=>({c:tr.cell.c+dc,r:tr.cell.r+dr})).find(k=>L.walkTile(hg,k.c,k.r));
+const p=L.center(hg,nb.c,nb.r);A.pos.x=p.x;A.pos.z=p.z;ui.gd.pos.set(p.x+30,ui.gd.pos.y,p.z);frame(3);
+// a save part way through the job
+const mid=g.snap();assert.deepStrictEqual(mid.intro,{step:'job',guide:'owliver',done:false});
+for(let i=0;i<300&&tr.s.state==='up';i++){if(!ui.swing.on){g.key(' ',true);g.key(' ',false);}frame();}
+assert(tr.s.state!=='up','tree felled');
+for(let i=0;i<200&&!ui.talk;i++)frame();
+assert(ui.intro.step==='reward'&&ui.talk,'your guide flies over with the phone');
+assert(Math.hypot(ui.gd.pos.x-A.pos.x,ui.gd.pos.z-A.pos.z)<3.8,'right beside you');
+assert(job.classList.contains('hide'),'the job is done');
+ui.nextTalk();ui.nextTalk();frame(2);
+assert(ui.hasPhone()&&!pb.classList.contains('hide')&&!doc.getElementById('hsp').classList.contains('hide'),'the phone, handed over on the gift line');
+for(let i=0;i<20&&ui.talk;i++){ui.nextTalk();ui.nextTalk();frame();}
+assert.strictEqual(ui.intro.step,'done');assert(/Phone/.test(doc.getElementById('hint').textContent),'a word about the phone');
+for(let i=0;i<300&&ui.gd.fly;i++)frame();
+const s=hg.marks['@'][0],sp=L.center(hg,s.c,s.r);assert(Math.hypot(ui.gd.pos.x-sp.x,ui.gd.pos.z-sp.z)<7,'they settle by the workbench');
+ui.openPhone();assert(ui.phoneOpen,'the phone opens now');ui.closeSheet();frame(2);
+// they chat when you walk up
+A.pos.set(ui.gd.pos.x+1.3,A.pos.y,ui.gd.pos.z);frame(3);assert.strictEqual(ui.target&&ui.target.kind,'guide');
+g.key(' ',true);g.key(' ',false);frame();assert(ui.talk&&L.GUIDES.owliver.idle.includes(ui.talk.lines[0]),'an idle line');
+ui.nextTalk();ui.nextTalk();frame();
+// the unicorn comes now
+A.pos.set(sp.x,A.pos.y,sp.z);frame(3);for(let i=0;i<900&&!ui.uni.needName&&ui.uni.state!=='come';i++)frame();assert(ui.uni.state==='come'||ui.uni.needName,'your unicorn comes to say hi after the opening');
+const done=g.snap();assert(done.intro.done,'saved as done');
+// ---- loading ----
+const g2=boot(mid);g2.frame(3);assert(g2.ui.intro.step==='job'&&g2.ui.gd.on&&!g2.doc.getElementById('job').classList.contains('hide')&&g2.doc.getElementById('phoneb').classList.contains('hide'),'a mid-job save comes back on the job, with no phone');
+const g3=boot({day:3,t:200,bar:[{id:'wood',n:5},null,null,null,null]});g3.frame(3);
+assert(g3.ui.intro.step==='done'&&!g3.doc.getElementById('phoneb').classList.contains('hide')&&g3.ui.gd.on,'an old save keeps its phone, and the guide waits by the workbench');
+assert(Math.abs(g3.ui.doll.body.rotation.x)<0.05,'and you\'re standing');
+const g4=boot(done);g4.frame(3);assert(g4.ui.intro.step==='done'&&g4.ui.hasPhone());
+const g5=boot({intro:{step:'reward',guide:'owliver'}});for(let i=0;i<300&&!g5.ui.talk;i++)g5.frame();assert(g5.ui.talk&&g5.ui.intro.step==='reward','a save during the reward picks the reward back up');
+assert.strictEqual(g.errs.length+g2.errs.length+g3.errs.length+g4.errs.length+g5.errs.length,0,'no errors: '+[g,g2,g3,g4,g5].flatMap(x=>x.errs).join(' | '));
+console.log('toy 11: castaway opening, guide, first job, phone reward, saves ALL OK');

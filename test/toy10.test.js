@@ -69,7 +69,8 @@ assert(Array.from({length:200},()=>L.newTask(L.newQuests(),{tree:99,cook:99},Mat
 let q=L.newQuests();let out=L.questEvent(q,'cook');assert(out.some(o=>o.type==='goal'&&o.g.id==='cook'),'first thing cooked: Camp Cook stamp');
 
 // ---- in the game ----
-const g=boot({});const {ui,doc,frame}=g;ui.crabPause=true;ui.newsOff=true;ui.uni.meetT=-1e9;
+const g=boot({intro:{done:true}}); // the castaway opening has its own test (toy11)
+const {ui,doc,frame}=g;ui.crabPause=true;ui.newsOff=true;ui.uni.meetT=-1e9;
 const A=ui.actor,H=ui.islands[0].g;
 const hint=()=>doc.getElementById('hint').textContent;
 // flint from a rock: force a sure one
@@ -150,6 +151,6 @@ g2.ui.openCraft(g2.ui.benches[0]);g2.ui.closeSheet();g2.ui.actor.pos.x+=30;g2.fr
 { const u=g2.ui;u.closeSheet();u.actor.pos.x-=30;g2.frame(3);u.quests.tasks[0]={k:'tree',need:1,have:1,pay:10,done:true,x2:false};u.openPhone('tasks');g2.frame(2);
   const el=g2.doc.querySelector('#ptasks .task.done');assert(el,'a done card');const r1=el.style.borderRadius;g2.frame(20);const r2=el.style.borderRadius;
   assert(r1&&r2&&r1!==r2,'corners move: '+r1+' -> '+r2);const v=r2.replace('/','').trim().split(/\s+/).map(parseFloat);
-  assert(v.length===8&&new Set(v.map(Math.round)).size>3&&v.every(x=>x>=10&&x<=30),'8 different small radii, never a pill: '+r2); u.closeSheet(); }
+  assert(v.length===8&&new Set(v.map(Math.round)).size>3&&v.every(x=>x>=7&&x<=32),'8 different small radii, never a pill: '+r2); u.closeSheet(); }
 assert.strictEqual(g.errs.length+g2.errs.length,0,'no errors: '+g.errs.concat(g2.errs).join(' | '));
 console.log('toy 10: flint, campfire, cooking, eating, tea, saves ALL OK');

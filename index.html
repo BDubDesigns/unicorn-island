@@ -314,6 +314,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .pfoot{padding:4px 12px 8px;font-size:12px;text-align:center;opacity:.7}
 @media (prefers-reduced-motion:reduce){#phone,#phoneb i,.task.done,.goal.ready,.task.new,.stamp.got,.stamp.wait,.app.squish .tile,#phoneb.bump,#hsp.bump{animation:none}}
 .ptop .hs.bump{animation:jelly .45s}
+/* the guide's speech bubbles (toy 11): left/top set in JS, kept clear of the top buttons and the bar */
+#talk{position:fixed;left:0;top:0;width:max-content;max-width:min(300px,calc(100vw - 24px));background:var(--cream);border:3px solid var(--ink);border-radius:20px 24px 19px 25px/24px 19px 25px 20px;padding:15px 16px 13px;font-weight:600;font-size:17px;line-height:1.3;box-shadow:0 5px 0 var(--ink);pointer-events:none;rotate:-.8deg;z-index:4}
+#talk.hide{display:none}
+#talk.bump{animation:jelly .4s}
+#talk::after{content:'';position:absolute;left:var(--tx,50%);bottom:-11px;width:15px;height:15px;margin-left:-7.5px;background:var(--cream);border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg)}
+#talkn{position:absolute;top:-15px;left:12px;background:var(--butter);border:2.5px solid var(--ink);border-radius:11px 13px 10px 14px/13px 10px 14px 11px;padding:0 9px;font:700 13px/21px Fredoka,system-ui,sans-serif;rotate:-2.5deg;box-shadow:0 2px 0 var(--ink)}
+#talkt{display:block;min-height:1.3em}
+#talkgo{position:absolute;right:11px;bottom:5px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--accent);opacity:0}
+#talk.ready #talkgo{opacity:1;animation:talkgo .7s ease-in-out infinite alternate}
+@keyframes talkgo{to{transform:translateY(4px)}}
+#job{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 50px);display:flex;align-items:center;gap:4px;padding:2px 10px 2px 4px;background:var(--mint);border:2.5px solid var(--ink);border-radius:14px 17px 13px 18px/17px 13px 18px 14px;box-shadow:0 3px 0 var(--ink);pointer-events:none;rotate:-1deg;font:600 15px Fredoka,system-ui,sans-serif;color:var(--ink)}
+#job svg{width:28px;height:28px}
+#job b{margin-left:4px;font-weight:700}
+#job.hide{display:none}
+#job.bump{animation:jelly .45s}
+@media (prefers-reduced-motion:reduce){#talk.bump,#talk.ready #talkgo,#job.bump{animation:none}}
 </style>
 </head>
 <body>
@@ -359,6 +375,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="hint" data-ui></div>
 <div id="pips" aria-hidden="true"></div>
 <div id="say" aria-live="polite"></div>
+<div id="talk" class="hide" aria-live="polite"><b id="talkn"></b><span id="talkt"></span><i id="talkgo" aria-hidden="true"></i></div>
+<div id="job" class="hide" role="status"><svg viewBox="0 0 54 54" aria-hidden="true" id="jobi"></svg><span>Chop down a tree</span><b id="jobn">0/1</b></div>
 <div id="hurt"></div>
 <div id="drag"></div>
 <div id="fade"></div>
@@ -1230,6 +1248,61 @@ var L = (function () {
     c.tasks.forEach(function (t) { t.have = Math.round(t.have * 10) / 10; }); return c;
   }
 
+  // ---- the castaway opening (toy 11) ----
+  // Everyone on these islands came ashore from the same cruise (it hit an iceberg; nobody was hurt). A new
+  // island starts with you facedown on the beach. Your first guide is a random castaway from GUIDES: they give
+  // you a first small job and then the phone. Only John Owliver exists so far; a new guide is one more entry.
+  // `{act}` in a line becomes "tap the axe" on a phone, "press Space" on a computer.
+  var GUIDES = {
+    owliver: {
+      name: 'John Owliver', look: 'owl',
+      hello: [
+        'Oh good, you\'re awake. I was about to start talking to the crabs.',
+        'John Owliver. Fellow castaway. We were both on the S.S. Big Fancy, the cruise that found the one iceberg in a warm ocean.',
+        'Nobody got hurt. Pool noodles everywhere. But the ship is now two ships, and that is not what the brochure said.',
+        'So. We build. Small steps. Chop down a tree for me: walk up to one and {act}.'
+      ],
+      nudge: [
+        'A tree. Any tree. Tall, green, very much not an iceberg. I\'ll wait.',
+        'Walk up to a tree and {act}. Trees are famously bad at running away.'
+      ],
+      reward: [
+        'Look at that. Logs! You\'re basically an economy now.',
+        'Here. This washed up with the deck chairs. A phone! It still works, which is more than I can say for the ship.',
+        'Tasks and Goals live in there. Do them and you get Horseshoes. Why horseshoes? I don\'t make the rules. Well. I do now, apparently.',
+        'I\'ll be by the workbench, reading the news. It\'s all about us. Go explore.'
+      ],
+      gift: 1, // the reward line that hands you the phone
+      idle: [
+        'Breaking news: still on an island. More at sunrise.',
+        'I\'m keeping a list of everything that went wrong on that cruise. It\'s on its fourth log.',
+        'The buffet had a chocolate fountain. Do you know what it did not have? A lookout.',
+        'Somewhere out there is our captain. When I find them, we are going to have a long, calm, very pointed chat.',
+        'Have you met the crabs? Very organized. Frankly, I\'m a little intimidated.',
+        'If you find any more of us washed up, send them my way. I have a welcome speech. It\'s long.',
+        'Tonight\'s top story: a sandwich washed up. Nobody knows whose it is. Nobody is eating it.'
+      ]
+    }
+  };
+  var GUIDE_IDS = Object.keys(GUIDES);
+  function pickGuide(rand) { var i = Math.floor((rand || Math.random)() * GUIDE_IDS.length); return GUIDE_IDS[Math.max(0, Math.min(GUIDE_IDS.length - 1, i))]; }
+  function guideLine(s, touch) { return String(s).replace('{act}', touch ? 'tap the axe' : 'press Space'); }
+  // Where a save stands in the opening. A save from before toy 11 that has anything in it already has the
+  // phone, so it skips the opening. An empty save (a brand new island, or Start over) gets it.
+  // Steps: 'wake' (facedown, then the guide says hello), 'job' (chop a tree), 'reward' (the phone), 'done'.
+  function introFrom(d, rand) {
+    d = d && typeof d === 'object' ? d : {};
+    var o = d.intro;
+    if (o && typeof o === 'object') {
+      var g = GUIDES[o.guide] ? o.guide : pickGuide(rand);
+      var st = o.done || o.step === 'done' ? 'done' : o.step === 'job' || o.step === 'reward' ? o.step : 'wake';
+      return { step: st, guide: g, phone: st === 'done' };
+    }
+    var old = Object.keys(d).some(function (k) { return k !== 'opts' && k !== 'tips'; });
+    return old ? { step: 'done', guide: 'owliver', phone: true } : { step: 'wake', guide: pickGuide(rand), phone: false };
+  }
+  function introSave(s) { return { step: s.step, guide: s.guide, done: s.step === 'done' }; }
+
   return { C: C, MAPS: MAPS, HEIGHT: HEIGHT, joyVec: joyVec, hitProg: hitProg,
     makeGrid: makeGrid, groundOf: groundOf, isSolid: isSolid, setSolid: setSolid, cellAt: cellAt, center: center,
     groundAt: groundAt, heightAt: heightAt, canStand: canStand, move: move, walkTile: walkTile, path: path,
@@ -1249,7 +1322,8 @@ var L = (function () {
     Q: Q, TASKS: TASKS, TASK: TASK, GOALS: GOALS, GOAL_PAY: GOAL_PAY, newQuests: newQuests, taskText: taskText, newTask: newTask, fillTasks: fillTasks, questDay: questDay,
     flintRoll: flintRoll, COOK: COOK, COOKS: COOKS, newFire: newFire, cookCheck: cookCheck, startCook: startCook, tickFire: tickFire, cookProg: cookProg, fireFrom: fireFrom, fireSave: fireSave, lightFire: lightFire, fuelFire: fuelFire, burnFire: burnFire,
     foodOf: foodOf, eat: eat, tickBuffs: tickBuffs, rideSpeed: rideSpeed,
-    bonusLeft: bonusLeft, goalTier: goalTier, questEvent: questEvent, collectTask: collectTask, claimGoal: claimGoal, readyCount: readyCount, questsFrom: questsFrom, cloneQuests: cloneQuests };
+    bonusLeft: bonusLeft, goalTier: goalTier, questEvent: questEvent, collectTask: collectTask, claimGoal: claimGoal, readyCount: readyCount, questsFrom: questsFrom, cloneQuests: cloneQuests,
+    GUIDES: GUIDES, GUIDE_IDS: GUIDE_IDS, pickGuide: pickGuide, guideLine: guideLine, introFrom: introFrom, introSave: introSave };
 })();
 if (typeof module !== 'undefined') module.exports = L;
 </script>
@@ -1860,7 +1934,7 @@ function stepCrabs(dt, tt) {
     if (crabPause) continue; // tests only: crabs hold still
     cr.grow = Math.min(1, (cr.grow || 0) + dt * 2.5);
     { const k = L.cellAt(g, cr.x, cr.z); if (L.isSolid(g, k.c, k.r)) { const n = crabSpot(I, null); if (n) putCrab(cr, n); } } // something got built on it
-    const awake = !crabPause && !menuOpen && !koOn() && actor.isl === cr.isl && actor.mode === 'walk';
+    const awake = !crabPause && !menuOpen && !koOn() && !talkOn() && intro.step !== 'wake' && actor.isl === cr.isl && actor.mode === 'walk';
     const dx = actor.pos.x - cr.x, dz = actor.pos.z - cr.z, dist = Math.hypot(dx, dz) || 0.01;
     const was = cr.mood;
     cr.mood = awake ? L.crabMood(dist / T) : 'calm';
@@ -2207,6 +2281,9 @@ const Sfx = (() => {
     ignite() { hiss('lowpass', 300, 2200, 0.8, 0.35, 0.12, 0.4); tone('sine', 120, 260, 0.3, 0.35); },
     eat() { [0, 0.13, 0.26].forEach(d => { tone('sine', 320, 170, 0.35, 0.06, d); hiss('lowpass', 1400, 600, 1, 0.18, 0.003, 0.05, d); }); },
     sip() { tone('sine', 420, 980, 0.14, 0.32); hiss('bandpass', 1800, 3200, 2, 0.07, 0.05, 0.25); [1319, 1760].forEach((f, i) => tone('triangle', f, f, 0.1, 0.25, 0.4 + i * 0.1)); },
+    // your guide: a soft two-note hoot, and tiny blips as the words type out
+    hoot() { tone('sine', 520, 470, 0.16, 0.22); tone('sine', 470, 400, 0.16, 0.3, 0.24); },
+    blip() { tone('triangle', 560 + Math.random() * 160, 520, 0.05, 0.05); },
     stamp() { tone('sine', 150, 60, 0.9, 0.15); hiss('lowpass', 1200, 300, 0.8, 0.4, 0.003, 0.1); tone('triangle', 988, 988, 0.12, 0.25, 0.14); tone('triangle', 1319, 1319, 0.12, 0.3, 0.22); }
   };
 })();
@@ -2220,6 +2297,7 @@ const touchy = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 // a five-pointed star as an SVG path (for starflowers and the flower crown)
 function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1) + ' '; } return d + 'Z'; }
 const ICONS = {
+  talk: '<path d="M8 13 C8 9 11 6 15 6 H39 C43 6 46 9 46 13 V30 C46 34 43 37 39 37 H25 L14 47 L16 37 H15 C11 37 8 34 8 30 Z" fill="#fff6ee" stroke="#4a2850" stroke-width="4" stroke-linejoin="round"/><circle cx="18" cy="22" r="3.2" fill="#4a2850"/><circle cx="27" cy="22" r="3.2" fill="#ff4f9a"/><circle cx="36" cy="22" r="3.2" fill="#4a2850"/>',
   axe: '<path d="M20 44 L36 14" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M20 44 L36 14" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M30 9 C40 6 49 12 49 22 C43 20 37 21 33 24 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
   pick: '<path d="M18 46 L34 16" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M18 46 L34 16" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M14 14 C24 6 40 6 48 18 C40 14 26 13 14 14 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
   anchor: '<circle cx="27" cy="12" r="5" fill="#fff6ee" stroke="#4a2850" stroke-width="4"/><path d="M27 17 V45 M17 24 H37 M10 32 C12 42 20 46 27 46 C34 46 42 42 44 32" fill="none" stroke="#4a2850" stroke-width="4.5" stroke-linecap="round"/>',
@@ -2239,7 +2317,7 @@ const ICONS = {
 };
 ICONS.cook = '<path d="M9 47 L45 38 M9 38 L45 47" stroke="#4a2850" stroke-width="7" stroke-linecap="round"/><path d="M9 47 L45 38 M9 38 L45 47" stroke="#c98a5a" stroke-width="3.5" stroke-linecap="round"/>' + '<path d="M27 6 C31 15 40 18 40 30 C40 38 34 43 27 43 C20 43 14 38 14 30 C14 23 19 20 20 13 C23 17 24 20 25 22 C26 16 25 11 27 6 Z" fill="#ffa94d" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M27 22 C30 27 33 29 33 34 C33 38 30 41 27 41 C24 41 21 38 21 34 C21 30 25 28 27 22 Z" fill="#ffe36b" stroke="#4a2850" stroke-width="2.2" stroke-linejoin="round"/>';
 ICONS.light = '<path d="M9 47 L45 38 M9 38 L45 47" stroke="#4a2850" stroke-width="7" stroke-linecap="round"/><path d="M9 47 L45 38 M9 38 L45 47" stroke="#c98a5a" stroke-width="3.5" stroke-linecap="round"/><path d="M12 30 L15 15 L27 9 L39 14 L41 27 L31 37 L17 37 Z" fill="#7d7896" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M40 4 L42 9 L47 10 L42 12 L40 17 L38 12 L33 10 L38 9 Z" fill="#ffe36b" stroke="#4a2850" stroke-width="1.6" stroke-linejoin="round"/>';
-const LABEL = { light: 'Campfire', cook: 'Cook', axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up', bonk: 'Bonk', gloves: 'Bonk', chest: 'Open chest', sleep: 'Sleep', gear: 'Gear', uni: 'Ride', off: 'Hop off', jump: 'Leap the river', bloom: 'Pick' };
+const LABEL = { talk: 'Talk', light: 'Campfire', cook: 'Cook', axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up', bonk: 'Bonk', gloves: 'Bonk', chest: 'Open chest', sleep: 'Sleep', gear: 'Gear', uni: 'Ride', off: 'Hop off', jump: 'Leap the river', bloom: 'Pick' };
 // pictures of items, for the bar, the chest and the workbench
 const big = inner => '<g transform="translate(2 2) scale(1.47)">' + inner + '</g>';
 const ITEM_SVG = {
@@ -2333,7 +2411,7 @@ let hintTimer = 0;
 // tips sit just under the whole top row (place and day pills, Horseshoes, Phone, Menu, Gear), never over it
 function placeHint() {
   let b = 0;
-  ['.hud', '#hsp', '#phoneb', '#menub', '#gearb'].forEach(q => { const el = document.querySelector(q); if (!el || el.classList.contains('hide')) return; const r = el.getBoundingClientRect(); if (r.height > 0) b = Math.max(b, r.bottom); });
+  ['.hud', '#hsp', '#phoneb', '#menub', '#gearb', '#job'].forEach(q => { const el = document.querySelector(q); if (!el || el.classList.contains('hide')) return; const r = el.getBoundingClientRect(); if (r.height > 0) b = Math.max(b, r.bottom); });
   if (b > 0) hint.style.top = Math.round(b + 12) + 'px';
 }
 window.addEventListener('resize', () => placeHint());
@@ -2349,6 +2427,9 @@ window.addEventListener('pointerdown', e => {
   Sfx.init();
   if (e.target instanceof Node && act.contains(e.target)) return;
   if (menuOpen || (e.target && e.target.closest && e.target.closest('[data-ui]'))) return;
+  if (intro.step === 'wake') { wakeUp(); return; }
+  if (talkOn()) { nextTalk(); return; }
+  if (introBusy()) return;
   if (joy.id !== null) return;
   if (e.clientX > innerWidth * 0.6 && e.pointerType !== 'mouse') return; // right side is for the button
   joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.v = L.joyVec(0, 0);
@@ -2395,7 +2476,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 function moveInput() {
-  if (menuOpen || sleepT >= 0 || koOn()) return { x: 0, y: 0, m: 0 };
+  if (menuOpen || sleepT >= 0 || koOn() || introBusy()) return { x: 0, y: 0, m: 0 };
   let x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
   if (x || y) { const d = Math.hypot(x, y); return { x: x / d, y: y / d, m: 1 }; }
@@ -2466,8 +2547,10 @@ function start(d) {
   if (d.quests) quests = L.questsFrom(d.quests);
   L.questDay(quests, clock.day); L.fillTasks(quests, questAvail(), Math.random); showPhoneDot();
   showDay();
-  showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, tips: Object.keys(told), quests: L.cloneQuests(quests), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
+  $('jobi').innerHTML = ICONS.axe;
+  if (!introStart(d)) showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
+  else camPos.copy(actor.pos).add(CAM_WALK), camLook.copy(actor.pos);
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), tips: Object.keys(told), quests: L.cloneQuests(quests), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
     uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined, cook: q.cook ? L.fireSave(q.cook) : undefined })),
     buffs: { gallop: Math.round(buffs.gallop * 10) / 10 }, flintDry, isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
@@ -2525,13 +2608,15 @@ function nearDock() {
 }
 function pickTarget() {
   if (actor.mode !== 'walk') return null;
-  return [nearestHit(), nearDock(), nearBench(), nearChest(), nearFire(), nearBed(), nearUni(), nearBloom()].filter(Boolean).sort((p, q) => p.d - q.d)[0] || null;
+  return [nearestHit(), nearDock(), nearBench(), nearChest(), nearFire(), nearBed(), nearUni(), nearBloom(), nearGuide()].filter(Boolean).sort((p, q) => p.d - q.d)[0] || null;
 }
 const toolFor = k => L.slotFor(k) || 'axe'; // tree -> axe, rock -> pick, crab -> weapon: picked for you, no switching
 function face(h) { actor.yaw = Math.atan2(h.x - actor.pos.x, h.z - actor.pos.z); }
 function doAction() {
   if (sleepOn() || koOn()) return;
   if (menuOpen) { closeSheet(); return; }
+  if (introAct()) return;
+  if (introBusy()) return;
   if (actor.mode === 'ride') { rideAct(); return; }
   if (actor.mode !== 'walk') return;
   if (build.on) { buildAct(); return; }
@@ -2579,7 +2664,7 @@ function chopTree(t) {
   // wobble away from the player
   t.axis.set(-dz / d, 0, dx / d);
   t.wobV += res === 'fell' ? 0 : 2.6 + prog * 1.6;
-  if (res === 'fell') { L.cancelQueue(swing); told.felled = true; t.fall = 0.02; t.fallV = 0.5; t.landed = 0; Sfx.creak(); quest('tree'); }
+  if (res === 'fell') { L.cancelQueue(swing); told.felled = true; t.fall = 0.02; t.fallV = 0.5; t.landed = 0; Sfx.creak(); quest('tree'); introEvent('tree'); }
 }
 function dropFrom(rk, item, n) {
   const dx = actor.pos.x - rk.x, dz = actor.pos.z - rk.z, d = Math.hypot(dx, dz) || 1;
@@ -3107,7 +3192,7 @@ function uniMove(tx, tz, speed, dt) {
 function stepUni(dt, tt) {
   const I = home(), g = I.g;
   // the first meeting: a little while after you start playing at home
-  if (!uni.met && !uni.needName && uni.state === 'idle' && actor.isl === 0 && actor.mode === 'walk' && !menuOpen && !sleepOn() && !koOn()) { uni.meetT += dt; if (uni.meetT >= MEET_AFTER) startMeet(); }
+  if (!uni.met && !uni.needName && uni.state === 'idle' && actor.isl === 0 && actor.mode === 'walk' && !menuOpen && !sleepOn() && !koOn() && intro.step === 'done' && !talkOn()) { uni.meetT += dt; if (uni.meetT >= MEET_AFTER) startMeet(); }
   if (uni.needName && (uni.nameT -= dt) <= 0 && actor.mode === 'walk' && !menuOpen && !sleepOn() && !koOn()) openNamer();
   if (uni.state !== 'ridden') {
     let gait = 0;
@@ -3691,7 +3776,7 @@ function showPhoneDot() {
   hsnEl.textContent = quests.hs;
 }
 function openPhone(view) {
-  if (menuOpen || voyage || sleepOn() || koOn()) return;
+  if (menuOpen || voyage || sleepOn() || koOn() || !hasPhone() || talkOn()) return;
   L.questDay(quests, clock.day); L.fillTasks(quests, questAvail(), Math.random);
   openSheet(phoneEl); phoneOpen = true; Sfx.phone(); buzz(8);
   phoneView = view || 'home'; renderPhone();
@@ -3797,7 +3882,7 @@ phoneEl.querySelectorAll('.app').forEach(a => a.addEventListener('click', () => 
 let tipT = 0, rideT = 0;
 const TIPS = [
   { k: 'meatTip', when: () => !told.cooked && L.countOf(bar, 'meat') > 0 && placed.some(q => q.id === 'campfire'), t: () => 'Bring crab meat to your campfire to cook it. Cooked crab gives hearts back', s: 5 },
-  { k: 'phoneTip', when: () => L.readyCount(quests) > 0, t: () => 'Task done! Open your Phone, top right, and tap the task to collect Horseshoes', s: 6 },
+  { k: 'phoneTip', when: () => hasPhone() && L.readyCount(quests) > 0, t: () => 'Task done! Open your Phone, top right, and tap the task to collect Horseshoes', s: 6 },
   { k: 'gearTip', when: () => told.felled, t: () => 'Your axe and pickaxe live in Gear, top right. They come out by themselves', s: 5 },
   { k: 'dragTip', when: () => bar.filter(Boolean).length >= 3, t: () => 'Hold a stack in your bar to lift it. Drag it to another slot, onto grass to drop it, or into the sea to toss it', s: 6.5 },
   { k: 'craftTip', when: () => !told.crafted && actor.isl === 0 && L.RECIPES.some(id => L.craftCheck(bar, kit, id) === 'ok'), t: () => 'You have enough to make something! Visit the workbench by your start spot', s: 5 },
@@ -3806,7 +3891,7 @@ const TIPS = [
 ];
 function stepTips(dt) {
   tipT += dt; if (tipT < 1) return; tipT = 0;
-  if (menuOpen || voyage || sleepOn() || koOn() || build.on || !hint.classList.contains('off')) return;
+  if (menuOpen || voyage || sleepOn() || koOn() || build.on || !hint.classList.contains('off') || introBusy() || intro.step === 'reward' || (intro.step === 'job' && jobFelled)) return;
   for (const tp of TIPS) if (!told[tp.k] && tp.when()) { tellOnce(tp.k, tp.t(), tp.s); return; }
 }
 
@@ -3877,11 +3962,11 @@ function stepFade(dt) {
 let hudKey = '';
 function stepHud() {
   const walk = actor.mode === 'walk' && !voyage;
-  const showGear = walk && !menuOpen && !sleepOn() && !koOn(), showHearts = !menuOpen && (walk || koOn() || actor.mode === 'ride');
+  const showGear = walk && !menuOpen && !sleepOn() && !koOn() && !introBusy(), showHearts = !menuOpen && (walk || koOn() || actor.mode === 'ride');
   const showCall = showGear && uni.met && actor.isl === 0;
-  const showMenu = !menuOpen && !voyage && !sleepOn() && !koOn();
-  const key = showGear + '|' + showHearts + '|' + showCall + '|' + showMenu;
-  if (key !== hudKey) { hudKey = key; menuB.classList.toggle('hide', !showMenu); phoneB.classList.toggle('hide', !showMenu); hspEl.classList.toggle('hide', !showMenu); gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); callB.classList.toggle('hide', !showCall); }
+  const showMenu = !menuOpen && !voyage && !sleepOn() && !koOn(), showPhone = showMenu && hasPhone();
+  const key = showGear + '|' + showHearts + '|' + showCall + '|' + showMenu + '|' + showPhone;
+  if (key !== hudKey) { hudKey = key; menuB.classList.toggle('hide', !showMenu); phoneB.classList.toggle('hide', !showPhone); hspEl.classList.toggle('hide', !showPhone); gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); callB.classList.toggle('hide', !showCall); }
 }
 function noTool(kind) {
   const slot = toolFor(kind), g = L.GEAR[L.gearIndex(slot)];
@@ -4205,6 +4290,7 @@ function stepShadows() {
   for (const q of placed) { const f = PLACED_BLOB[q.id] || [0.6, 0.9], sc = q.obj.scale.x; add(q.isl, q.obj.position.x, q.obj.position.z, f[0] * sc, f[1] * sc); }
   if (actor.mode === 'walk') add(actor.isl, actor.pos.x, actor.pos.z, 0.42, 1.4);
   if (actor.isl === 0 && !voyage) { const gy = L.heightAt(home().g, uni.pos.x, uni.pos.z); add(0, uni.pos.x, uni.pos.z, 0.78 * (uni.leap ? 0.7 : 1), uni.leap ? 1.2 : 2.0, gy === null ? 0.06 : gy); }
+  if (gd.on && gd.look && gd.look.root.visible) add(0, gd.pos.x, gd.pos.z, 0.42, gd.fly ? 0.6 : 1.1, guideGround(gd.pos.x, gd.pos.z));
   if (boat.g.visible !== false) add(boat.at, boat.g.position.x, boat.g.position.z, 1.0, 1.6, 0.06);
   blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
 }
@@ -4287,6 +4373,8 @@ function poseDoll(dt) {
     if (doll.tool === 'pick') ra -= 0.25; // rocks sit lower than a trunk
   }
   if (koOn() && !koMoved) lean = -Math.min(1, koT / 0.45) * 1.25; // flop over backwards
+  const wl = wakeLean(); // washed up facedown on the beach, then pushing up
+  if (wl) { lean = wl.lean; ra = wl.arms; doll.arms[1].rotation.x = wl.arms; doll.root.position.y += wl.y; }
   if (doll.throwT > 0) { doll.throwT = Math.max(0, doll.throwT - dt); ra = -2.6 * Math.sin(doll.throwT / 0.3 * Math.PI); }
   doll.arms[0].rotation.x = ra;
   doll.body.rotation.x = lean;
@@ -4411,6 +4499,7 @@ function stepDrops(dt) {
 
 function updateButton() {
   if (menuOpen) { target = null; setIcon('hammer', 'gone'); return; }
+  if (introBusy()) { target = null; if (talkOn()) setIcon('talk', 'ready'); else setIcon('axe', 'gone'); return; }
   if (build.on && actor.mode === 'walk') {
     target = null;
     setIcon(build.why === 'pick' ? 'pickup' : 'place', build.why === 'ok' || build.why === 'pick' ? 'ready' : 'idle');
@@ -4427,6 +4516,7 @@ function updateButton() {
   }
   target = pickTarget();
   if (actor.mode !== 'walk') { setIcon('anchor', 'gone'); return; }
+  if (target && target.kind === 'guide' && !swing.on) { setIcon('talk', 'ready'); return; }
   if (target && target.kind === 'uni' && !swing.on) { setIcon('uni', 'ready'); tellOnce('uniTip', (touchy ? 'Tap the button' : 'Press Space') + ' to hop on ' + uniName(), 3); return; }
   if (target && target.kind === 'bloom' && !swing.on) { setIcon('bloom', 'ready'); return; }
   if (target && target.kind === 'bench' && !swing.on) {
@@ -4492,12 +4582,320 @@ function resize() {
 }
 window.addEventListener('resize', resize); resize();
 
+/* ---------------- the castaway opening (toy 11) ----------------
+   A new island starts with you facedown on the beach, washed up from the cruise. Tap to wake. Your first
+   guide (a random castaway: only John Owliver so far) flutters down and says hello in speech bubbles (tap to
+   go on). Their first job: chop down a tree. When it falls they fly over and hand you the phone, then settle
+   by the workbench, where you can walk up and tap them to chat. Until then the phone and Horseshoes stay
+   hidden, and your unicorn waits to say hi. Saves from before this toy already have the phone. */
+function makeOwl(r) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const O = { body: 0xb88866, rim: 0x8f6248, mouth: 0x7a3340, belly: 0xf8e6c8, face: 0xfdf1de, beak: 0xf5a944, glasses: 0x4a3328, tie: 0xe2454f, eye: 0xffffff, pupil: 0x2b2238 };
+  const sph = (d = 16) => new THREE.SphereGeometry(1, d, Math.round(d * 0.75));
+  // a part: shape, colour, position (in body radii), turn, size (in body radii), ink line
+  const part = (to, geo, c, at, rot, sc, line) => {
+    const m = mesh(geo, c, line ? { line } : { cast: false });
+    m.position.set(at[0] * r, at[1] * r, at[2] * r); if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+    if (sc) m.scale.set(sc[0] * r, sc[1] * r, sc[2] * r); to.add(m); return m;
+  };
+  const egg = (to, c, at, radii, d, line) => part(to, sph(d), c, at, null, radii, line);
+  const front = (e, x, y) => e.at[2] + e.radii[2] * Math.sqrt(Math.max(0, 1 - ((x - e.at[0]) / e.radii[0]) ** 2 - ((y - e.at[1]) / e.radii[1]) ** 2));
+  // the body: a short round egg, a cream belly, rows of feather scallops
+  const torso = { at: [0, 0.94, 0], radii: [0.96, 0.96, 0.86] }, belly = { at: [0, 0.74, 0.2], radii: [0.7, 0.72, 0.73] };
+  egg(body, O.body, torso.at, torso.radii, 22, 0.045); egg(body, O.belly, belly.at, belly.radii, 20);
+  [[0.98, [-0.2, 0.2]], [0.76, [-0.34, 0, 0.34]], [0.54, [-0.2, 0.2]]].forEach(([y, xs]) => xs.forEach(x => {
+    const m = mesh(new THREE.TorusGeometry(r * 0.085, r * 0.024, 6, 12, Math.PI), O.body, { cast: false });
+    m.position.set(x * r, y * r, front(belly, x, y - 0.04) * r); m.rotation.z = Math.PI; body.add(m);
+  }));
+  // feet: three toes each
+  [-1, 1].forEach(side => [-1, 0, 1].forEach(fan => {
+    const turn = side * 0.12 + fan * 0.42, reach = fan === 0 ? 0.3 : 0.25, hx = side * 0.34, hz = 0.7;
+    part(body, sph(10), O.beak, [hx + Math.sin(turn) * reach * 0.5, 0.06, hz + Math.cos(turn) * reach * 0.5], [0, turn, 0], [0.075, 0.07, reach * 0.62]);
+    egg(body, O.beak, [hx + Math.sin(turn) * reach, 0.03, hz + Math.cos(turn) * reach], [0.07, 0.075, 0.07], 8);
+  }));
+  // his red bow tie under his face
+  const tieY = 1.2, tieZ = front(torso, 0, tieY) + 0.1;
+  [-1, 1].forEach(side => part(body, new THREE.ConeGeometry(0.19, 0.34, 12), O.tie, [side * 0.2, tieY, tieZ - 0.03], [0, side * 0.3, side * Math.PI / 2], [1, 1, 0.6], 0.08));
+  egg(body, O.tie, [0, tieY, tieZ], [0.1, 0.1, 0.08], 10);
+  // the head: big and round, nearly all face, on its own so it can nod
+  const head = new THREE.Group(); head.position.y = r * 2.02; body.add(head);
+  egg(head, O.body, [0, 0, 0], [1.08, 0.98, 1.0], 22, 0.04);
+  const eyeX = 0.37, eyeY = 0.04, disc = { at: [0.38, -0.04, 0.72], radii: [0.64, 0.66, 0.36] };
+  [-1, 1].forEach(side => {
+    const x = side * eyeX;
+    egg(head, O.rim, [side * 0.4, -0.04, 0.6], [0.72, 0.76, 0.42], 22);
+    const face = { at: [side * disc.at[0], disc.at[1], disc.at[2]], radii: disc.radii };
+    egg(head, O.face, face.at, face.radii, 22);
+    const ez = front(face, x, eyeY), px = x - side * 0.03;
+    egg(head, O.eye, [x, eyeY, ez - 0.03], [0.25, 0.25, 0.08], 14);
+    egg(head, O.pupil, [px, eyeY, ez + 0.02], [0.16, 0.16, 0.06], 12);
+    egg(head, O.eye, [px + 0.06, eyeY + 0.07, ez + 0.065], [0.05, 0.05, 0.02], 6);
+    // round glasses and an arm back to the side of his head
+    const gz = ez + 0.09;
+    part(head, new THREE.TorusGeometry(0.3, 0.04, 6, 24), O.glasses, [x, eyeY, gz], null, [1, 1, 1]);
+    const from = new THREE.Vector3(x + side * 0.3, eyeY, gz), to = new THREE.Vector3(side * 1.07, eyeY + 0.08, -0.05);
+    const arm = mesh(new THREE.CylinderGeometry(r * 0.028, r * 0.028, r * from.distanceTo(to), 5), O.glasses, { cast: false });
+    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    arm.position.copy(from.clone().add(to).multiplyScalar(0.5 * r)); head.add(arm);
+    // ear tufts
+    part(head, sph(12), O.rim, [side * 0.72, 0.84, 0], [0, 0, -side * 0.6], [0.22, 0.34, 0.16], 0.1);
+  });
+  const gz0 = front(disc, eyeX, eyeY) + 0.09;
+  part(head, new THREE.TorusGeometry(0.07, 0.032, 6, 10, Math.PI), O.glasses, [0, eyeY + 0.02, gz0], null, [1, 1, 1]);
+  // the beak: two halves hinged at his face; the bottom one drops as he talks
+  const beakY = -0.28, slope = 2.09, hinge = new THREE.Vector3(0, beakY, front(disc, 0, beakY) - 0.04).multiplyScalar(r);
+  const along = (m, up = 0) => [0, m * Math.cos(slope) + up * Math.sin(slope), m * Math.sin(slope) - up * Math.cos(slope)];
+  const bill = new THREE.Group(), jaw = new THREE.Group(); bill.position.copy(hinge); jaw.position.copy(hinge); jaw.position.y -= r * 0.035; head.add(bill, jaw);
+  part(bill, new THREE.ConeGeometry(0.2, 0.5, 12), O.beak, along(0.25), [slope, 0, 0], [1, 1, 1], 0.08);
+  part(jaw, new THREE.ConeGeometry(0.155, 0.38, 10), O.beak, along(0.19), [slope, 0, 0], [1, 1, 1]);
+  part(jaw, sph(8), O.mouth, along(0.155, 0.035), [slope, 0, 0], [0.105, 0.13, 0.09]);
+  // wings folded at his sides, each turning at the shoulder
+  const wings = [-1, 1].map(side => {
+    const pv = new THREE.Group(); pv.position.set(side * r * 0.8, r * 1.42, 0); body.add(pv);
+    part(pv, sph(14), O.rim, [side * 0.14, -0.56, -0.02], [0, 0, side * 0.14], [0.2, 0.66, 0.5], 0.06);
+    return { pv, side };
+  });
+  return { root, body, head, bill, jaw, wings, r };
+}
+const OWL_R = 0.36;
+const intro = { step: 'done', guide: 'owliver', phone: true };
+const gd = { // your guide in the world
+  look: null, on: false, isl: 0, pos: new THREE.Vector3(), yaw: 0, fly: null, speaking: false, spoken: 0,
+  t: 0, talkT: 0, flap: 0, squash: 0, idleI: 0, home: null
+};
+let wakeHinted = false, wakeT = -1, upT = -1, introT = 0, jobFelled = false, wakeSpot = null;
+const talkEl = $('talk'), talkN = $('talkn'), talkTx = $('talkt'), jobEl = $('job');
+let talk = null; // { lines, i, shown, end, gift }
+const talkOn = () => !!talk;
+const hasPhone = () => intro.phone || intro.step === 'done';
+const introBusy = () => intro.step === 'wake' || intro.step === 'meet' || talkOn(); // you can't walk yet
+const guideData = () => L.GUIDES[intro.guide] || L.GUIDES.owliver;
+const gline = s => L.guideLine(s, touchy);
+function guideGround(x, z) { const y = L.heightAt(home().g, x, z); return y === null ? L.HEIGHT.grass : y; }
+function ensureGuide() {
+  if (gd.look) return;
+  gd.look = makeOwl(OWL_R); scene.add(gd.look.root); gd.look.root.visible = false;
+}
+// the sand tile nearest your start that isn't by the dock: where you wash up
+function findWakeSpot() {
+  const g = home().g, s = g.marks['@'][0], dock = g.marks.D || [];
+  let best = null, bd = 1e9;
+  for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
+    if (L.groundOf(g, c, r) !== 'sand' || L.isSolid(g, c, r) || !L.walkTile(g, c, r)) continue;
+    if (dock.some(k => Math.abs(k.c - c) <= 1 && Math.abs(k.r - r) <= 1)) continue;
+    if (!home().onFoot(c, r)) continue;
+    const d = Math.hypot(c - s.c, r - s.r); if (d < bd) { bd = d; best = { c, r }; }
+  }
+  return L.center(g, best.c, best.r);
+}
+// where the guide waits once the opening is over: open grass beside the workbench
+function findGuideHome() {
+  const g = home().g, s = g.marks['@'][0];
+  for (const [dc, dr] of [[-2, 0], [-2, 1], [-3, 0], [-2, -1], [-1, 1], [2, 1], [-3, 1], [0, 2]]) {
+    const c = s.c + dc, r = s.r + dr;
+    if (L.groundOf(g, c, r) === 'grass' && L.walkTile(g, c, r) && !placedAt(0, c, r)) return L.center(g, c, r);
+  }
+  return L.center(g, s.c - 1, s.r + 1);
+}
+function placeGuide(x, z, yaw) {
+  ensureGuide(); gd.on = true; gd.isl = 0; gd.fly = null; gd.pos.set(x, guideGround(x, z), z); if (yaw !== undefined) gd.yaw = yaw;
+  gd.look.root.visible = actor.isl === 0;
+}
+// fly from wherever the guide is (or from off screen) to land at (x, z)
+function flyGuide(x, z, cb, fromSky) {
+  ensureGuide();
+  const to = new THREE.Vector3(x, guideGround(x, z), z);
+  const from = fromSky || !gd.on ? new THREE.Vector3(x - 9, to.y + 7, z + 3) : gd.pos.clone();
+  gd.on = true; gd.look.root.visible = actor.isl === 0;
+  const dist = from.distanceTo(to);
+  gd.fly = { from, to, t: 0, dur: Math.max(0.9, Math.min(2.4, dist / 7)), cb };
+  gd.pos.copy(from); gd.yaw = Math.atan2(to.x - from.x, to.z - from.z);
+  Sfx.whoosh();
+}
+// a spot near you, on your side, where the guide can land and face you
+function besideYou() {
+  const g = home().g, k0 = L.cellAt(g, actor.pos.x, actor.pos.z), side = home().onFoot(k0.c, k0.r);
+  for (const rr of [2.2, 2.8, 3.4]) for (let i = 0; i < 12; i++) {
+    const a = -0.9 + i / 12 * Math.PI * 2, x = actor.pos.x + Math.sin(a) * rr, z = actor.pos.z + Math.cos(a) * rr, k = L.cellAt(g, x, z);
+    if (L.canStand(g, x, z, 0.3) && home().onFoot(k.c, k.r) === side) return { x, z };
+  }
+  return { x: actor.pos.x + 1.8, z: actor.pos.z + 1 };
+}
+function faceEachOther() {
+  gd.yaw = Math.atan2(actor.pos.x - gd.pos.x, actor.pos.z - gd.pos.z);
+  actor.yaw = Math.atan2(gd.pos.x - actor.pos.x, gd.pos.z - actor.pos.z);
+}
+// ---- speech bubbles: short lines that type themselves; tap to finish a line, tap again for the next ----
+function startTalk(lines, opts = {}) {
+  talk = { lines: lines.map(gline), i: 0, shown: 0, end: opts.end || null, gift: opts.gift, blip: 0 };
+  talkN.textContent = guideData().name; talkEl.classList.remove('hide', 'ready'); bumpEl(talkEl);
+  talkTx.textContent = ''; joyEnd({ pointerId: joy.id }); hideHint();
+  if (talk.gift === 0) givePhone();
+  Sfx.hoot();
+}
+function nextTalk() {
+  if (!talk) return;
+  const line = talk.lines[talk.i];
+  if (talk.shown < line.length) { talk.shown = line.length; talkTx.textContent = line; return; }
+  talk.i++; talk.shown = 0; Sfx.pop(3);
+  if (talk.i >= talk.lines.length) { const end = talk.end; talk = null; talkEl.classList.add('hide'); gd.speaking = false; if (end) end(); return; }
+  talkTx.textContent = ''; talkEl.classList.remove('ready'); bumpEl(talkEl);
+  if (talk.i === talk.gift) givePhone();
+}
+let talkBox = '';
+function stepTalk(dt) {
+  if (!talk) { gd.speaking = false; return; }
+  const line = talk.lines[talk.i];
+  if (talk.shown < line.length) {
+    const was = Math.floor(talk.shown); talk.shown = Math.min(line.length, talk.shown + dt * 42);
+    const n = Math.floor(talk.shown); if (n !== was) { talkTx.textContent = line.slice(0, n); if ((talk.blip += n - was) >= 4) { talk.blip = 0; Sfx.blip(); } }
+  }
+  gd.speaking = talk.shown < line.length;
+  talkEl.classList.toggle('ready', !gd.speaking);
+  // over the guide's head, kept clear of the buttons at the top and the bar at the bottom
+  const head = gd.on && gd.look.root.visible ? new THREE.Vector3(gd.pos.x, gd.pos.y + OWL_R * 3.3, gd.pos.z) : new THREE.Vector3(actor.pos.x, actor.pos.y + 2.2, actor.pos.z);
+  const [hx, hy] = screenOf(head);
+  const w = talkEl.offsetWidth || 260, h = talkEl.offsetHeight || 90;
+  let top = 12; ['.hud', '#hsp', '#phoneb', '#menub', '#gearb', '#job', '#hint'].forEach(q => { const el = document.querySelector(q); if (!el || el.classList.contains('hide') || el.classList.contains('off')) return; const rc = el.getBoundingClientRect(); if (rc.height > 0) top = Math.max(top, rc.bottom + 22); });
+  let bot = innerHeight - 12; ['#bar', '#hearts', '#act'].forEach(q => { const el = document.querySelector(q); if (!el || el.classList.contains('hide')) return; const rc = el.getBoundingClientRect(); if (rc.height > 0) bot = Math.min(bot, rc.top - 18); });
+  const left = Math.max(10, Math.min(innerWidth - w - 10, hx - w / 2));
+  const y = Math.max(top, Math.min(bot - h, hy - h - 16));
+  const tail = Math.max(22, Math.min(w - 22, hx - left));
+  const key = Math.round(left) + ',' + Math.round(y) + ',' + Math.round(tail);
+  if (key !== talkBox) { talkBox = key; talkEl.style.left = Math.round(left) + 'px'; talkEl.style.top = Math.round(y) + 'px'; talkEl.style.setProperty('--tx', Math.round(tail) + 'px'); }
+}
+// ---- the steps ----
+function givePhone() {
+  if (intro.phone) return;
+  intro.phone = true; hudKey = ''; stepHud(); bumpEl(phoneB); Sfx.phone(); buzz([10, 40, 10]);
+  popText('Phone!', new THREE.Vector3(actor.pos.x, actor.pos.y + 2.6, actor.pos.z), true);
+  showPhoneDot();
+}
+function startWake() {
+  intro.step = 'wake'; wakeT = 0; upT = -1; introT = 0;
+  wakeSpot = wakeSpot || findWakeSpot();
+  standAt(0, wakeSpot.x, wakeSpot.z); actor.yaw = Math.PI / 2; placeBoat(0);
+  fadeEl.style.background = '#fff6ee'; fadeEl.style.opacity = '1';
+  gd.on = false; if (gd.look) gd.look.root.visible = false;
+}
+function wakeUp() {
+  if (intro.step !== 'wake' || upT >= 0) return;
+  upT = 0; hideHint(); Sfx.pop(2); buzz(8);
+}
+function meetGuide() {
+  const p = besideYou(); faceEachOther();
+  flyGuide(p.x, p.z, () => { faceEachOther(); Sfx.hoot(); startTalk(guideData().hello, { end: startJob }); }, true);
+}
+function startJob() {
+  intro.step = 'job'; jobFelled = false; showJob(true);
+  showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk', 4);
+}
+function showJob(on) { jobEl.classList.toggle('hide', !on); if (on) { $('jobn').textContent = '0/1'; bumpEl(jobEl); } }
+function introEvent(ev) {
+  if (intro.step !== 'job' || ev !== 'tree') return;
+  jobFelled = true; $('jobn').textContent = '1/1'; bumpEl(jobEl); Sfx.ding();
+}
+function startReward() {
+  intro.step = 'reward'; showJob(false);
+  const go = () => { faceEachOther(); Sfx.hoot(); startTalk(guideData().reward, { gift: guideData().gift, end: finishIntro }); };
+  const far = !gd.on || Math.hypot(gd.pos.x - actor.pos.x, gd.pos.z - actor.pos.z) > 3.6;
+  if (far) { const p = besideYou(); flyGuide(p.x, p.z, go); } else go();
+}
+function finishIntro() {
+  givePhone(); intro.step = 'done'; hudKey = '';
+  gd.home = findGuideHome(); flyGuide(gd.home.x, gd.home.z, () => { gd.yaw = 0; });
+  uni.meetT = 0; // your unicorn comes to say hi a few seconds later
+  showHint('Your Phone is top right. Tasks and Goals pay Horseshoes', 5); told.phoneHello = true;
+}
+// walk up to your guide later and tap to chat
+function nearGuide() {
+  if (!gd.on || gd.fly || actor.isl !== 0 || talkOn() || intro.step === 'wake' || intro.step === 'reward') return null;
+  const d = Math.hypot(gd.pos.x - actor.pos.x, gd.pos.z - actor.pos.z);
+  return d < C.BENCH_REACH + 0.2 ? { kind: 'guide', d } : null;
+}
+function chatGuide() {
+  faceEachOther();
+  if (intro.step === 'job') { startTalk([guideData().nudge[gd.idleI++ % guideData().nudge.length]]); return; }
+  const idle = guideData().idle; startTalk([idle[gd.idleI++ % idle.length]]);
+}
+// returns true when the opening used the tap or key
+function introAct() {
+  if (intro.step === 'wake') { wakeUp(); return true; }
+  if (talkOn()) { nextTalk(); return true; }
+  if (target && target.kind === 'guide' && !swing.on && actor.mode === 'walk' && !build.on) { chatGuide(); return true; }
+  return false;
+}
+let jobPlaceT = 0;
+function stepIntro(dt, tt) {
+  // waking up on the beach
+  if (intro.step === 'wake') {
+    if (wakeT >= 0) {
+      wakeT += dt;
+      fadeEl.style.opacity = Math.max(0, 1 - wakeT / 2.2).toFixed(3);
+      if (wakeT > 2.2 && upT < 0 && !wakeHinted) { wakeHinted = true; showHint(touchy ? 'Tap to wake up' : 'Press Space to wake up'); }
+    }
+    if (upT >= 0) {
+      upT += dt;
+      if (upT > 0.9 && upT - dt <= 0.9) say('Huh? Where am I...?', 2.2);
+      if (upT > 1.9 && upT - dt <= 1.9) { intro.step = 'meet'; meetGuide(); }
+    }
+  }
+  if (intro.step === 'job' && jobFelled && !talkOn() && actor.isl === 0 && actor.mode === 'walk' && !menuOpen && !voyage && !sleepOn() && !koOn() && !swing.on) startReward();
+  if (!jobEl.classList.contains('hide') && (jobPlaceT -= dt) <= 0) {
+    jobPlaceT = 0.5; const hb = document.querySelector('.hud').getBoundingClientRect(); jobEl.style.top = Math.round(hb.bottom + 8) + 'px';
+  }
+  // the guide: flying, bobbing, nodding as they talk, beak going with the words
+  if (!gd.look) return;
+  const o = gd.look; o.root.visible = gd.on && actor.isl === 0 && !voyage;
+  if (!gd.on) return;
+  gd.t += dt;
+  let flapK = 0;
+  if (gd.fly) {
+    const f = gd.fly; f.t += dt; const k = Math.min(1, f.t / f.dur), e = 1 - Math.pow(1 - k, 2);
+    gd.pos.lerpVectors(f.from, f.to, e); gd.pos.y += Math.sin(k * Math.PI) * Math.min(2.2, f.from.distanceTo(f.to) * 0.18);
+    flapK = 1;
+    if (k >= 1) { gd.fly = null; gd.squash = 1; Sfx.land(); const cb = f.cb; if (cb) cb(); }
+  }
+  gd.flap = Math.max(gd.flap - dt * 3, flapK);
+  gd.squash = Math.max(0, gd.squash - dt * 3.5);
+  o.root.position.copy(gd.pos);
+  let dy = gd.yaw - o.root.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; o.root.rotation.y += dy * Math.min(1, dt * 8);
+  const s = gd.squash; o.body.scale.set(1 + 0.12 * s, 1 - 0.16 * s, 1 + 0.12 * s);
+  o.body.position.y = gd.fly ? 0 : OWL_R * 0.035 * (1 + Math.sin(gd.t * Math.PI * 1.2));
+  o.head.rotation.x = gd.speaking ? 0.12 * Math.max(0, Math.sin(gd.t * Math.PI * 5.2)) : 0;
+  o.head.rotation.z = gd.fly ? 0 : 0.08 * Math.sin(gd.t * 0.7);
+  const beat = Math.abs(Math.sin(gd.t * Math.PI * 7));
+  o.wings.forEach(({ pv, side }) => { pv.rotation.z = side * gd.flap * 1.25 * beat; });
+  if (gd.speaking) { gd.spoken += dt; const open = 0.5 - 0.5 * Math.cos(gd.spoken * Math.PI * 2 * 4.2), wide = 1 - 0.55 * (0.5 + 0.5 * Math.sin(gd.spoken * Math.PI * 2 * 1.3)); o.jaw.rotation.x = 0.8 * open * wide; }
+  else { gd.spoken = 0; o.jaw.rotation.x = Math.max(0, o.jaw.rotation.x - dt * 6.5); }
+  o.bill.rotation.x = -0.45 * o.jaw.rotation.x;
+}
+// lying facedown, then pushing up onto your feet
+function wakeLean() {
+  if (intro.step !== 'wake') return null;
+  if (upT < 0) return { lean: 1.38, arms: -2.9, y: 0.02 * Math.sin(introT * 1.6) };
+  const k = Math.min(1, upT / 0.7), e = 1 - Math.pow(1 - k, 3);
+  return { lean: 1.38 * (1 - e) - 0.12 * Math.sin(k * Math.PI), arms: -2.9 * (1 - e), y: Math.sin(k * Math.PI) * 0.18 };
+}
+function introStart(d) {
+  const st = L.introFrom(d);
+  intro.step = st.step; intro.guide = st.guide; intro.phone = st.phone;
+  if (intro.step === 'wake') { startWake(); return true; }
+  // part way through: the guide waits beside the start for the job, or comes straight over with the phone
+  const s = home().g.marks['@'][0], p = L.center(home().g, s.c, s.r);
+  if (intro.step === 'job') { const h = findGuideHome(); placeGuide(h.x, h.z, Math.atan2(p.x - h.x, p.z - h.z)); showJob(true); }
+  else if (intro.step === 'reward') { intro.step = 'job'; showJob(true); jobFelled = true; $('jobn').textContent = '1/1'; const h = findGuideHome(); placeGuide(h.x, h.z); }
+  else { gd.home = findGuideHome(); placeGuide(gd.home.x, gd.home.z, 0); }
+  return false;
+}
+
 let last = 0, dayShown = -1;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
   if (document.hidden) return;
   if (paused) { stepHud(); renderer.render(scene, camera); return; }
+  introT += dt;
   if (L.tickClock(clock, dt)) newDay();
   stepSleep(dt); stepKo(dt); applySky();
   if (Math.floor(clock.t) !== dayShown) { dayShown = Math.floor(clock.t); showDay(); }
@@ -4509,13 +4907,13 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows();
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows();
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
   renderer.render(scene, camera);
 }
-window.__ui = { openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
+window.__ui = { intro, gd, get talk() { return talk; }, nextTalk, wakeUp, introAct, nearGuide, findWakeSpot, get jobFelled() { return jobFelled; }, hasPhone, openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
   actor, trees, rocks, drops, swing, islands, boat, clock, bar, kit, benches, placed, build, doAction, L, doll, crabs, health,
   tossTo, tossKind, groundPoint, seaLost, screenOf, camera, get tosses() { return tosses; }, say,
   uni, blooms, streaks, callUni, mountUni, dismountUni, startMeet, nearBloom, placeUni, leapHere, get nameOpen() { return nameOpen; }, ISLAND_Z, CAM_RIDE,

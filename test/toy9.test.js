@@ -52,7 +52,8 @@ assert(q.stamps.lumber===1&&q.stamps.maker===0,'stamps clamped to what the count
 assert(q.tasks.length===1&&q.tasks[0].done&&q.tasks[0].have===3&&q.tasks[0].x2&&q.tasks[0].pay===30,'only good tasks kept');
 assert.strictEqual(L.questsFrom(null).hs,0);assert.strictEqual(L.questsFrom('x').tasks.length,0);
 // ---- in the game ----
-const g=boot({});const {ui,doc,frame}=g;ui.crabPause=true;ui.newsOff=true;ui.flintOff=true;ui.uni.meetT=-1e9;
+const g=boot({intro:{done:true}}); // the castaway opening has its own test (toy11)
+const {ui,doc,frame}=g;ui.crabPause=true;ui.newsOff=true;ui.flintOff=true;ui.uni.meetT=-1e9;
 const pb=doc.getElementById('phoneb');
 assert(!pb.classList.contains('hide')&&!doc.getElementById('hsp').classList.contains('hide'),'phone button and Horseshoes show');
 assert.strictEqual(doc.getElementById('hsn').textContent,'0');assert.strictEqual(ui.quests.tasks.length,5,'a new island starts with 5 tasks');
