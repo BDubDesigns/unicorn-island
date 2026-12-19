@@ -72,4 +72,11 @@ const st7=c7.ui.islands[0].g.marks['@'][0],sp7=c7.ui.L.center(c7.ui.islands[0].g
 assert(du>1.5&&du<6&&c7.ui.L.canStand(c7.ui.islands[0].g,c7.ui.uni.pos.x,c7.ui.uni.pos.z,c7.ui.L.C.UNI_R),'your unicorn waits beside the start ('+du.toFixed(1)+')');
 assert(!c7.ui.nameOpen&&c7.ui.uni.state==='idle','no naming again');
 const s7=c7.snap();assert(s7.uni.met&&s7.uni.name==='Puddingscript'&&s7.kit.wear.join()==='crown'&&s7.blooms.join()==='0,3','and saved again');
+// toy 7 fixes: a stack you dropped on the grass, and what the sea owes you
+const sp8=c7.ui.L.center(c7.ui.islands[0].g,10,12);
+const c8=boot({lost:[{id:'wood',n:12,isl:0,x:sp8.x,z:sp8.z}],sea:[{id:'crystal',n:3}]});
+assert.deepStrictEqual(c8.errs,[]);
+assert(c8.ui.drops.some(d=>d.alive&&d.item==='wood'&&d.n===12),'a dropped stack comes back whole');
+assert(c8.ui.seaLost.length===1&&c8.ui.seaLost[0].n===3,'and the sea still owes you');
+const s8=c8.snap();assert(s8.lost[0].n===12&&s8.sea[0].id==='crystal','saved again');
 console.log('save: old and new saves load, ALL OK');

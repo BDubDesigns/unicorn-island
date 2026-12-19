@@ -62,7 +62,7 @@ assert.strictEqual(ui.target&&ui.target.kind,'tree','button targets the tree');
 // 2) chop: no timing cue any more, three plain hits fell a tree
 assert(!w.document.getElementById('cue'),'timing cue is gone');
 let hits=swingAt(t,()=>t.s.state!=='up');
-assert(t.s.state!=='up','tree fell');assert.strictEqual(t.s.hits,3,'three hits with the starting axe');
+assert(t.s.state!=='up','tree fell');assert.strictEqual(t.s.hits,5,'five hits with the starting axe');
 frame(250);sweep();
 const has=id=>L.countOf(ui.bar,id);const woodGot=has('wood');console.log('wood after chop',woodGot);
 assert.strictEqual(woodGot,C.LOGS,'all logs collected');
@@ -137,7 +137,7 @@ const keep=L.cloneSlots(ui.bar);ui.clearBar();frame(2);tap();frame(2);assert(btn
 doc.getElementById('craftx').click();frame(2);assert(!ui.menuOpen,'X closes');assert(!doc.getElementById('bar').classList.contains('hide'),'bar is back');
 keep.forEach((q,i)=>ui.bar[i]=q);ui.renderBar();
 // 8) sturdy axe fells in two
-t=nearestOf(ui.trees);approach(t);hits=swingAt(t,()=>t.s.state!=='up');assert.strictEqual(t.s.hits,2,'two hits with the sturdy axe');frame(250);sweep();
+t=nearestOf(ui.trees);approach(t);hits=swingAt(t,()=>t.s.state!=='up');assert.strictEqual(t.s.hits,4,'four hits with the sturdy axe');frame(250);sweep();
 // 9) build mode: place fences in a row, they link, pick one back up
 const bb=doc.getElementById('buildb');assert(!bb.classList.contains('hide'),'Build button shows once you have things to place');
 const H=ui.islands[0].g;
@@ -199,7 +199,7 @@ spot=tileAt(cr,1.2,1.9,true);assert(spot,'a beach spot close to the crab');stand
 let pinched=false,angry=false;for(let i=0;i<200&&!pinched;i++){frame();if(cr.mood==='angry')angry=true;if(A.kb)pinched=true;}
 assert(angry,'within 2 tiles it gets cross');assert(pinched,'and pinches, which bumps you back');
 assert.strictEqual(ui.health.hp,C.HEARTS-1,'a pinch takes a heart');
-assert.strictEqual(doc.querySelectorAll('#hearts svg').length,C.HEARTS,'five hearts above the bar');assert(/4 of 5/.test(doc.getElementById('hearts').getAttribute('aria-label')),'they show 4 of 5');
+assert.strictEqual(doc.querySelectorAll('#hearts .h').length,C.HEARTS,'five hearts above the bar');assert.strictEqual(doc.querySelectorAll('#hearts .h.off').length,1,'the lost one shows as an empty outline, in the same row');assert(/4 of 5/.test(doc.getElementById('hearts').getAttribute('aria-label')),'they show 4 of 5');
 assert(/heart/.test(doc.getElementById('hint').textContent),'the first pinch says hearts come back ('+doc.getElementById('hint').textContent+')');
 // stepping well away calms it down
 spot=tileAt(cr,4.5,6,false);stand(spot.p.x,spot.p.z);frame(5);assert.strictEqual(cr.mood,'calm','far away: calm again');
@@ -254,7 +254,7 @@ const wi=ui.bar.findIndex(q=>q&&q.id==='wood');doc.querySelectorAll('#bslots .sl
 const w6=L.countOf(chest.store,'wood');assert(w6===wood0-L.CATALOG.chest.cost.wood&&!has('wood'),'tap a bar stack: it moves into the chest');
 ui.gain('wood',5);ui.renderBar();assert(!doc.getElementById('qs').disabled,'quick stack ready');
 doc.getElementById('qs').click();frame(2);
-assert(L.countOf(chest.store,'wood')===w6+5&&!has('wood')&&has('stone')===3&&has('meat')===1,'quick stack puts away only the wood');
+assert(L.countOf(chest.store,'wood')===w6+5&&!has('wood')&&has('stone')===3&&has('meat')===1,'quick stack puts away only the wood '+JSON.stringify(ui.bar)+' '+JSON.stringify(chest.store)+' w6 '+w6);
 ui.gain('wood',2);key('q',true);key('q',false);frame(2);assert(L.countOf(chest.store,'wood')===w6+7,'Q quick stacks too');
 doc.querySelectorAll('#cslots .slot')[0].click();frame(2);assert(has('wood')===w6+7&&!L.countOf(chest.store,'wood'),'tap a chest stack: it comes back');
 doc.querySelectorAll('#bslots .slot')[ui.bar.findIndex(q=>q&&q.id==='stone')].click();frame(2);
@@ -402,7 +402,7 @@ assert(has('wood')===30&&has('stone')===6&&has('shellIntact')===1,'a quarter of 
 const lostD=ui.drops.filter(d=>d.alive&&d.lost);assert.strictEqual(lostD.length,12,'12 things lie where you fell');
 assert(lostD.every(d=>Math.hypot(d.x-fall.x,d.z-fall.z)<3.5),'all near the spot');
 assert(/fainted/.test(doc.getElementById('hint').textContent),'says what happened ('+doc.getElementById('hint').textContent+')');
-assert(cr.mood==='calm','the crab has calmed down');
+assert(cr.mood==='calm'||Math.hypot(cr.x-A.pos.x,cr.z-A.pos.z)/C.TILE<=C.CRAB_WARN+0.5,'the crab has calmed down (unless it wandered up to your bed)');
 ui.crabPause=true;const fk=L.cellAt(H,fall.x,fall.z);goTo(fk.c,fk.r);steer(fall.x,fall.z,0.3,100);frame(90);
 for(let n=0;n<20&&ui.drops.some(d=>d.alive&&d.lost);n++){const d=ui.drops.find(d=>d.alive&&d.lost);steer(d.x,d.z,0.3,200);frame(40);}
 assert(has('wood')===40&&has('stone')===8,'walk back and pick it all up');
@@ -483,3 +483,36 @@ assert.deepStrictEqual(errs,[]);console.log('renders',renders,'errors',errs.leng
  // sunrise: the starflowers grow back
  assert(ui.blooms.some(b=>b.picked),'some starflowers picked');ui.clock.t=C.DAY-0.01;frame(3);assert(ui.blooms.every(b=>!b.picked),'they grow back at sunrise');
  assert.deepStrictEqual(errs,[]);console.log('unicorn: met',U.name,'leaps',U.leaps,'ALL OK');}
+
+// 20) drag a stack out of your bar onto the island to drop it, or into the water to toss it
+{const H=ui.islands[0].g,doc=w.document,canvas=doc.getElementById('c'),bs=()=>doc.querySelectorAll('#bar .slot');
+ if(A.mode==='ride'){ui.dismountUni();frame(40);}ui.crabPause=true;ui.closeSheet();frame(2);
+ goTo(10,13);frame(10);ui.clearBar();ui.gain('wood',12);ui.gain('crystal',3);frame(2);
+ const pev=(el,type,x,y)=>{const e=new w.Event(type,{bubbles:true,cancelable:true});Object.assign(e,{clientX:x,clientY:y,pointerId:11,pointerType:'touch'});el.dispatchEvent(e);};
+ // a spot on land a few steps north, as it shows on screen
+ const tgt=new THREE.Vector3(A.pos.x,0.6,A.pos.z-4.2);assert(L.canStand(H,tgt.x,tgt.z,0.2),'open grass to drop on');
+ const [sx,sy]=ui.screenOf(tgt);w.document.elementFromPoint=()=>canvas;
+ assert.strictEqual(ui.tossKind(sx,sy),'land','over the grass it would drop');
+ pev(bs()[0],'pointerdown',100,700);ui.liftDrag();pev(bs()[0],'pointermove',sx,sy);
+ assert(doc.getElementById('drag').classList.contains('land'),'the dragged stack turns mint over land');
+ pev(bs()[0],'pointerup',sx,sy);delete w.document.elementFromPoint;
+ assert(!ui.bar[0]&&ui.tosses.length===1,'it leaves your bar and flies');frame(60);
+ const dw=ui.drops.find(d=>d.alive&&d.item==='wood'&&d.n===12);assert(dw&&Math.hypot(dw.x-tgt.x,dw.z-tgt.z)<1,'all 12 wood land where you let go');
+ frame(60);assert(dw.alive&&!dw.mag,'it waits there');
+ steer(dw.x,dw.z,0.3,200);frame(30);assert(dw.hold===false,'walked away and back');
+ frame(60);assert(!dw.alive&&has('wood')===12,'walk over it: all 12 come back');
+ // close by: dropped at your feet, it does not fly straight back
+ ui.tossTo(0,new THREE.Vector3(A.pos.x+1.4,0.6,A.pos.z));frame(120);const dn=ui.drops.find(d=>d.alive&&d.item==='wood');assert(dn&&dn.hold&&has('wood')===0,'dropped near you, it stays put');
+ steer(A.pos.x-5,A.pos.z,0.3,100);frame(5);assert(!dn.hold,'step away');steer(dn.x,dn.z,0.3,200);frame(60);assert(has('wood')===12,'and come back for it');
+ // into the water: gone, with a line
+ goTo(10,16);steer(L.center(H,10,16).x,L.center(H,10,16).z,0.3);frame(5);
+ const ci=ui.bar.findIndex(q=>q&&q.id==='crystal'),wat=L.center(H,10,17);assert(!L.groundAt(H,wat.x,wat.z),'water');
+ assert.strictEqual(ui.tossTo(ci,new THREE.Vector3(wat.x,0.6,wat.z)),'sea','toss it in');frame(60);
+ assert(!has('crystal')&&ui.seaLost.length===1&&ui.seaLost[0].n===3,'gone with the tide');
+ assert(doc.getElementById('say').classList.contains('on')&&doc.getElementById('say').textContent==='Return from whence you came...','you say the line');
+ // the next sunrise, the sea gives it back on the beach, once
+ ui.clock.t=C.DAY-0.01;frame(3);
+ const back=ui.drops.find(d=>d.alive&&d.item==='crystal');assert(back&&back.n===3&&L.groundAt(H,back.x,back.z)==='sand'&&ui.seaLost.length===0,'the sea gives it back on the beach');
+ assert(/sea gave back your crystal/.test(doc.getElementById('hint').textContent),'and says so ('+doc.getElementById('hint').textContent+')');
+ ui.clock.t=C.DAY-0.01;frame(3);assert.strictEqual(ui.drops.filter(d=>d.alive&&d.item==='crystal').length,1,'only once');
+ assert.deepStrictEqual(errs,[]);console.log('toss: ALL OK');}

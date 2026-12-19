@@ -132,7 +132,7 @@ ok(L.press(s)==='queued','press mid-swing queues');ev=run(s,C.SWING);ok(ev.inclu
 s=L.newSwing();L.press(s);L.press(s);L.press(s);ev=run(s,C.SWING+0.02);ok(ev.filter(e=>e==='impact').length===1&&ev.includes('restart'),'mashing just queues one more');
 s=L.newSwing();L.press(s);ev=run(s,C.SWING+0.02);ok(ev.includes('end')&&!ev.includes('restart')&&!s.on,'single swing ends');
 // ---- trees and axes ----
-let kit=L.newKit();ok(L.axeHits(kit)===3,'starting axe: 3 hits');
+let kit=L.newKit();ok(L.axeHits(kit)===5,'starting axe: 5 hits');
 const t=L.newTree();ok(L.hitTree(t,L.axeHits(kit))==='hit');ok(L.hitTree(t,3)==='hit');ok(L.hitTree(t,3)==='fell');ok(L.logsOf(t)===C.LOGS,'always 3 logs');
 L.felled(t);ok(L.hitTree(t,3)==='none','no hit on stump');ok(!L.tickTree(t,C.REGROW-1,false));ok(!L.tickTree(t,2,true),'blocked');ok(L.tickTree(t,0.1,false)&&t.state==='up'&&t.hits===0,'regrow');
 // ---- catalog and crafting ----
@@ -154,8 +154,8 @@ ok(JSON.stringify(L.shortOf(inv2,L.CATALOG.lamp.cost))===JSON.stringify(L.CATALO
 L.addTo(inv2,'wood',20);L.addTo(inv2,'stone',6);L.addTo(inv2,'crystal',1);
 ok(L.craft(inv2,kit,'axe2')==='ok'&&L.equipped(kit,'axe')==='axe2'&&L.countOf(inv2,'wood')===20-L.CATALOG.axe2.cost.wood&&L.countOf(inv2,'stone')===6-L.CATALOG.axe2.cost.stone,'sturdy axe made, cost paid');
 ok(!inv2.some(q=>q&&q.id==='axe2')&&L.countOf(inv2,'axe')===0,'the new axe goes straight on; the old one is built into it, no clutter');
-ok(L.axeHits(kit)===2,'sturdy axe: 2 hits');ok(L.craftCheck(inv2,kit,'axe2')==='owned'&&L.craft(inv2,kit,'axe2')==='owned','only made once');
-const t2=L.newTree();ok(L.hitTree(t2,L.axeHits(kit))==='hit'&&L.hitTree(t2,L.axeHits(kit))==='fell','tree falls in 2 with the sturdy axe');
+ok(L.axeHits(kit)===4&&L.axeHits(L.newKit())===5,'starting axe: 5 hits, sturdy axe: 4');ok(L.craftCheck(inv2,kit,'axe2')==='owned'&&L.craft(inv2,kit,'axe2')==='owned','only made once');
+const t2=L.newTree();ok([1,2,3].every(()=>L.hitTree(t2,L.axeHits(kit))==='hit')&&L.hitTree(t2,L.axeHits(kit))==='fell','tree falls in 4 with the sturdy axe');
 ok(L.craft(inv2,kit,'fence')==='ok'&&L.countOf(inv2,'fence')===1&&L.craft(inv2,kit,'fence')==='ok'&&L.countOf(inv2,'fence')===2,'fences go in the bar and stack');
 ok(L.craft(inv2,kit,'lamp')==='ok'&&L.countOf(inv2,'lamp')===1&&L.countOf(inv2,'crystal')===0,'lamp uses crystal');ok(L.craft(inv2,kit,'lamp')==='short','no crystal, no lamp');
 ok(L.craftCheck(inv2,kit,'nope')==='unknown','unknown id');
@@ -246,7 +246,7 @@ ok(HZ.marks.D.every(d=>hz.every(k=>Math.abs(k.c-d.c)+Math.abs(k.r-d.r)>C.CRAB_CA
  ok(L.weaponDmg(k)===2,'claw gloves bonk for 2');ok(L.craftCheck(b,k,'gloves')==='owned','one pair is enough');
  const cr=L.newCrab();ok(L.hitCrab(cr,L.weaponDmg(k))==='hit'&&L.hitCrab(cr,L.weaponDmg(k))==='down','with claw gloves a crab takes 2 bonks');
  // take off, put on
- ok(L.unequip(b,1,k)==='ok'&&!L.equipped(k,'pick')&&L.countOf(b,'pick')===1&&L.axeHits(k)===3,'take the pickaxe off: it goes to the bar');
+ ok(L.unequip(b,1,k)==='ok'&&!L.equipped(k,'pick')&&L.countOf(b,'pick')===1&&L.axeHits(k)===5,'take the pickaxe off: it goes to the bar');
  ok(L.unequip(b,1,k)==='none','nothing to take off');
  const pi=b.findIndex(q=>q&&q.id==='pick');ok(L.equip(b,pi,k)==='ok'&&L.equipped(k,'pick')==='pick'&&!b[pi],'tap it to put it back on');
  const ci=b.findIndex(q=>q&&q.id==='claw');ok(L.equip(b,ci,k)==='not-gear'&&b[ci].id==='claw','a claw is not something you wear');
