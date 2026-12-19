@@ -81,6 +81,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .tab:active{transform:translateY(3px) scale(1.04,.92)}
 #cards{max-height:min(52vh,360px);overflow-y:auto;padding:0 2px 6px;margin:0 -2px;touch-action:pan-y}
 #cookcards{max-height:min(46vh,320px);overflow-y:auto;padding:0 2px 6px;margin:0 -2px;touch-action:pan-y}
+#firestat{margin:0 2px 8px;padding:6px 8px;border:2.5px solid var(--ink);border-radius:16px 13px 17px 14px/14px 17px 13px 16px;background:var(--lilac);rotate:.3deg}
+#firestat .fs{font-size:15px;font-weight:700}
+#firestat u{display:block;position:relative;height:10px;margin:4px 0 6px;border:2px solid var(--ink);border-radius:7px;background:#fff;overflow:hidden;text-decoration:none}
+#firestat u i{position:absolute;left:0;top:0;bottom:0;width:0;background:#c98a5a;border-radius:5px}
+#firestat.lit u i{background:#ffa94d}
+#firestat .fb{display:flex;gap:8px}
+#firestat button{flex:1;display:flex;flex-direction:column;align-items:center;height:50px;justify-content:center;border:3px solid var(--ink);border-radius:15px 12px 16px 13px/13px 16px 12px 15px;background:var(--accent);color:#fff;font:700 16px Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 var(--ink);cursor:pointer;padding:0;line-height:1.05}
+#firestat button small{font-size:12px;font-weight:600;opacity:.92}
+#firestat button:disabled{background:var(--cream);color:var(--ink);opacity:.65;box-shadow:0 2px 0 var(--ink);cursor:default}
+#firestat button.hide{display:none}
+#firestat button:not(:disabled):active{transform:translateY(3px) scale(1.04,.92);box-shadow:0 1px 0 var(--ink)}
 #onfire{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 2px;padding:5px 10px;border:2.5px solid var(--ink);border-radius:15px 12px 16px 13px/13px 16px 12px 15px;background:var(--butter);font-size:15px;font-weight:600;rotate:-.4deg}
 #onfire .ic{flex:none;width:34px;height:34px;display:grid;place-items:center;animation:simmer .7s ease-in-out infinite alternate}
 #onfire .ic svg{width:34px;height:34px}
@@ -337,7 +348,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="pconfirm" class="hide"><p id="pask">Start a brand new island?</p><button class="big" id="pyes">Yes, start fresh</button><button class="big soft" id="pno">No, keep my island</button></div></div>
 <button id="gearb" data-ui aria-label="Gear"><svg id="gico" viewBox="0 0 54 54" aria-hidden="true"></svg><span>Gear</span></button>
 <div id="craft" class="sheet hide" data-ui role="dialog" aria-label="Workbench"><header><h2>Workbench</h2><button class="x" id="craftx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs" role="tablist"></div><div id="cards"></div><div class="foot" id="craftfoot"></div></div>
-<div id="cook" class="sheet hide" data-ui role="dialog" aria-label="Campfire"><header><h2>Campfire</h2><button class="x" id="cookx" aria-label="Close">&times;</button></header><div id="onfire"></div><div id="cookcards"></div><div class="foot" id="cookfoot"></div></div>
+<div id="cook" class="sheet hide" data-ui role="dialog" aria-label="Campfire"><header><h2>Campfire</h2><button class="x" id="cookx" aria-label="Close">&times;</button></header><div id="firestat"><div class="fs"><span id="firetx"></span><u><i id="fuelp"></i></u></div><div class="fb"><button id="lightb">Light it<small>1 flint</small></button><button id="logsb">Add logs<small>3 wood</small></button></div></div><div id="onfire"></div><div id="cookcards"></div><div class="foot" id="cookfoot"></div></div>
 <div id="buff" class="hide" role="status"><svg viewBox="0 0 54 54" aria-hidden="true"></svg><b id="bufft"></b></div>
 <div id="chest" class="sheet hide" data-ui role="dialog" aria-label="Shell chest"><header><h2>Shell chest</h2><button class="x" id="chestx" aria-label="Close">&times;</button></header><div class="lab">In the chest</div><div class="grid" id="cslots"></div><div class="lab">Your bar &middot; tap a stack to move it</div><div class="grid mine" id="bslots"></div><button id="qs">Quick stack<small>Puts away anything this chest already holds</small></button><div class="foot" id="chestfoot"></div></div>
 <div id="gear" class="sheet hide" data-ui role="dialog" aria-label="Gear"><header><h2>Gear</h2><button class="x" id="gearx" aria-label="Close">&times;</button></header><div class="gearrow" id="gslots"></div><div class="lab">Your bar &middot; tap a tool to put it on</div><div class="grid mine" id="gbar"></div><div class="foot" id="gearfoot"></div></div>
@@ -415,8 +426,11 @@ var L = (function () {
     HEAL_FOOD: 2,    // hearts a cooked crab gives back
     TEA_TIME: 60,    // seconds a starflower tea makes your unicorn gallop faster
     TEA_MAX: 180,    // ...a few cups add up, to this many seconds at most
-    TEA_FAST: 1.35   // how much faster it gallops
+    TEA_FAST: 1.35,  // how much faster it gallops
+    FUEL_LOGS: 3     // logs that keep a campfire burning for one game day
   };
+  C.BURN = C.DAY;        // 3 logs burn one game day (Brandon's pick)
+  C.BURN_MAX = 3 * C.DAY; // tend it ahead: up to 3 days of logs at once
 
   // Island maps, one character per tile. North is the top row.
   //  ~ water   s sand   g grass   c stone ground   D dock   B boat mooring (water)
@@ -747,7 +761,7 @@ var L = (function () {
     gloves: { name: 'Claw gloves', kind: 'tool', cat: 'tools', cost: { claw: 2 }, desc: 'Your first weapon. Beats a crab in 2 bonks, not 3' },
     fence: { name: 'Fence', kind: 'place', cat: 'outdoor', block: 2, cost: { wood: 2 }, desc: 'Joins up with fences beside it' },
     lamp:  { name: 'Crystal lamp', kind: 'place', cat: 'outdoor', block: 1, cost: { wood: 2, stone: 2, crystal: 1 }, desc: 'Glows pink, brightest at night. Crystal is on Pebble Rock' },
-    campfire: { name: 'Campfire', kind: 'place', cat: 'outdoor', block: 1, cost: { wood: 5, flint: 2 }, desc: 'Cook food on it, and it lights up the night. Flint turns up when you mine rocks' },
+    campfire: { name: 'Campfire', kind: 'place', cat: 'outdoor', block: 1, cost: { wood: 3, stone: 5 }, desc: 'A stone fire ring with logs ready. Light it with 1 flint; 3 logs keep it burning a day' },
     chest: { name: 'Shell chest', kind: 'place', cat: 'home', block: 1, cost: { shellIntact: 1, wood: 4 }, desc: 'Holds 10 stacks. Made from a whole crab shell' },
     bed:   { name: 'Bed', kind: 'place', cat: 'home', block: 1, cost: { wood: 8, shellCracked: 2 }, desc: 'Sleep through the night. Cracked shells make the headboard' },
     // kind 'wear': your unicorn puts it on as soon as it's made; it takes no slot
@@ -886,10 +900,35 @@ var L = (function () {
     tea: { from: { starflower: 2 }, secs: 4, desc: 'Your unicorn gallops faster for a minute. Tap it in your bar' }
   };
   var COOKS = ['crabCooked', 'tea'];
-  function newFire() { return { list: [], t: 0 }; }
-  // 'ok' | 'short' (not enough to cook it) | 'busy' (the fire is full) | 'unknown'
+  /* A fire ring (Brandon's design): built once from 3 wood and 5 stone, with its first logs in it. Lighting it uses up
+     1 flint. fuel = seconds of burning left: 3 logs burn one game day, then it goes out. Toss in 3 more logs while
+     it burns and it keeps going, no new flint; flint is only for a cold start. Cooking only happens while it burns. */
+  function newFire(fuel) { return { list: [], t: 0, fuel: fuel || 0, lit: false }; }
+  // 'lit' | 'already' (it's burning) | 'nofuel' (add logs first) | 'noflint'
+  function lightFire(sl, f) {
+    if (f.lit) return 'already';
+    if (f.fuel <= 0) return 'nofuel';
+    if (!takeFrom(sl, 'flint', 1)) return 'noflint';
+    f.lit = true; return 'lit';
+  }
+  // Add 3 logs: one more game day of burning. 'ok' | 'short' | 'full'
+  function fuelFire(sl, f) {
+    if (f.fuel > C.BURN_MAX - C.BURN) return 'full';
+    if (!takeFrom(sl, 'wood', C.FUEL_LOGS)) return 'short';
+    f.fuel += C.BURN; return 'ok';
+  }
+  // Burn for dt (game seconds): cooks while lit. Returns { done: [ids cooked], out: true if it just went out }.
+  function burnFire(f, dt) {
+    if (!f.lit || dt <= 0) return { done: [], out: false };
+    var step = Math.min(dt, f.fuel), done = tickFire(f, step);
+    f.fuel = Math.max(0, f.fuel - step);
+    if (f.fuel <= 1e-9) { f.fuel = 0; f.lit = false; return { done: done, out: true }; }
+    return { done: done, out: false };
+  }
+  // 'ok' | 'cold' (light it first) | 'short' (not enough to cook it) | 'busy' (the fire is full) | 'unknown'
   function cookCheck(sl, fire, id) {
     var it = COOK[id]; if (!it) return 'unknown';
+    if (fire && !fire.lit) return 'cold';
     if (fire && fire.list.length >= C.COOK_MAX) return 'busy';
     return shortOf(sl, it.from) ? 'short' : 'ok';
   }
@@ -912,7 +951,18 @@ var L = (function () {
   }
   // how far along the thing on the fire is, 0..1
   function cookProg(fire) { var it = fire.list.length && COOK[fire.list[0]]; return it ? Math.min(1, fire.t / it.secs) : 0; }
-  function fireFrom(list) { var f = newFire(); (Array.isArray(list) ? list : []).forEach(function (id) { if (COOK[id] && f.list.length < C.COOK_MAX) f.list.push(id); }); return f; }
+  // From a save. Toy 10's first saves kept only the cooking line: those campfires come back as an unlit ring with logs in it.
+  function fireFrom(d) {
+    var old = Array.isArray(d), f = newFire(old || !d ? C.BURN : 0), list = old ? d : d && Array.isArray(d.list) ? d.list : [];
+    list.forEach(function (id) { if (COOK[id] && f.list.length < C.COOK_MAX) f.list.push(id); });
+    if (!old && d && typeof d === 'object') {
+      var fu = +d.fuel; f.fuel = fu > 0 ? Math.min(C.BURN_MAX, fu) : 0;
+      f.lit = !!d.lit && f.fuel > 0;
+      var t = +d.t; f.t = f.list.length && t > 0 ? Math.min(t, COOK[f.list[0]].secs) : 0;
+    }
+    return f;
+  }
+  function fireSave(f) { return { list: f.list.slice(), fuel: Math.round(f.fuel * 10) / 10, lit: f.lit, t: Math.round(f.t * 100) / 100 }; }
   function foodOf(id) { return ITEMS[id] && ITEMS[id].eat || null; }
   /* Eat (or drink) the stack in slot i. st = { h: health, buffs: { gallop: secs }, uni: met your unicorn? }
      { r: 'heal', n } | { r: 'buff', k, secs } | { r: 'full' } (hearts already full: nothing eaten)
@@ -1195,7 +1245,7 @@ var L = (function () {
     newRock: newRock, hitRock: hitRock, refillRock: refillRock, newClock: newClock, tickClock: tickClock, rng: rng, rockSpots: rockSpots,
     ease: ease, angTo: angTo,
     Q: Q, TASKS: TASKS, TASK: TASK, GOALS: GOALS, GOAL_PAY: GOAL_PAY, newQuests: newQuests, taskText: taskText, newTask: newTask, fillTasks: fillTasks, questDay: questDay,
-    flintRoll: flintRoll, COOK: COOK, COOKS: COOKS, newFire: newFire, cookCheck: cookCheck, startCook: startCook, tickFire: tickFire, cookProg: cookProg, fireFrom: fireFrom,
+    flintRoll: flintRoll, COOK: COOK, COOKS: COOKS, newFire: newFire, cookCheck: cookCheck, startCook: startCook, tickFire: tickFire, cookProg: cookProg, fireFrom: fireFrom, fireSave: fireSave, lightFire: lightFire, fuelFire: fuelFire, burnFire: burnFire,
     foodOf: foodOf, eat: eat, tickBuffs: tickBuffs, rideSpeed: rideSpeed,
     bonusLeft: bonusLeft, goalTier: goalTier, questEvent: questEvent, collectTask: collectTask, claimGoal: claimGoal, readyCount: readyCount, questsFrom: questsFrom, cloneQuests: cloneQuests };
 })();
@@ -1577,10 +1627,12 @@ const LOOKS = {
       st.scale.y = 0.7; st.position.set(Math.cos(a) * 0.56, 0.1, Math.sin(a) * 0.56); st.rotation.y = i; g.add(st);
     }
     const ash = mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.06, 12), 0x6e5a74, { flat: true, cast: false }); ash.position.y = 0.04; g.add(ash);
+    const logs = new THREE.Group(); g.add(logs);
     [0, 1, 2].forEach(i => {
       const lg = mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.8, 7), P.bark, { flat: true, line: 0.1 });
-      lg.rotation.z = Math.PI / 2 - 0.35; lg.rotation.y = i * Math.PI * 2 / 3; lg.position.y = 0.2; g.add(lg);
+      lg.rotation.z = Math.PI / 2 - 0.35; lg.rotation.y = i * Math.PI * 2 / 3; lg.position.y = 0.2; logs.add(lg);
     });
+    const coals = mesh(new THREE.SphereGeometry(0.22, 8, 6), 0x5a3f5e, { flat: true, cast: false }); coals.scale.y = 0.35; coals.position.y = 0.08; g.add(coals);
     const fire = new THREE.Group(); fire.position.y = 0.18; g.add(fire);
     const flames = [[0.3, 0.85, P.flame, 0], [0.21, 0.62, P.flame2, 0.06], [0.12, 0.38, 0xfff6d8, 0.1]].map(([r, h, c, y], i) => {
       const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95 }));
@@ -1603,7 +1655,7 @@ const LOOKS = {
     const hd = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.018, 4, 12, Math.PI), M(P.ink)); hd.position.y = 0.12; kettle.add(hd);
     const star = mesh(new THREE.OctahedronGeometry(0.05, 0), P.starflower, { cast: false }); star.position.set(0, 0.02, 0.19); kettle.add(star);
     chunk.visible = kettle.visible = false;
-    g.userData.fire = { flames: flames.concat(side), halo, pool, fire, chunk, cm, kettle };
+    g.userData.fire = { flames: flames.concat(side), halo, pool, fire, chunk, cm, kettle, logs, coals };
     return g;
   },
   crate() {
@@ -2184,7 +2236,8 @@ const ICONS = {
   sleep: '<path d="M25 8 A17 17 0 1 0 44 33 A13 13 0 1 1 25 8 Z" fill="#fff0b3" stroke="#4a2850" stroke-width="3.2" stroke-linejoin="round"/><path d="M33 9 H42 L33 19 H42 M43 23 H49 L43 30 H49" fill="none" stroke="#4a2850" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 ICONS.cook = '<path d="M9 47 L45 38 M9 38 L45 47" stroke="#4a2850" stroke-width="7" stroke-linecap="round"/><path d="M9 47 L45 38 M9 38 L45 47" stroke="#c98a5a" stroke-width="3.5" stroke-linecap="round"/>' + '<path d="M27 6 C31 15 40 18 40 30 C40 38 34 43 27 43 C20 43 14 38 14 30 C14 23 19 20 20 13 C23 17 24 20 25 22 C26 16 25 11 27 6 Z" fill="#ffa94d" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M27 22 C30 27 33 29 33 34 C33 38 30 41 27 41 C24 41 21 38 21 34 C21 30 25 28 27 22 Z" fill="#ffe36b" stroke="#4a2850" stroke-width="2.2" stroke-linejoin="round"/>';
-const LABEL = { cook: 'Cook', axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up', bonk: 'Bonk', gloves: 'Bonk', chest: 'Open chest', sleep: 'Sleep', gear: 'Gear', uni: 'Ride', off: 'Hop off', jump: 'Leap the river', bloom: 'Pick' };
+ICONS.light = '<path d="M9 47 L45 38 M9 38 L45 47" stroke="#4a2850" stroke-width="7" stroke-linecap="round"/><path d="M9 47 L45 38 M9 38 L45 47" stroke="#c98a5a" stroke-width="3.5" stroke-linecap="round"/><path d="M12 30 L15 15 L27 9 L39 14 L41 27 L31 37 L17 37 Z" fill="#7d7896" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M40 4 L42 9 L47 10 L42 12 L40 17 L38 12 L33 10 L38 9 Z" fill="#ffe36b" stroke="#4a2850" stroke-width="1.6" stroke-linejoin="round"/>';
+const LABEL = { light: 'Campfire', cook: 'Cook', axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up', bonk: 'Bonk', gloves: 'Bonk', chest: 'Open chest', sleep: 'Sleep', gear: 'Gear', uni: 'Ride', off: 'Hop off', jump: 'Leap the river', bloom: 'Pick' };
 // pictures of items, for the bar, the chest and the workbench
 const big = inner => '<g transform="translate(2 2) scale(1.47)">' + inner + '</g>';
 const ITEM_SVG = {
@@ -2245,7 +2298,7 @@ function gain(id, n) {
   const touched = [], left = L.addTo(bar, id, n, touched);
   renderBar(); bumpSlots(touched);
   if (id === 'shellIntact' && n > left) tellOnce('shell', 'A whole shell! Bring it and 4 wood to the workbench to make a shell chest', 5);
-  if (id === 'flint' && n > left) tellOnce('flint', 'Flint! It turns up when you mine rocks. 2 flint and 5 wood make a campfire at the workbench', 5.5);
+  if (id === 'flint' && n > left) tellOnce('flint', 'Flint! It lights a campfire. Build the fire ring at the workbench from 3 wood and 5 stone', 5.5);
   if (L.foodOf(id) && n > left) tellOnce(id === 'tea' ? 'teaTip' : 'eatTip', id === 'tea' ? 'Starflower tea! Tap it in your bar, and ' + uniName() + ' gallops faster while you ride' : 'Cooked crab! Tap it in your bar to eat it and get 2 hearts back', 5);
   return left;
 }
@@ -2324,7 +2377,7 @@ window.addEventListener('keydown', e => {
     else if (gearOpen) { if (/^[1-9]$/.test(k) && +k <= bar.length && !e.repeat) equipFromBar(+k - 1); }
     else if (phoneOpen) { if (k === 'backspace' && !e.repeat) showView('home'); }
     else if (paused) { }
-    else if (fireOpen) { if (/^[1-9]$/.test(k) && L.COOKS[+k - 1] && !e.repeat) cookItem(L.COOKS[+k - 1]); }
+    else if (fireOpen) { if (e.repeat) { } else if (/^[1-9]$/.test(k) && L.COOKS[+k - 1]) cookItem(L.COOKS[+k - 1]); else if (k === 'l') lightFireNow(); else if (k === 'f') logsNow(); }
     else if (/^[1-9]$/.test(k)) { const id = L.recipesIn(craftTab)[+k - 1]; if (id) craftItem(id); }
     else if ((k === 'arrowleft' || k === 'arrowright' || k === 'tab') && !e.repeat) { e.preventDefault(); stepTab(k === 'arrowleft' || e.shiftKey ? -1 : 1); }
     if (k === 'escape' || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k) || ((chestOpen || gearOpen) && (k === 'arrowleft' || k === 'arrowright')) || (gearOpen && (k === 'g' || k === 'i') && !e.repeat) || (phoneOpen && k === 't' && !e.repeat)) closeSheet();
@@ -2413,7 +2466,7 @@ function start(d) {
   showDay();
   showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
   try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, tips: Object.keys(told), quests: L.cloneQuests(quests), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
-    uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined, cook: q.cook && q.cook.list.length ? q.cook.list.slice() : undefined })),
+    uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined, cook: q.cook ? L.fireSave(q.cook) : undefined })),
     buffs: { gallop: Math.round(buffs.gallop * 10) / 10 }, flintDry, isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
     glimmer: glimmer && glimmer.cell ? { c: glimmer.cell.c, r: glimmer.cell.r, left: glimmer.s.left } : null,
@@ -2741,7 +2794,7 @@ function goSleep() {
 function stepSleep(dt) {
   if (!sleepOn()) return;
   sleepT += dt;
-  if (sleepT >= 1.1 && !slept) { slept = true; if (L.sleep(clock)) newDay(); if (health.hp < health.max) { L.healAll(health); renderHearts(health.hp); } }
+  if (sleepT >= 1.1 && !slept) { slept = true; const skip = C.DAY - clock.t; if (L.sleep(clock)) { burnAll(skip); newDay(); } if (health.hp < health.max) { L.healAll(health); renderHearts(health.hp); } }
   const f = sleepT < 0.8 ? sleepT / 0.8 : sleepT < 1.6 ? 1 : Math.max(0, 1 - (sleepT - 1.6) / 0.9);
   fadeEl.style.opacity = f.toFixed(3);
   if (sleepT >= 2.5) {
@@ -3239,9 +3292,19 @@ function stepBench(dt, tt) {
 const cookEl = $('cook'), cookCards = $('cookcards'), onFireEl = $('onfire'), cookFoot = $('cookfoot');
 let fireOpen = null, fireShown = '';
 function openCook(q) { fireOpen = q; fireShown = ''; openSheet(cookEl); renderCook(); }
+const fireTimeLeft = f => { const m = Math.ceil(f.fuel / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
+function fireState(f) { return (f.lit ? 'lit' : f.fuel > 0 ? 'ready' : 'out') + '|' + Math.ceil(f.fuel / 60) + '|' + f.list.join(',') + '|' + L.countOf(bar, 'flint') + '|' + L.countOf(bar, 'wood'); }
 function renderCook() {
   if (!fireOpen) return;
-  const f = fireOpen.cook; fireShown = f.list.join(',');
+  const f = fireOpen.cook; fireShown = fireState(f);
+  $('firestat').classList.toggle('lit', f.lit);
+  $('firetx').textContent = f.lit ? 'Burning · about ' + fireTimeLeft(f) + ' of logs left' : f.fuel > 0 ? 'Not lit. Logs for ' + fireTimeLeft(f) + ' are in. Light it with a flint' : 'Burned out. Add 3 logs, then light it with a flint';
+  const lb = $('lightb'), gb = $('logsb'), nf = L.countOf(bar, 'flint');
+  lb.classList.toggle('hide', f.lit); lb.disabled = f.fuel <= 0 || nf < 1;
+  lb.innerHTML = 'Light it<small>' + (nf ? '1 flint · ' + nf + ' in your bar' : 'needs 1 flint') + '</small>';
+  gb.disabled = L.countOf(bar, 'wood') < C.FUEL_LOGS || f.fuel > C.BURN_MAX - C.BURN;
+  gb.innerHTML = 'Add 3 logs<small>' + (f.fuel > C.BURN_MAX - C.BURN ? 'Full of logs' : '+1 day of burning') + '</small>';
+  stepFuelBar();
   onFireEl.innerHTML = f.list.length
     ? `<span class="ic">${itemSvg(f.list[0])}</span><span class="tx">Cooking ${L.nameOf(f.list[0]).toLowerCase()}${f.list.length > 1 ? ' · ' + (f.list.length - 1) + ' more waiting' : ''}<u><i id="cookp"></i></u></span>`
     : '<span class="tx">The fire is crackling. Pick something to cook</span>';
@@ -3254,21 +3317,51 @@ function renderCook() {
     const n = L.countOf(bar, id), have = n ? ` · ${n} in your bar` : '';
     card.innerHTML = `<div class="ic">${itemSvg(id)}</div><div class="tx"><div class="nm">${L.nameOf(id)}</div><div class="ds">${it.desc}${have}</div><div class="cost">${cost}</div></div>`;
     const btn = document.createElement('button');
-    btn.textContent = why === 'busy' ? 'Full' : 'Cook'; btn.disabled = why !== 'ok';
+    btn.textContent = why === 'busy' ? 'Full' : why === 'cold' ? 'Not lit' : 'Cook'; btn.disabled = why !== 'ok';
     btn.setAttribute('aria-label', (why === 'busy' ? 'The fire is full for ' : 'Cook ') + L.nameOf(id));
     btn.addEventListener('click', () => cookItem(id));
     card.appendChild(btn); cookCards.appendChild(card);
   });
-  cookFoot.textContent = touchy ? 'Tap Cook more than once to cook a few' : 'Press 1 or 2 to cook. Esc to close';
+  cookFoot.textContent = touchy ? 'Tap Cook more than once to cook a few' : 'L lights it, F adds logs, 1 or 2 cooks. Esc to close';
 }
 function cookItem(id) {
   const q = fireOpen; if (!q) return 'none';
   const r = L.startCook(bar, q.cook, id);
-  if (r !== 'ok') { Sfx.nope(); buzz(10); if (r === 'busy') showHint('The fire is full. Let some finish first', 2.4); return r; }
+  if (r !== 'ok') { Sfx.nope(); buzz(10); if (r === 'busy') showHint('The fire is full. Let some finish first', 2.4); if (r === 'cold') showHint('Light the fire first', 2.2); return r; }
   renderBar(); Sfx.sizzle(id === 'tea'); buzz(12);
   const p = q.obj.position; for (let i = 0; i < 5; i++) spawn('spark', p.x, p.y + 0.6, p.z, (Math.random() - 0.5) * 1.6, 2 + Math.random() * 1.5, (Math.random() - 0.5) * 1.6, 0.6, i % 2 ? P.flame2 : P.ember);
   renderCook(); const c = cookCards.querySelector(`[data-id="${id}"]`); if (c) c.classList.add('bump');
   return r;
+}
+function stepFuelBar() { const f = fireOpen && fireOpen.cook, el = $('fuelp'); if (f && el) el.style.width = Math.min(100, f.fuel / C.BURN_MAX * 100).toFixed(1) + '%'; }
+function lightFireNow() {
+  const q = fireOpen; if (!q) return 'none';
+  const r = L.lightFire(bar, q.cook);
+  if (r !== 'lit') { Sfx.nope(); buzz(10); showHint(r === 'noflint' ? 'You need a flint. Flint turns up when you mine rocks' : r === 'nofuel' ? 'Add 3 logs first' : 'It is already burning', 2.6); return r; }
+  renderBar(); Sfx.ignite(); buzz([10, 40, 20]); told.lit = true;
+  const p = q.obj.position; for (let i = 0; i < 12; i++) spawn('spark', p.x, p.y + 0.4, p.z, (Math.random() - 0.5) * 2.5, 2.5 + Math.random() * 2, (Math.random() - 0.5) * 2.5, 0.8, i % 2 ? P.flame2 : P.ember);
+  popText('Lit!', new THREE.Vector3(p.x, p.y + 2, p.z), true);
+  tellOnce('burnTip', '3 logs burn for one day. Toss in 3 more before it goes out and it keeps burning, no flint needed', 5.5);
+  renderCook(); return r;
+}
+function logsNow() {
+  const q = fireOpen; if (!q) return 'none';
+  const r = L.fuelFire(bar, q.cook);
+  if (r !== 'ok') { Sfx.nope(); buzz(10); showHint(r === 'full' ? 'It has logs for 3 days already' : 'You need 3 wood', 2.4); return r; }
+  renderBar(); Sfx.place(); buzz(14); q.obj.userData.fire.squash = 1;
+  const p = q.obj.position; for (let i = 0; i < 6; i++) spawn(q.cook.lit ? 'spark' : 'puff', p.x, p.y + 0.4, p.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 1.5, (Math.random() - 0.5) * 2, 0.6, P.flame2);
+  renderCook(); return r;
+}
+function fireOut(q) {
+  const p = q.obj.position;
+  for (let i = 0; i < 6; i++) spawn('puff', p.x + (Math.random() - 0.5) * 0.5, p.y + 0.4, p.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.4, 0.9, (Math.random() - 0.5) * 0.4, 1.4);
+  if (q.isl === actor.isl && Math.hypot(p.x - actor.pos.x, p.z - actor.pos.z) < 14) Sfx.shut();
+  if (q.isl === actor.isl) showHint('Your campfire burned out. 3 logs and a flint light it again', 3.5);
+  if (fireOpen === q) renderCook();
+}
+// sleeping skips the night: fires burn through it too (and finish what they were cooking)
+function burnAll(skip) {
+  for (const q of placed) if (q.cook) { const r = L.burnFire(q.cook, skip); r.done.forEach(id => cookedOut(q, id)); if (r.out) fireOut(q); }
 }
 function cookedOut(q, id) {
   const p = q.obj.position, dx = actor.pos.x - p.x, dz = actor.pos.z - p.z, d = Math.hypot(dx, dz) || 1;
@@ -3288,7 +3381,11 @@ function stepFires(dt, tt) {
   for (const q of placed) {
     const F = q.obj.userData.fire; if (!F || !q.cook) continue;
     const p = q.obj.position, here = q.isl === actor.isl, dist = here ? Math.hypot(p.x - actor.pos.x, p.z - actor.pos.z) : 1e9;
-    if (here && dist < 24) {
+    const lit = q.cook.lit, low = lit ? Math.max(0.45, Math.min(1, q.cook.fuel / (C.BURN * 0.2))) : 0; // flames shrink as the logs run low
+    F.fire.visible = lit; F.halo.visible = F.pool.visible = lit; F.logs.visible = q.cook.fuel > 0; F.coals.visible = !F.logs.visible;
+    F.squash = Math.max(0, (F.squash || 0) - dt * 4); { const k = Math.sin(F.squash * Math.PI * 2) * 0.1 * F.squash; F.logs.scale.set(1 + k, 1 - k, 1 + k); }
+    if (here && dist < 24 && lit) {
+      F.fire.scale.setScalar(low);
       F.flames.forEach(f => { const w = Math.sin(tt * 9 + f.userData.ph) * 0.6 + Math.sin(tt * 15.3 + f.userData.ph * 2) * 0.4; f.scale.set(1 + w * 0.07, 1 + w * 0.18, 1 + w * 0.07); f.rotation.y = tt * 0.7 + f.userData.ph; });
       const w = 0.5 + 0.5 * Math.sin(tt * 3.1 + q.c) * Math.sin(tt * 4.7);
       F.halo.material.opacity = 0.12 + w * 0.1 + nk * 0.2; F.halo.scale.setScalar(0.9 + w * 0.15 + nk * 0.45);
@@ -3298,7 +3395,7 @@ function stepFires(dt, tt) {
     }
     const head = q.cook.list[0];
     F.chunk.visible = !!head && head !== 'tea'; F.kettle.visible = head === 'tea';
-    if (head) {
+    if (head && lit) {
       const k = L.cookProg(q.cook);
       if (F.chunk.visible) { F.cm.material.color.copy(rawCol).lerp(doneCol, k); F.chunk.rotation.x += dt * 2.5; }
       else { F.kettle.rotation.z = Math.sin(tt * 22) * 0.05 * k; F.kettle.position.y = 0.95 + Math.abs(Math.sin(tt * 11)) * 0.03 * k; }
@@ -3306,8 +3403,10 @@ function stepFires(dt, tt) {
       if (here && dist < 7) { sizzleT -= dt; if (sizzleT <= 0) { Sfx.sizzle(head === 'tea'); sizzleT = 0.5 + Math.random() * 0.35; } }
       if (fireOpen === q) { const el = $('cookp'); if (el) el.style.width = Math.round(k * 100) + '%'; }
     }
-    L.tickFire(q.cook, dt).forEach(id => cookedOut(q, id));
-    if (fireOpen === q && q.cook.list.join(',') !== fireShown) renderCook();
+    const br = L.burnFire(q.cook, dt);
+    br.done.forEach(id => cookedOut(q, id));
+    if (br.out) fireOut(q);
+    if (fireOpen === q) { if (fireState(q.cook) !== fireShown) renderCook(); else stepFuelBar(); }
   }
   if (nearest < 6) { crackleT -= dt; if (crackleT <= 0) { Sfx.crackle(); crackleT = 0.5 + Math.random() * 1.4; } }
   if (fireOpen && (actor.isl !== fireOpen.isl || Math.hypot(fireOpen.obj.position.x - actor.pos.x, fireOpen.obj.position.z - actor.pos.z) > C.BENCH_REACH + 1.3)) closeSheet();
@@ -3973,6 +4072,8 @@ buildEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropaga
 buildEl.addEventListener('click', e => { if (e.detail === 0) setBuild(!build.on); });
 $('craftx').addEventListener('click', () => closeCraft());
 $('cookx').addEventListener('click', () => closeSheet());
+$('lightb').addEventListener('click', () => lightFireNow());
+$('logsb').addEventListener('click', () => logsNow());
 buffEl.firstElementChild.innerHTML = ITEM_SVG.tea;
 
 // the aim marker: an ink-edged tile, mint when you can place, butter to pick up, pink when you can't
@@ -4026,15 +4127,15 @@ function placeItem(id, isl, c, r, juice) {
   const obj = makeLook(id); obj.position.set(p.x, L.HEIGHT[L.groundOf(I.g, c, r)] || 0.65, p.z); scene.add(obj);
   const q = { id, isl, c, r, obj, pop: juice ? 0 : 1 }; placed.push(q);
   if (id === 'chest') q.store = L.newSlots(C.CHEST_SLOTS);
-  if (id === 'campfire') q.cook = L.newFire();
+  if (id === 'campfire') q.cook = L.newFire(C.BURN); // the ring's own 3 logs: ready to light with a flint
   L.setSolid(I.g, c, r, it.block || 1);
   if (juice) {
     L.takeFrom(bar, id, 1); fixSel();
     obj.scale.setScalar(0.01); Sfx.place(); buzz(18); shake = Math.min(1, shake + 0.18);
     for (let i = 0; i < 5; i++) spawn('puff', p.x + (Math.random() - 0.5) * 1.4, L.HEIGHT.grass + 0.15, p.z + (Math.random() - 0.5) * 1.4, (Math.random() - 0.5), 0.5, (Math.random() - 0.5), 0.6);
-    if (id === 'campfire') { Sfx.ignite(); for (let i = 0; i < 10; i++) spawn('spark', p.x, L.HEIGHT.grass + 0.5, p.z, (Math.random() - 0.5) * 2.5, 2.5 + Math.random() * 2, (Math.random() - 0.5) * 2.5, 0.8, i % 2 ? P.flame2 : P.ember); }
     if (id === 'lamp') for (let i = 0; i < 6; i++) spawn('star', p.x, L.HEIGHT.grass + 1.7, p.z, (Math.random() - 0.5) * 2.5, 2 + Math.random() * 2, (Math.random() - 0.5) * 2.5, 0.6);
   }
+  if (juice && id === 'campfire') tellOnce('ringTip', 'Your fire ring has logs in it. Walk up and light it with 1 flint', 4.5);
   if (juice && id === 'chest') tellOnce('chestTip', touchy ? 'Walk up to your chest and tap the button to open it' : 'Walk up to your chest and press Space to open it', 4.5);
   relink(isl); if (juice) renderBar();
   return q;
@@ -4322,8 +4423,8 @@ function updateButton() {
     return;
   }
   if (target && target.kind === 'fire' && !swing.on) {
-    setIcon('cook', 'ready');
-    tellOnce('fireNear', 'Your campfire! ' + (touchy ? 'Tap the button' : 'Press Space') + ' to cook crab meat or brew starflower tea', 4);
+    setIcon(target.q.cook.lit ? 'cook' : 'light', 'ready');
+    if (target.q.cook.lit) tellOnce('fireNear', 'Your campfire! ' + (touchy ? 'Tap the button' : 'Press Space') + ' to cook crab meat or brew starflower tea', 4);
     return;
   }
   if (target && target.kind === 'bed' && !swing.on) {
@@ -4398,7 +4499,7 @@ function frame(now) {
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
   renderer.render(scene, camera);
 }
-window.__ui = { openCook, cookItem, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
+window.__ui = { openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
   actor, trees, rocks, drops, swing, islands, boat, clock, bar, kit, benches, placed, build, doAction, L, doll, crabs, health,
   tossTo, tossKind, groundPoint, seaLost, screenOf, camera, get tosses() { return tosses; }, say,
   uni, blooms, streaks, callUni, mountUni, dismountUni, startMeet, nearBloom, placeUni, leapHere, get nameOpen() { return nameOpen; }, ISLAND_Z, CAM_RIDE,
