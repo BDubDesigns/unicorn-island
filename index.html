@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unicorn Island</title>
-<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound and start over. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
+<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound and start over, and a cute in-game phone holds daily tasks and long goals with stamps that pay Horseshoes. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -201,6 +201,92 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #nmok:active{transform:translateY(3px) scale(1.03,.94);box-shadow:0 1px 0 var(--ink)}
 @media (prefers-reduced-motion:reduce){#callb.bump{animation:none}#pips i.n{animation:none}}
 @media (prefers-reduced-motion:reduce){.pill.bump,#act,#act.jel,#buildb.bump,#gearb.bump,.card.bump,.slot.bump,#bar.shake,.grid.shake,#hearts.shake,#hearts .h.pop{animation:none}}
+/* toy 9: the phone. A chunky lilac phone with a plum outline, pastel app tiles that squish */
+.hud{right:max(192px,calc(env(safe-area-inset-right) + 192px))}
+#phoneb{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(132px,calc(env(safe-area-inset-right) + 132px));width:52px;height:52px;border-radius:46% 54% 50% 50%/50% 46% 54% 50%;border:3px solid var(--ink);background:var(--mint);box-shadow:0 4px 0 var(--ink);padding:0;display:grid;place-items:center;cursor:pointer;touch-action:none;font:600 11px Fredoka,system-ui,sans-serif;color:var(--ink);rotate:-1.5deg}
+#phoneb svg{width:26px;height:26px;margin-top:4px}
+#phoneb span{margin-top:-8px}
+#phoneb.hide,#hsp.hide{display:none}
+#phoneb.bump{animation:jelly .45s}
+#phoneb:active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 1px 0 var(--ink)}
+#phoneb i,.app i{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:12px;background:var(--accent);border:2.5px solid var(--ink);color:#fff;font:700 13px/17px Fredoka,system-ui,sans-serif;font-style:normal;text-align:center}
+#phoneb i.hide,.app i.hide{display:none}
+#phoneb i{animation:dotpulse 1.6s ease-in-out infinite}
+@keyframes dotpulse{50%{transform:scale(1.18)}}
+#hsp{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 62px);right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:3px;padding:2px 10px 2px 5px;background:var(--cream);border:2.5px solid var(--ink);border-radius:14px 17px 13px 18px/17px 13px 18px 14px;box-shadow:0 3px 0 var(--ink);font:700 16px Fredoka,system-ui,sans-serif;color:var(--ink);pointer-events:none;rotate:-.8deg}
+#hsp svg{width:24px;height:24px}
+#hsp.bump{animation:jelly .45s}
+.hs{display:inline-flex;align-items:center;gap:2px;font-weight:700}
+.hs svg{width:20px;height:20px;flex:none}
+#phone{position:fixed;left:50%;top:50%;width:min(330px,calc(100vw - 36px));height:min(600px,calc(100vh - 40px));height:min(600px,calc(100dvh - 40px));transform:translate(-50%,-50%) rotate(-1deg);background:var(--lilac);border:4px solid var(--ink);border-radius:42px 46px 40px 48px/46px 40px 48px 42px;box-shadow:0 7px 0 var(--ink);padding:14px 12px 12px;display:flex;flex-direction:column;animation:phoneup .38s cubic-bezier(.3,1.5,.6,1)}
+#phone.hide{display:none}
+@keyframes phoneup{0%{transform:translate(-50%,-30%) rotate(-4deg) scale(.7);opacity:0}100%{transform:translate(-50%,-50%) rotate(-1deg)}}
+#phone .notch{position:absolute;top:5px;left:50%;width:58px;height:9px;margin-left:-29px;border-radius:6px;background:var(--ink)}
+#phone .scr{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--cream);border:3px solid var(--ink);border-radius:30px 33px 29px 34px/33px 29px 34px 30px;overflow:hidden}
+.ptop{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 4px;font:700 14px Fredoka,system-ui,sans-serif}
+.ptop .hs svg{width:22px;height:22px}
+.ptop b{font-size:16px}
+#phx{position:absolute;top:-10px;right:-10px;width:42px;height:42px;border-radius:50%;border:3px solid var(--ink);background:var(--pink);box-shadow:0 3px 0 var(--ink);font:700 22px Fredoka,system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:0;line-height:1;z-index:2}
+#phx:active{transform:translateY(2px) scale(1.06,.9);box-shadow:0 1px 0 var(--ink)}
+#phomeb{flex:none;align-self:center;width:70px;height:16px;margin-top:9px;border-radius:10px;border:3px solid var(--ink);background:var(--cream);box-shadow:0 2px 0 var(--ink);padding:0;cursor:pointer}
+#phomeb:active{transform:translateY(2px) scale(1.08,.85)}
+.pview{flex:1;min-height:0;display:flex;flex-direction:column}
+.pview.hide{display:none}
+.phello{text-align:center;font:700 22px Fredoka,system-ui,sans-serif;margin:8px 0 2px}
+.phello small{display:block;font-size:13px;font-weight:500;opacity:.75}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;padding:14px 18px}
+.app{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;cursor:pointer;font:700 15px Fredoka,system-ui,sans-serif;color:var(--ink)}
+.app .tile{width:100%;aspect-ratio:1;max-width:104px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:28px 24px 30px 25px/24px 30px 25px 28px;box-shadow:0 4px 0 var(--ink);transition:transform .08s}
+.app:nth-child(2n) .tile{border-radius:24px 29px 25px 28px/29px 24px 28px 25px;rotate:1.2deg}
+.app:nth-child(2n+1) .tile{rotate:-1deg}
+.app .tile svg{width:58%;height:58%}
+.app:active .tile{transform:translateY(3px) scale(1.1,.86);box-shadow:0 1px 0 var(--ink)}
+.app.squish .tile{animation:pressjelly .42s ease-out}
+.app i{top:-6px;right:2px}
+.app.soon .tile{border-style:dashed;box-shadow:none;opacity:.75}
+.app.soon small{font-size:11px;font-weight:600;opacity:.7;margin-top:-4px}
+.ph-head{display:flex;align-items:center;gap:8px;padding:2px 10px 6px}
+.ph-head h3{margin:0;font:700 21px Fredoka,system-ui,sans-serif;flex:1}
+.back{width:40px;height:40px;border-radius:14px 12px 15px 13px/13px 15px 12px 14px;border:3px solid var(--ink);background:var(--lilac);box-shadow:0 3px 0 var(--ink);padding:0;cursor:pointer;display:grid;place-items:center}
+.back svg{width:22px;height:22px}
+.back:active{transform:translateY(2px) scale(1.06,.9);box-shadow:0 1px 0 var(--ink)}
+.bonus{margin:0 10px 4px;padding:5px 10px;border:2.5px solid var(--ink);border-radius:14px 12px 15px 13px/13px 15px 12px 14px;background:var(--butter);font:600 14px Fredoka,system-ui,sans-serif;display:flex;align-items:center;gap:7px;rotate:-.5deg}
+.bonus .dots{display:flex;gap:3px;margin-left:auto}
+.bonus .dots b{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+.bonus .dots b.on{background:var(--accent)}
+.plist{flex:1;min-height:0;overflow-y:auto;padding:2px 10px 10px;touch-action:pan-y}
+.task,.goal{position:relative;display:flex;align-items:center;gap:9px;width:100%;margin-top:8px;padding:7px 8px;border:3px solid var(--ink);border-radius:18px 21px 17px 22px/21px 17px 22px 18px;background:#fff;box-shadow:0 3px 0 var(--ink);font:600 15px Fredoka,system-ui,sans-serif;color:var(--ink);text-align:left;cursor:default}
+.task:nth-child(2n),.goal:nth-child(2n){rotate:-.5deg}
+.task .ic,.goal .ic{flex:none;width:44px;height:44px;border-radius:13px;border:2.5px solid var(--ink);background:var(--sky);display:grid;place-items:center}
+.task .ic svg,.goal .ic svg{width:36px;height:36px}
+.task .tx,.goal .tx{flex:1;min-width:0;line-height:1.15}
+.bar2{position:relative;height:12px;margin-top:4px;border:2px solid var(--ink);border-radius:8px;background:var(--lilac);overflow:hidden}
+.bar2 u{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:6px;text-decoration:none;transition:width .4s}
+.task .meta,.goal .meta{display:flex;justify-content:space-between;font-size:12px;font-weight:600;opacity:.8;margin-top:2px}
+.pay{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:700;font-size:15px}
+.pay .hs svg{width:20px;height:20px}
+.x2{display:inline-block;padding:0 5px;border-radius:8px;border:2px solid var(--ink);background:var(--accent);color:#fff;font-size:12px;line-height:15px;rotate:-6deg}
+.x2.dim{background:#fff;color:var(--ink);opacity:.55}
+.task.done,.goal.ready{background:var(--mint);cursor:pointer;animation:boil 1.2s ease-in-out infinite alternate}
+.task.done .ic{background:var(--butter)}
+.task.done:active,.goal.ready:active{transform:translateY(3px) scale(1.03,.92);box-shadow:0 1px 0 var(--ink)}
+.tapme{font-size:13px;font-weight:700;color:var(--accent)}
+.task.new{animation:taskin .45s cubic-bezier(.3,1.5,.6,1)}
+@keyframes taskin{0%{transform:translateX(40px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.stamps{display:flex;gap:4px;margin-top:4px}
+.stamp{width:30px;height:30px;border-radius:50%;border:2.5px dashed rgba(74,40,80,.5);display:grid;place-items:center;font:700 10px Fredoka,system-ui,sans-serif;color:rgba(74,40,80,.55)}
+.stamp.on{border:2.5px solid var(--ink);background:var(--gc,var(--butter));color:var(--ink);rotate:-12deg;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
+.stamp.on:nth-child(2n){rotate:9deg}
+.stamp.got{animation:stampin .4s cubic-bezier(.2,1.6,.5,1)}
+.stamp.wait{border-style:solid;border-color:var(--accent);color:var(--accent);animation:dotpulse 1.2s ease-in-out infinite}
+@keyframes stampin{0%{transform:scale(2.3);opacity:0}60%{transform:scale(.88)}100%{transform:none;opacity:1}}
+.goal .ic{background:var(--gc,var(--butter))}
+.coin{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:9;transition:transform .55s cubic-bezier(.5,-.3,.7,1),opacity .55s}
+.coin svg{width:100%;height:100%}
+.plus{position:fixed;font:700 24px Fredoka,system-ui,sans-serif;color:var(--gold);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;pointer-events:none;white-space:nowrap;z-index:9;animation:rise .9s ease-out forwards}
+.pfoot{padding:4px 12px 8px;font-size:12px;text-align:center;opacity:.7}
+@media (prefers-reduced-motion:reduce){#phone,#phoneb i,.task.done,.goal.ready,.task.new,.stamp.got,.stamp.wait,.app.squish .tile,#phoneb.bump,#hsp.bump{animation:none}}
+.ptop .hs.bump{animation:jelly .45s}
 </style>
 </head>
 <body>
@@ -216,6 +302,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="bar" data-ui role="toolbar" aria-label="Your bar"></div>
 <div id="hearts" role="img" aria-label="Hearts"></div>
 <button id="menub" data-ui aria-label="Menu"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="13" y="11" width="10" height="32" rx="4" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/><rect x="31" y="11" width="10" height="32" rx="4" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/></svg><span>Menu</span></button>
+<button id="phoneb" data-ui aria-label="Phone"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="14" y="5" width="26" height="44" rx="8" fill="#e9ddff" stroke="#4a2850" stroke-width="4"/><rect x="18.5" y="12" width="17" height="24" rx="4" fill="#cfe9ff" stroke="#4a2850" stroke-width="2.5"/><path d="M27 29 C22 25 22 20 25 19.5 C26.2 19.3 27 20.3 27 21 C27 20.3 27.8 19.3 29 19.5 C32 20 32 25 27 29 Z" fill="#ff4f9a" stroke="#4a2850" stroke-width="1.5" stroke-linejoin="round"/><circle cx="27" cy="42" r="2.6" fill="#4a2850"/></svg><span>Phone</span><i id="pdot" class="hide">0</i></button>
+<div id="hsp" aria-label="Horseshoes"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M14 10 V26 A13 13 0 0 0 40 26 V10" fill="none" stroke="#4a2850" stroke-width="14" stroke-linecap="round"/><path d="M14 10 V26 A13 13 0 0 0 40 26 V10" fill="none" stroke="#ffc93d" stroke-width="7.5" stroke-linecap="round"/><circle cx="14" cy="17" r="1.7" fill="#4a2850"/><circle cx="15.5" cy="28" r="1.7" fill="#4a2850"/><circle cx="40" cy="17" r="1.7" fill="#4a2850"/><circle cx="38.5" cy="28" r="1.7" fill="#4a2850"/></svg><b id="hsn">0</b></div>
+<div id="phone" class="hide" data-ui role="dialog" aria-label="Phone"><span class="notch"></span><button id="phx" aria-label="Close phone">&times;</button>
+<div class="scr"><div class="ptop"><span id="phday">Day 1</span><span class="hs" aria-label="Horseshoes"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M14 10 V26 A13 13 0 0 0 40 26 V10" fill="none" stroke="#4a2850" stroke-width="14" stroke-linecap="round"/><path d="M14 10 V26 A13 13 0 0 0 40 26 V10" fill="none" stroke="#ffc93d" stroke-width="7.5" stroke-linecap="round"/><circle cx="14" cy="17" r="1.7" fill="#4a2850"/><circle cx="15.5" cy="28" r="1.7" fill="#4a2850"/><circle cx="40" cy="17" r="1.7" fill="#4a2850"/><circle cx="38.5" cy="28" r="1.7" fill="#4a2850"/></svg><b id="phhs">0</b></span></div>
+<div class="pview" id="pvhome"><div class="phello">Hi there!<small>Tasks and goals pay Horseshoes</small></div><div class="apps">
+<button class="app" id="appt" data-go="tasks"><span class="tile" style="background:var(--mint)"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="11" y="9" width="32" height="39" rx="6" fill="#fff" stroke="#4a2850" stroke-width="4"/><rect x="19.5" y="4.5" width="15" height="9" rx="3" fill="#ffd9ea" stroke="#4a2850" stroke-width="3.5"/><path d="M17.5 26 L22.5 31 L32 20.5" fill="none" stroke="#ff4f9a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 40 H36" stroke="#4a2850" stroke-width="3.5" stroke-linecap="round" opacity=".45"/></svg></span>Tasks<i class="hide">0</i></button>
+<button class="app" id="appg" data-go="goals"><span class="tile" style="background:var(--butter)"><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="12" r="7" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/><path d="M23 18.5 H31 L32.5 30 H21.5 Z" fill="#e2b07e" stroke="#4a2850" stroke-width="4" stroke-linejoin="round"/><rect x="10" y="30" width="34" height="9" rx="3" fill="#ff4f9a" stroke="#4a2850" stroke-width="4"/><path d="M13 46.5 H41" stroke="#4a2850" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 5"/></svg></span>Goals<i class="hide">0</i></button>
+<button class="app soon" data-name="Map"><span class="tile" style="background:var(--sky)"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M7 13 L19 9 L35 14 L47 10 V41 L35 45 L19 40 L7 44 Z" fill="#d7f4e3" stroke="#4a2850" stroke-width="4" stroke-linejoin="round"/><path d="M19 9 V40 M35 14 V45" stroke="#4a2850" stroke-width="3"/><circle cx="27" cy="27" r="4" fill="#ff4f9a" stroke="#4a2850" stroke-width="2.5"/></svg></span>Map<small>Coming soon</small></button>
+<button class="app soon" data-name="Tickets"><span class="tile" style="background:var(--pink)"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 16 H48 V23 A4 4 0 0 0 48 31 V38 H6 V31 A4 4 0 0 0 6 23 Z" fill="#fff0b3" stroke="#4a2850" stroke-width="4" stroke-linejoin="round"/><path d="M36 17 V37" stroke="#4a2850" stroke-width="3" stroke-dasharray="3 3"/><path d="M13 30 L21 25 L29 30 M21 25 V21" fill="none" stroke="#4a2850" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Tickets<small>Coming soon</small></button>
+</div></div>
+<div class="pview hide" id="pvtasks"><div class="ph-head"><button class="back" aria-label="Back"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 L6 11 L14 18" fill="none" stroke="#4a2850" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h3>Daily tasks</h3></div><div class="bonus" id="pbonus"></div><div class="plist" id="ptasks"></div><div class="pfoot">Finish one and a new one takes its place</div></div>
+<div class="pview hide" id="pvgoals"><div class="ph-head"><button class="back" aria-label="Back"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 L6 11 L14 18" fill="none" stroke="#4a2850" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h3>Goals</h3></div><div class="plist" id="pgoalsl"></div><div class="pfoot">Every stamp pays Horseshoes</div></div>
+</div><button id="phomeb" aria-label="Home screen"></button></div>
 <div id="pause" class="sheet hide" data-ui role="dialog" aria-label="Paused"><header><h2>Paused</h2><button class="x" id="pausex" aria-label="Close">&times;</button></header>
 <div id="pmain"><button class="prow" id="psound" role="switch" aria-checked="true"><span>Sound<small>Chops, clinks and neighs</small></span><span class="tog on" id="ptog"></span></button>
 <button class="prow" id="ptips"><span>Show tips again<small>The little how-to bubbles come back once each</small></span></button>
@@ -880,6 +979,110 @@ var L = (function () {
   function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
   function angTo(a, b, k) { var d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * Math.min(1, k); }
 
+  // ---------- toy 9: the phone. Daily tasks and long goals, both paying Horseshoes ----------
+  // Always 5 tasks. Finish one, tap it on the phone to collect, and a new one takes its place (endless).
+  // The first 5 tasks finished each game day pay double (the game's own day, never the real one).
+  // Goals: long counts with 4 tiers each; every tier pays Horseshoes and adds a stamp.
+  var Q = { TASKS: 5, DOUBLE: 5 };
+  function plural(n, one, many) { return n === 1 ? one : n + ' ' + many; }
+  var TASKS = [
+    { k: 'tree', lo: 2, hi: 4, per: 10, say: function (n) { return 'Chop down ' + plural(n, 'a tree', 'trees'); } },
+    { k: 'rock', lo: 1, hi: 3, per: 15, say: function (n) { return 'Mine ' + plural(n, 'a rock', 'rocks') + ' till ' + (n === 1 ? 'it crumbles' : 'they crumble'); } },
+    { k: 'crab', lo: 1, hi: 2, per: 20, say: function (n) { return 'Bonk ' + plural(n, 'a crab', 'crabs'); } },
+    { k: 'craft', lo: 1, hi: 2, per: 20, say: function (n) { return 'Craft ' + plural(n, 'something', 'things') + ' at the workbench'; } },
+    { k: 'bloom', lo: 2, hi: 3, per: 10, uni: true, say: function (n) { return 'Pick ' + plural(n, 'a starflower', 'starflowers'); } },
+    { k: 'jump', lo: 1, hi: 3, per: 15, uni: true, say: function (n, u) { return 'Leap the river on ' + (u || 'your unicorn') + (n === 1 ? '' : ' ' + n + ' times'); } },
+    { k: 'ride', lo: 200, hi: 400, step: 50, per: 0.1, uni: true, say: function (n, u) { return 'Ride ' + n + ' m on ' + (u || 'your unicorn'); } }
+  ];
+  var TASK = {}; TASKS.forEach(function (t) { TASK[t.k] = t; });
+  var GOALS = [
+    { id: 'lumber', name: 'Lumberjack', ev: 'tree', at: [5, 25, 100, 500], unit: 'trees' },
+    { id: 'rocks', name: 'Rock Hound', ev: 'rock', at: [5, 25, 100, 500], unit: 'rocks' },
+    { id: 'crabs', name: 'Crab Wrangler', ev: 'crab', at: [3, 10, 50, 200], unit: 'crabs' },
+    { id: 'maker', name: 'Maker', ev: 'craft', at: [1, 5, 25, 100], unit: 'crafts' },
+    { id: 'leaper', name: 'Rainbow Leaper', ev: 'jump', at: [1, 10, 50, 200], unit: 'river leaps' },
+    { id: 'picker', name: 'Starflower Picker', ev: 'bloom', at: [5, 20, 100, 300], unit: 'starflowers' }
+  ];
+  var GOAL_PAY = [30, 100, 300, 1000]; // the top tier pays extra for now (later maybe pennies for a wishing well)
+  var EVENTS = ['tree', 'rock', 'crab', 'craft', 'bloom', 'jump', 'ride'];
+  function round5(x) { return Math.max(5, Math.round(x / 5) * 5); }
+  function newQuests() {
+    var q = { hs: 0, day: 1, dayDone: 0, tasks: [], counts: {}, stamps: {} };
+    EVENTS.forEach(function (e) { q.counts[e] = 0; }); GOALS.forEach(function (g) { q.stamps[g.id] = 0; });
+    return q;
+  }
+  function taskText(t, u) { return TASK[t.k].say(t.need, u); }
+  function taskPay(k, n) { return round5(TASK[k].per * n); }
+  // avail: kind -> the most of it you could do right now (0 = none), from the world. Kinds already on the phone
+  // (and the one just collected) are skipped while there are others, so the five stay varied.
+  function newTask(q, avail, rand, skip) {
+    rand = rand || Math.random;
+    var can = TASKS.filter(function (t) { return (avail[t.k] || 0) >= t.lo; });
+    if (!can.length) can = [TASK.tree];
+    var fresh = can.filter(function (t) { return t.k !== skip && !q.tasks.some(function (x) { return x && x.k === t.k; }); });
+    var pool = fresh.length ? fresh : can.filter(function (t) { return t.k !== skip; });
+    if (!pool.length) pool = can;
+    var T = pool[Math.floor(rand() * pool.length) % pool.length], st = T.step || 1;
+    var n = T.lo + st * Math.floor(rand() * ((T.hi - T.lo) / st + 1));
+    n = Math.max(T.lo, Math.min(n, T.hi, Math.floor((avail[T.k] || T.lo) / st) * st));
+    return { k: T.k, need: n, have: 0, pay: taskPay(T.k, n), done: false, x2: false };
+  }
+  function fillTasks(q, avail, rand) { while (q.tasks.length < Q.TASKS) q.tasks.push(newTask(q, avail, rand)); return q.tasks; }
+  // a new game day: the double pay comes back
+  function questDay(q, day) { if (q.day === day) return false; q.day = day; q.dayDone = 0; return true; }
+  function bonusLeft(q) { return Math.max(0, Q.DOUBLE - q.dayDone); }
+  function goalTier(q, g) { var c = q.counts[g.ev] || 0, n = 0; g.at.forEach(function (a) { if (c >= a) n++; }); return n; }
+  // something happened in the world: count it, move tasks along. Returns what just finished (for the UI to cheer)
+  function questEvent(q, ev, amt) {
+    if (EVENTS.indexOf(ev) < 0) return [];
+    amt = amt === undefined ? 1 : amt; if (!(amt > 0)) return [];
+    var out = [], before = {};
+    GOALS.forEach(function (g) { if (g.ev === ev) before[g.id] = goalTier(q, g); });
+    q.counts[ev] = (q.counts[ev] || 0) + amt;
+    q.tasks.forEach(function (t) {
+      if (!t || t.done || t.k !== ev) return;
+      t.have = Math.min(t.need, t.have + amt);
+      if (t.have >= t.need) { t.done = true; t.x2 = q.dayDone < Q.DOUBLE; q.dayDone++; out.push({ type: 'task', t: t }); }
+    });
+    GOALS.forEach(function (g) { if (g.ev === ev) { var now = goalTier(q, g); for (var i = before[g.id]; i < now; i++) out.push({ type: 'goal', g: g, tier: i + 1 }); } });
+    return out;
+  }
+  function collectTask(q, i, avail, rand) {
+    var t = q.tasks[i]; if (!t || !t.done) return null;
+    var pay = t.pay * (t.x2 ? 2 : 1); q.hs += pay;
+    q.tasks.splice(i, 1);
+    q.tasks.splice(i, 0, newTask(q, avail, rand, t.k));
+    return { pay: pay, x2: t.x2, k: t.k };
+  }
+  // stamp one tier at a time
+  function claimGoal(q, id) {
+    var g = GOALS.filter(function (x) { return x.id === id; })[0]; if (!g) return 0;
+    var s = q.stamps[id] || 0; if (s >= goalTier(q, g)) return 0;
+    q.stamps[id] = s + 1; var pay = GOAL_PAY[s]; q.hs += pay; return pay;
+  }
+  function readyCount(q) {
+    var n = 0; q.tasks.forEach(function (t) { if (t && t.done) n++; });
+    GOALS.forEach(function (g) { n += Math.max(0, goalTier(q, g) - (q.stamps[g.id] || 0)); });
+    return n;
+  }
+  // from a save: keep what makes sense, drop the rest
+  function questsFrom(d) {
+    var q = newQuests(); if (!d || typeof d !== 'object') return q;
+    q.hs = Math.max(0, Math.floor(+d.hs || 0)); q.day = Math.max(1, Math.floor(+d.day || 1)); q.dayDone = Math.max(0, Math.min(99, Math.floor(+d.dayDone || 0)));
+    EVENTS.forEach(function (e) { var v = d.counts ? +d.counts[e] : 0; q.counts[e] = v > 0 ? v : 0; });
+    GOALS.forEach(function (g) { var v = d.stamps ? Math.floor(+d.stamps[g.id] || 0) : 0; q.stamps[g.id] = Math.max(0, Math.min(v, goalTier(q, g))); });
+    (Array.isArray(d.tasks) ? d.tasks : []).slice(0, Q.TASKS).forEach(function (t) {
+      if (!t || !TASK[t.k]) return; var need = Math.floor(+t.need); if (!(need > 0)) return;
+      var have = Math.max(0, Math.min(need, +t.have || 0));
+      q.tasks.push({ k: t.k, need: need, have: have, pay: taskPay(t.k, need), done: have >= need, x2: have >= need && !!t.x2 });
+    });
+    return q;
+  }
+  function cloneQuests(q) {
+    var c = JSON.parse(JSON.stringify(q)); c.counts.ride = Math.round(c.counts.ride * 10) / 10;
+    c.tasks.forEach(function (t) { t.have = Math.round(t.have * 10) / 10; }); return c;
+  }
+
   return { C: C, MAPS: MAPS, HEIGHT: HEIGHT, joyVec: joyVec, hitProg: hitProg,
     makeGrid: makeGrid, groundOf: groundOf, isSolid: isSolid, setSolid: setSolid, cellAt: cellAt, center: center,
     groundAt: groundAt, heightAt: heightAt, canStand: canStand, move: move, walkTile: walkTile, path: path,
@@ -895,7 +1098,9 @@ var L = (function () {
     beachTiles: beachTiles, crabMood: crabMood, newCrab: newCrab, hitCrab: hitCrab, tickCrabBack: tickCrabBack, crabDrops: crabDrops,
     frontCell: frontCell, placeCheck: placeCheck, links: links,
     newRock: newRock, hitRock: hitRock, refillRock: refillRock, newClock: newClock, tickClock: tickClock, rng: rng, rockSpots: rockSpots,
-    ease: ease, angTo: angTo };
+    ease: ease, angTo: angTo,
+    Q: Q, TASKS: TASKS, TASK: TASK, GOALS: GOALS, GOAL_PAY: GOAL_PAY, newQuests: newQuests, taskText: taskText, newTask: newTask, fillTasks: fillTasks, questDay: questDay,
+    bonusLeft: bonusLeft, goalTier: goalTier, questEvent: questEvent, collectTask: collectTask, claimGoal: claimGoal, readyCount: readyCount, questsFrom: questsFrom, cloneQuests: cloneQuests };
 })();
 if (typeof module !== 'undefined') module.exports = L;
 </script>
@@ -1453,6 +1658,7 @@ function crabGone(cr) {
     for (let n = 0; n < dr.n; n++) spawnDrop(dr.id, cr.x, y + 0.5, cr.z, Math.cos(a) * v, 4.2 + Math.random(), Math.sin(a) * v, cr.isl);
   });
   tellOnce('crabDown', 'Crab meat and a shell! A whole shell makes a chest', 4);
+  quest('crab');
 }
 function stepCrabs(dt, tt) {
   for (const cr of crabs) {
@@ -1784,7 +1990,12 @@ const Sfx = (() => {
     land() { tone('sine', 130, 55, 0.7, 0.2); hiss('lowpass', 700, 200, 0.7, 0.35, 0.004, 0.2); chime(); },
     pluck() { tone('triangle', 880, 1320, 0.16, 0.12); tone('triangle', 1760, 1760, 0.1, 0.25, 0.08); },
     ding() { tone('triangle', 1568, 1568, 0.12, 0.25); tone('triangle', 2093, 2093, 0.09, 0.3, 0.06); },
-    hearts() { [1047, 1319, 1568].forEach((f, i) => tone('sine', f, f * 1.02, 0.12, 0.22, i * 0.08)); }
+    hearts() { [1047, 1319, 1568].forEach((f, i) => tone('sine', f, f * 1.02, 0.12, 0.22, i * 0.08)); },
+    // the phone
+    phone() { tone('triangle', 880, 1320, 0.12, 0.1); tone('triangle', 1320, 1760, 0.1, 0.12, 0.07); },
+    ping() { tone('sine', 1568, 1568, 0.14, 0.15); tone('sine', 2093, 2093, 0.14, 0.25, 0.12); },
+    coin() { [1319, 1760, 2349].forEach((f, i) => tone('triangle', f, f, 0.14, 0.18, i * 0.06)); hiss('highpass', 5000, 4000, 2, 0.08, 0.002, 0.1); },
+    stamp() { tone('sine', 150, 60, 0.9, 0.15); hiss('lowpass', 1200, 300, 0.8, 0.4, 0.003, 0.1); tone('triangle', 988, 988, 0.12, 0.25, 0.14); tone('triangle', 1319, 1319, 0.12, 0.3, 0.22); }
   };
 })();
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } }
@@ -1938,10 +2149,13 @@ window.addEventListener('keydown', e => {
   if (menuOpen) {
     if (chestOpen) { if (k === 'q' && !e.repeat) quickStackNow(); }
     else if (gearOpen) { if (/^[1-9]$/.test(k) && +k <= bar.length && !e.repeat) equipFromBar(+k - 1); }
+    else if (phoneOpen) { if (k === 'backspace' && !e.repeat) showView('home'); }
+    else if (paused) { }
     else if (/^[1-9]$/.test(k)) { const id = L.recipesIn(craftTab)[+k - 1]; if (id) craftItem(id); }
     else if ((k === 'arrowleft' || k === 'arrowright' || k === 'tab') && !e.repeat) { e.preventDefault(); stepTab(k === 'arrowleft' || e.shiftKey ? -1 : 1); }
-    if (k === 'escape' || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k) || ((chestOpen || gearOpen) && (k === 'arrowleft' || k === 'arrowright')) || (gearOpen && (k === 'g' || k === 'i') && !e.repeat)) closeSheet();
+    if (k === 'escape' || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k) || ((chestOpen || gearOpen) && (k === 'arrowleft' || k === 'arrowright')) || (gearOpen && (k === 'g' || k === 'i') && !e.repeat) || (phoneOpen && k === 't' && !e.repeat)) closeSheet();
   } else if ((k === 'g' || k === 'i') && !e.repeat) openGear();
+  else if (k === 't' && !e.repeat) openPhone();
   else if (k === 'b' && !e.repeat) setBuild(!build.on);
   else if (k === 'escape' && build.on) setBuild(false);
   else if ((k === 'p' || k === 'escape') && !e.repeat) openPause();
@@ -2015,9 +2229,11 @@ function start(d) {
   { const hg = islands[0].g, s = hg.marks['@'][0], p = L.center(hg, s.c, s.r), U = (hg.marks.U || [])[0];
     const sp = uni.met ? uniSpotNear(p.x, p.z) : null, u = uni.met ? (sp || p) : L.center(hg, U.c, U.r);
     placeUni(u.x, u.z, uni.met ? Math.atan2(p.x - u.x, p.z - u.z) : Math.PI); showUniWear(); poseUni(0, 0); }
+  if (d.quests) quests = L.questsFrom(d.quests);
+  L.questDay(quests, clock.day); L.fillTasks(quests, questAvail(), Math.random); showPhoneDot();
   showDay();
   showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, tips: Object.keys(told), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, tips: Object.keys(told), quests: L.cloneQuests(quests), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
     uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined })), isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
     glimmer: glimmer && glimmer.cell ? { c: glimmer.cell.c, r: glimmer.cell.r, left: glimmer.s.left } : null,
@@ -2118,7 +2334,7 @@ function chopTree(t) {
   // wobble away from the player
   t.axis.set(-dz / d, 0, dx / d);
   t.wobV += res === 'fell' ? 0 : 2.6 + prog * 1.6;
-  if (res === 'fell') { L.cancelQueue(swing); told.felled = true; t.fall = 0.02; t.fallV = 0.5; t.landed = 0; Sfx.creak(); }
+  if (res === 'fell') { L.cancelQueue(swing); told.felled = true; t.fall = 0.02; t.fallV = 0.5; t.landed = 0; Sfx.creak(); quest('tree'); }
 }
 function dropFrom(rk, item, n) {
   const dx = actor.pos.x - rk.x, dz = actor.pos.z - rk.z, d = Math.hypot(dx, dz) || 1;
@@ -2137,7 +2353,7 @@ function mineRock(rk) {
   rk.squash = 1;
   dropFrom(rk, out.item, out.n);
   if (out.spent) {
-    L.cancelQueue(swing); Sfx.crumble();
+    L.cancelQueue(swing); Sfx.crumble(); quest('rock');
     for (let i = 0; i < 6; i++) spawn('puff', rk.x + (Math.random() - 0.5) * 1.2, rk.root.position.y + 0.3, rk.z + (Math.random() - 0.5) * 1.2, (Math.random() - 0.5), 0.7, (Math.random() - 0.5), 0.7);
     if (rk.isl === 0) tellOnce('refill', 'That rock is used up for today. It refills tomorrow', 4);
     else tellOnce('pebbleSpent', 'Used up! Pebble Rock grows new rocks in new spots each day', 4);
@@ -2299,6 +2515,7 @@ function islandNews() {
 let newsOff = false; // tests switch the sunrise news off to keep the run predictable
 function newDay() {
   Sfx.dawn();
+  L.questDay(quests, clock.day); // the double pay comes back
   rocks.forEach(rk => { if (rk.isl === 0 && !rk.rare && L.refillRock(rk.s)) { rk.show = 0.2; spawn('star', rk.x, rk.root.position.y + 1, rk.z, 0, 2, 0, 0.6); } });
   if (actor.isl === PEBBLE) pebbleStale = true; else layoutPebble(clock.day);
   const news = newsOff ? [] : islandNews();
@@ -2460,6 +2677,7 @@ function pickBloom(b) {
   spawnDrop('starflower', b.x, y + 0.7, b.z, (actor.pos.x - b.x) * 0.6, 3.2, (actor.pos.z - b.z) * 0.6, b.isl);
   sparkles(b.x, y + 0.6, b.z, 8, 2); Sfx.pluck(); buzz(12);
   tellOnce('bloom', 'A starflower! They grow back each morning. 3 make a flower crown for ' + uniName() + ' at the workbench', 5.5);
+  quest('bloom');
   return true;
 }
 function regrowBlooms() {
@@ -2594,6 +2812,7 @@ function stepLeap(dt) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; spawn('puff', uni.pos.x + Math.cos(a) * 0.6, uni.pos.y + 0.1, uni.pos.z + Math.sin(a) * 0.6, Math.cos(a) * 1.4, 0.3, Math.sin(a) * 1.4, 0.55); }
   sparkles(uni.pos.x, uni.pos.y + 0.4, uni.pos.z, 10, 2.5); Sfx.land();
   if (J.ridden) {
+    quest('jump');
     buzz([20, 30, 25]); shake = Math.min(1, shake + 0.4);
     if (!told.wheee) { told.wheee = true; popText('Wheee!', new THREE.Vector3(uni.pos.x, uni.pos.y + 3, uni.pos.z), true); }
     const k2 = L.cellAt(home().g, uni.pos.x, uni.pos.z);
@@ -2741,6 +2960,7 @@ function openSheet(el) {
 function closeSheet() {
   if (!menuOpen) return;
   menuOpen = false; craftEl.classList.add('hide'); chestEl.classList.add('hide'); gearEl.classList.add('hide'); pauseEl.classList.add('hide'); paused = false;
+  if (phoneOpen) { phoneEl.classList.add('hide'); phoneOpen = false; showPhoneDot(); }
   if (nameOpen) finishName();
   if (chestOpen) { chestOpen = null; Sfx.shut(); }
   gearOpen = false; endDrag(false);
@@ -2794,7 +3014,7 @@ function craftItem(id) {
   const r = L.craft(bar, kit, id);
   if (r !== 'ok') { Sfx.nope(); buzz(10); if (r === 'full') showHint('No room in your bar for that. Put something in a chest first', 2.6); return r; }
   const it = L.CATALOG[id], b = menuBench || benches[0];
-  renderBar(); Sfx.craft(); buzz([14, 40, 14, 40, 30]); told.crafted = true;
+  renderBar(); Sfx.craft(); buzz([14, 40, 14, 40, 30]); told.crafted = true; quest('craft');
   b.squash = 1; shake = Math.min(1, shake + 0.2);
   for (let i = 0; i < 8; i++) spawn('star', b.x, L.HEIGHT.grass + 1.1, b.z, (Math.random() - 0.5) * 3, 3 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.7);
   popText(it.kind === 'tool' ? it.name + '!' : '+1 ' + it.name, new THREE.Vector3(b.x, L.HEIGHT.grass + 2.2, b.z), true);
@@ -3021,10 +3241,132 @@ $('pnew').addEventListener('click', () => { Sfx.pop(2); buzz(8); showConfirm(tru
 $('pno').addEventListener('click', () => { Sfx.pop(2); showConfirm(false); });
 $('pyes').addEventListener('click', () => startOver());
 
+/* ---------------- toy 9: the phone, daily tasks and goals ----------------
+   Horseshoes are the money. Tasks come 5 at a time and refill forever: finish one in the world, then tap it on the
+   phone to collect. The first 5 finished each game day pay double. Goals are long counts with 4 stamps each. */
+let quests = L.newQuests(), phoneOpen = false, phoneView = 'home';
+const phoneB = $('phoneb'), phoneEl = $('phone'), pdotEl = $('pdot'), hspEl = $('hsp'), hsnEl = $('hsn');
+const HS_SVG = '<svg viewBox="0 0 54 54" aria-hidden="true"><path d="M14 10 V26 A13 13 0 0 0 40 26 V10" fill="none" stroke="#4a2850" stroke-width="14" stroke-linecap="round"/><path d="M14 10 V26 A13 13 0 0 0 40 26 V10" fill="none" stroke="#ffc93d" stroke-width="7.5" stroke-linecap="round"/><circle cx="14" cy="17" r="1.7" fill="#4a2850"/><circle cx="15.5" cy="28" r="1.7" fill="#4a2850"/><circle cx="40" cy="17" r="1.7" fill="#4a2850"/><circle cx="38.5" cy="28" r="1.7" fill="#4a2850"/></svg>';
+const svg54 = inner => '<svg viewBox="0 0 54 54" aria-hidden="true">' + inner + '</svg>';
+const TASK_ICON = { tree: () => svg54(ICONS.axe), rock: () => svg54(ICONS.pick), crab: () => itemSvg('claw'), craft: () => svg54(ICONS.hammer), bloom: () => svg54(ICONS.bloom), jump: () => svg54(ICONS.jump), ride: () => svg54(ICONS.uni) };
+const GOAL_LOOK = { lumber: ['tree', '#d7f4e3'], rocks: ['rock', '#e9ddff'], crabs: ['crab', '#ffd9ea'], maker: ['craft', '#fff0b3'], leaper: ['jump', '#cfe9ff'], picker: ['bloom', '#ffe9a0'] };
+const hsTag = n => '<span class="hs">' + HS_SVG + n + '</span>';
+// how much of each kind of task the world can give right now (so a new task is never one you can't start)
+function questAvail() {
+  return { tree: 99, crab: 99, craft: 99, rock: rocks.filter(rk => rk.cell && rk.s.left > 0).length,
+    bloom: uni.met ? blooms.filter(b => !b.picked).length : 0, jump: uni.met ? 99 : 0, ride: uni.met ? 9999 : 0 };
+}
+function quest(ev, amt) {
+  const out = L.questEvent(quests, ev, amt);
+  if (!out.length) return out;
+  out.forEach((o, i) => setTimeout(() => {
+    const at = new THREE.Vector3(actor.pos.x, actor.pos.y + 2.6 + i * 0.5, actor.pos.z);
+    popText(o.type === 'task' ? 'Task done!' : o.g.name + ' stamp!', at, true);
+  }, 350 + i * 420));
+  Sfx.ping(); buzz([10, 50, 10]); bumpEl(phoneB);
+  if (phoneOpen) renderPhone(); else showPhoneDot();
+  return out;
+}
+function bumpEl(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+function showPhoneDot() {
+  const n = L.readyCount(quests);
+  pdotEl.textContent = n > 9 ? '9+' : n; pdotEl.classList.toggle('hide', !n);
+  phoneB.setAttribute('aria-label', 'Phone' + (n ? ', ' + n + ' ready to collect' : ''));
+  hsnEl.textContent = quests.hs;
+}
+function openPhone(view) {
+  if (menuOpen || voyage || sleepOn() || koOn()) return;
+  L.questDay(quests, clock.day); L.fillTasks(quests, questAvail(), Math.random);
+  openSheet(phoneEl); phoneOpen = true; Sfx.phone(); buzz(8);
+  phoneView = view || 'home'; renderPhone();
+}
+function showView(v) { phoneView = v; Sfx.pop(4); buzz(6); renderPhone(); const l = phoneEl.querySelector('.pview:not(.hide) .plist'); if (l) l.scrollTop = 0; }
+function renderPhone() {
+  showPhoneDot();
+  $('phday').textContent = 'Day ' + clock.day + (L.isNight(clock) ? ' \u263E' : '');
+  $('phhs').textContent = quests.hs;
+  ['home', 'tasks', 'goals'].forEach(v => $('pv' + v).classList.toggle('hide', v !== phoneView));
+  const tdone = quests.tasks.filter(t => t.done).length, gready = L.readyCount(quests) - tdone;
+  [['appt', tdone], ['appg', gready]].forEach(([id, n]) => { const i = $(id).querySelector('i'); i.textContent = n; i.classList.toggle('hide', !n); });
+  if (phoneView === 'tasks') renderTasks(); else if (phoneView === 'goals') renderGoals();
+}
+function renderTasks(fresh) {
+  const left = L.bonusLeft(quests);
+  $('pbonus').innerHTML = left ? 'Double Horseshoes: ' + left + ' left today <span class="dots">' + '<b></b>'.repeat(L.Q.DOUBLE) + '</span>' : 'Today\'s doubles are used up. They come back at sunrise';
+  const dots = $('pbonus').querySelectorAll('.dots b'); dots.forEach((b, i) => b.classList.toggle('on', i < left));
+  const list = $('ptasks'); list.innerHTML = '';
+  quests.tasks.forEach((t, i) => {
+    const el = document.createElement('div'); el.className = 'task' + (t.done ? ' done' : '') + (i === fresh ? ' new' : ''); el.dataset.i = i;
+    const have = Math.floor(t.have), unit = t.k === 'ride' ? ' m' : '';
+    const x2 = t.done ? (t.x2 ? '<span class="x2">x2</span>' : '') : (left ? '<span class="x2">x2</span>' : '');
+    el.innerHTML = '<div class="ic">' + TASK_ICON[t.k]() + '</div><div class="tx">' + L.taskText(t, uni.met ? uniName() : '') +
+      (t.done ? '<div class="tapme">Done! Tap to collect</div>' : '<div class="bar2"><u style="width:' + Math.round(100 * t.have / t.need) + '%"></u></div><div class="meta"><span>' + have + unit + ' of ' + t.need + unit + '</span></div>') +
+      '</div><div class="pay">' + hsTag(t.pay * (t.done && t.x2 ? 2 : 1)) + x2 + '</div>';
+    if (t.done) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Collect ' + t.pay * (t.x2 ? 2 : 1) + ' Horseshoes: ' + L.taskText(t)); el.addEventListener('click', () => collect(i)); }
+    list.appendChild(el);
+  });
+}
+function collect(i) {
+  const el = $('ptasks').children[i], r = L.collectTask(quests, i, questAvail(), Math.random);
+  if (!r) return null;
+  Sfx.coin(); buzz([12, 30, 12]);
+  if (el) flyCoins(el, r.pay);
+  renderPhone(); renderTasks(i);
+  return r;
+}
+function flyCoins(from, pay) {
+  const a = from.getBoundingClientRect(), b = $('phhs').getBoundingClientRect();
+  const x0 = a.left + a.width * 0.82, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+  const p = document.createElement('div'); p.className = 'plus'; p.textContent = '+' + pay; p.style.left = (x0 - 30) + 'px'; p.style.top = (y0 - 20) + 'px';
+  document.body.appendChild(p); setTimeout(() => p.remove(), 950);
+  for (let k = 0; k < 5; k++) {
+    const c = document.createElement('div'); c.className = 'coin'; c.innerHTML = HS_SVG;
+    c.style.transform = `translate(${x0 + (Math.random() - 0.5) * 30}px,${y0 + (Math.random() - 0.5) * 20}px)`;
+    document.body.appendChild(c);
+    setTimeout(() => { c.style.transform = `translate(${x1}px,${y1}px) scale(.7)`; c.style.opacity = 0.4; }, 30 + k * 60);
+    setTimeout(() => c.remove(), 700 + k * 60);
+  }
+  setTimeout(() => bumpEl($('phhs').parentElement), 600);
+}
+function renderGoals(got) {
+  const list = $('pgoalsl'); list.innerHTML = '';
+  L.GOALS.forEach(g => {
+    const tier = L.goalTier(quests, g), st = quests.stamps[g.id], c = Math.floor(quests.counts[g.ev] || 0), next = g.at[Math.min(st, 3)];
+    const ready = st < tier, full = st >= 4, [ic, col] = GOAL_LOOK[g.id];
+    const el = document.createElement('div'); el.className = 'goal' + (ready ? ' ready' : ''); el.dataset.id = g.id; el.style.setProperty('--gc', col);
+    const prev = st ? g.at[st - 1] : 0, pct = full ? 100 : Math.min(100, Math.round(100 * (c - prev) / (next - prev)));
+    el.innerHTML = '<div class="ic">' + TASK_ICON[ic]() + '</div><div class="tx">' + g.name +
+      '<div class="bar2"><u style="width:' + Math.max(0, pct) + '%"></u></div><div class="meta"><span>' + (full ? 'All 4 stamps! ' + c + ' ' + g.unit : c + ' of ' + next + ' ' + g.unit) + '</span>' +
+      (ready ? '<span class="tapme">Tap to stamp!</span>' : full ? '' : '<span>' + hsTag(L.GOAL_PAY[st]) + '</span>') + '</div>' +
+      '<div class="stamps">' + g.at.map((a, k) => '<span class="stamp' + (k < st ? ' on' : k < tier ? ' wait' : '') + (got === g.id && k === st - 1 ? ' got' : '') + '">' + a + '</span>').join('') + '</div></div>';
+    if (ready) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Stamp ' + g.name + ' for ' + L.GOAL_PAY[st] + ' Horseshoes'); el.addEventListener('click', () => stampGoal(g.id)); }
+    list.appendChild(el);
+  });
+}
+function stampGoal(id) {
+  const el = $('pgoalsl').querySelector('[data-id="' + id + '"]'), pay = L.claimGoal(quests, id);
+  if (!pay) return 0;
+  Sfx.stamp(); buzz([25, 40, 15]); shake = Math.min(1, shake + 0.15);
+  if (el) flyCoins(el, pay);
+  renderPhone(); renderGoals(id);
+  return pay;
+}
+phoneB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.init(); openPhone(); });
+phoneB.addEventListener('click', e => { if (e.detail === 0) openPhone(); });
+$('phx').addEventListener('click', () => closeSheet());
+$('phomeb').addEventListener('click', () => { if (phoneView === 'home') closeSheet(); else showView('home'); });
+phoneEl.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => showView('home')));
+phoneEl.querySelectorAll('.app').forEach(a => a.addEventListener('click', () => {
+  a.classList.remove('squish'); void a.offsetWidth; a.classList.add('squish');
+  if (a.dataset.go) { showView(a.dataset.go); return; }
+  Sfx.pop(1); buzz(6); showHint(a.dataset.name + ' is coming soon', 1.8);
+}));
+
 /* ---------------- first-time tips ----------------
    Each shows once (saved), waits for a quiet moment, and a tap on the bubble hides it. */
 let tipT = 0, rideT = 0;
 const TIPS = [
+  { k: 'phoneTip', when: () => L.readyCount(quests) > 0, t: () => 'Task done! Open your Phone, top right, and tap the task to collect Horseshoes', s: 6 },
   { k: 'gearTip', when: () => told.felled, t: () => 'Your axe and pickaxe live in Gear, top right. They come out by themselves', s: 5 },
   { k: 'dragTip', when: () => bar.filter(Boolean).length >= 3, t: () => 'Hold a stack in your bar to lift it. Drag it to another slot, onto grass to drop it, or into the sea to toss it', s: 6.5 },
   { k: 'craftTip', when: () => !told.crafted && actor.isl === 0 && L.RECIPES.some(id => L.craftCheck(bar, kit, id) === 'ok'), t: () => 'You have enough to make something! Visit the workbench by your start spot', s: 5 },
@@ -3055,6 +3397,52 @@ function stepPips(dt) {
   pipsEl.style.left = x + 'px'; pipsEl.style.top = sy + 'px'; pipsEl.style.opacity = Math.min(1, pip.t / 0.3);
 }
 
+/* ---------------- see-through trees (Brandon's ask) ----------------
+   A tree between the camera and you, your unicorn, a crab, a starflower or something on the ground
+   fades to see-through, and back again once it's clear. Each tree swaps to its own see-through copy of its
+   materials only while it's faded, then back to the shared ones. */
+const FADE_TO = 0.28, fv = new THREE.Vector3();
+function scr(x, y, z) { fv.set(x, y, z).project(camera); return [(fv.x + 1) * innerWidth / 2, (1 - fv.y) * innerHeight / 2]; }
+function setTreeAlpha(t, a) {
+  if ((t.alpha === undefined ? 1 : t.alpha) === a) return;
+  t.alpha = a;
+  t.pivot.traverse(m => {
+    if (!m.isMesh) return;
+    const u = m.userData; if (!u.base) u.base = m.material;
+    if (a >= 0.999) { m.material = u.base; return; }
+    if (!u.fade) { u.fade = u.base.clone(); u.fade.transparent = true; }
+    u.fade.opacity = a; m.material = u.fade;
+  });
+}
+function fadeTargets() {
+  const ax = actor.pos.x, az = actor.pos.z, near = (x, z) => Math.abs(x - ax) < 16 && Math.abs(z - az) < 16;
+  const out = [{ x: ax, y: actor.pos.y + (actor.mode === 'ride' ? 1.7 : 0.9), z: az, r: 0.55 }];
+  for (const d of drops) if (d.alive && d.isl === actor.isl && near(d.x, d.z)) out.push({ x: d.x, y: d.y, z: d.z, r: 0.3 });
+  for (const cr of crabs) if (cr.isl === actor.isl && cr.root.visible && near(cr.x, cr.z)) out.push({ x: cr.x, y: cr.root.position.y + 0.3, z: cr.z, r: 0.4 });
+  for (const b of blooms) if (!b.picked && b.isl === actor.isl && near(b.x, b.z)) out.push({ x: b.x, y: L.HEIGHT.grass + 0.3, z: b.z, r: 0.3 });
+  if (uni.met && actor.mode !== 'ride' && actor.isl === 0 && near(uni.pos.x, uni.pos.z)) out.push({ x: uni.pos.x, y: uni.pos.y + 1, z: uni.pos.z, r: 0.7 });
+  return out.map(o => { const [sx, sy] = scr(o.x, o.y, o.z), [ex] = scr(o.x + o.r, o.y, o.z); return { sx, sy, sr: Math.abs(ex - sx), d: camera.position.distanceTo(fv.set(o.x, o.y, o.z)) }; });
+}
+function stepFade(dt) {
+  if (voyage) return;
+  const tg = fadeTargets(), k = Math.min(1, dt * 7);
+  for (const t of trees) {
+    let want = 1;
+    if (t.isl === actor.isl && t.pivot.visible && Math.abs(t.x - actor.pos.x) < 18 && Math.abs(t.z - actor.pos.z) < 18) {
+      const gy = L.HEIGHT.grass, cy = gy + t.h + 0.6, cr = t.pink ? 1.45 : 1.25;
+      const [cx, cyy] = scr(t.x, cy, t.z), [ex] = scr(t.x + cr, cy, t.z), crs = Math.abs(ex - cx);
+      const [tx, ty] = scr(t.x, gy + t.h * 0.5, t.z), [tex] = scr(t.x + 0.35, gy + t.h * 0.5, t.z), trs = Math.abs(tex - tx);
+      const td = camera.position.distanceTo(fv.set(t.x, gy + t.h * 0.6, t.z));
+      for (const o of tg) {
+        if (o.d < td + 0.4) continue; // it's in front of the tree, not behind it
+        if (Math.hypot(o.sx - cx, o.sy - cyy) < crs + o.sr * 0.6 || Math.hypot(o.sx - tx, o.sy - ty) < trs + o.sr * 0.6) { want = FADE_TO; break; }
+      }
+    }
+    const a = t.alpha === undefined ? 1 : t.alpha;
+    setTreeAlpha(t, Math.abs(want - a) < 0.03 ? want : a + (want - a) * k);
+  }
+}
+
 let hudKey = '';
 function stepHud() {
   const walk = actor.mode === 'walk' && !voyage;
@@ -3062,7 +3450,7 @@ function stepHud() {
   const showCall = showGear && uni.met && actor.isl === 0;
   const showMenu = !menuOpen && !voyage && !sleepOn() && !koOn();
   const key = showGear + '|' + showHearts + '|' + showCall + '|' + showMenu;
-  if (key !== hudKey) { hudKey = key; menuB.classList.toggle('hide', !showMenu); gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); callB.classList.toggle('hide', !showCall); }
+  if (key !== hudKey) { hudKey = key; menuB.classList.toggle('hide', !showMenu); phoneB.classList.toggle('hide', !showMenu); hspEl.classList.toggle('hide', !showMenu); gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); callB.classList.toggle('hide', !showCall); }
 }
 function noTool(kind) {
   const slot = toolFor(kind), g = L.GEAR[L.gearIndex(slot)];
@@ -3429,7 +3817,9 @@ function stepActor(dt) {
     stepVoyage(dt);
     doll.walk = 0;
   } else if (actor.mode === 'ride') {
+    const rx = actor.pos.x, rz = actor.pos.z;
     stepRide(dt, inp);
+    const rd = Math.hypot(actor.pos.x - rx, actor.pos.z - rz); if (rd > 0.001 && rd < 2) quest('ride', rd); // metres ridden (1 unit = 1 m)
     doll.walk = 0;
   }
   // boat bob, always
@@ -3676,7 +4066,7 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepCamera(dt); stepShadows();
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepCamera(dt); stepFade(dt); stepShadows();
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
@@ -3690,7 +4080,7 @@ window.__ui = { actor, trees, rocks, drops, swing, islands, boat, clock, bar, ki
   clearBar() { bar.fill(null); renderBar(); },
   get sel() { return sel; }, get chestOpen() { return chestOpen; }, get menuOpen() { return menuOpen; }, get voyage() { return voyage; }, get target() { return target; },
   set crabPause(v) { crabPause = v; }, set crabRand(f) { crabRand = f; }, newDay, layoutPebble,
-  openPause, startOver, setSound, Sfx, TIPS, get paused() { return paused; }, get wiping() { return wiping; }, told, get pip() { return pip; },
+  openPause, startOver, setSound, Sfx, TIPS, get quests() { return quests; }, openPhone, showView, collect, stampGoal, quest, questAvail, get phoneOpen() { return phoneOpen; }, get phoneView() { return phoneView; }, get paused() { return paused; }, get wiping() { return wiping; }, told, get pip() { return pip; },
   set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree, blobs, clouds, cloudMat };
 
 const hot = window.claude && window.claude.hot;

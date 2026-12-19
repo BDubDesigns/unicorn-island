@@ -482,6 +482,7 @@ assert.deepStrictEqual(errs,[]);console.log('renders',renders,'errors',errs.leng
  ui.crabPause=true;
  // sunrise: the starflowers grow back
  assert(ui.blooms.some(b=>b.picked),'some starflowers picked');ui.clock.t=C.DAY-0.01;frame(3);assert(ui.blooms.every(b=>!b.picked),'they grow back at sunrise');
+ {const q=ui.quests.counts;assert(q.tree>=1&&q.rock>=1&&q.crab>=1&&q.craft>=1&&q.bloom>=3&&q.jump>=2&&q.ride>20,'toy 9: the phone counted every kind of thing done in this play-through '+JSON.stringify(q));}
  assert.deepStrictEqual(errs,[]);console.log('unicorn: met',U.name,'leaps',U.leaps,'ALL OK');}
 
 // 20) drag a stack out of your bar onto the island to drop it, or into the water to toss it
