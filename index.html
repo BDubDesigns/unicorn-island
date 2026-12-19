@@ -1386,6 +1386,27 @@ function mesh(geo, color, o = {}) {
   if (o.line) { const l = new THREE.Mesh(geo, inkMat); l.scale.setScalar(1 + o.line); m.add(l); }
   return m;
 }
+// Soft light: a round glow that fades smoothly to nothing at its edge, added onto what's behind it (additive),
+// never written to the depth buffer. glowBall is a camera-facing sprite (a halo round a lamp, a horn, a fire);
+// glowPool is the same falloff laid flat on the ground. Both are groups sized `size` across with .material on
+// them, so callers set .material.opacity and .scale as before. No post effects or real lights: phones in the
+// Claude app viewer didn't show those.
+const glowTex = (() => { // built from numbers, no canvas: white, with alpha falling smoothly to 0 at the rim
+  const n = 64, d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const r = Math.min(1, Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / (n / 2)), a = Math.pow(1 - r * r, 2.2) * (1 - r);
+    const i = (y * n + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.round(255 * a);
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+})();
+function glowBall(color, size, opacity = 0) {
+  const g = new THREE.Group(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sp.scale.setScalar(size); g.add(sp); g.material = sp.material; g.userData.glowFx = sp.userData.glowFx = true; g.renderOrder = sp.renderOrder = 2; return g;
+}
+function glowPool(color, size, opacity = 0) {
+  const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; g.add(m); g.material = m.material; g.userData.glowFx = m.userData.glowFx = true; m.renderOrder = 1; return g;
+}
 const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const tmpM = new THREE.Matrix4();
 function instanced(geo, mat, list, place, o = {}) {
@@ -1552,8 +1573,7 @@ function stepRiver(dt, tt) {
 // starflowers: three little star blooms on a tuft, glowing softly (brighter at night). Pick them; they grow back at sunrise.
 function makeBloom(I, idx, k) {
   const p = L.center(I.g, k.c, k.r), root = new THREE.Group(); root.position.set(p.x + (rnd() - 0.5) * 0.5, L.HEIGHT.grass, p.z + (rnd() - 0.5) * 0.5); scene.add(root);
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 18), new THREE.MeshBasicMaterial({ color: P.starflower, transparent: true, opacity: 0.18, depthWrite: false }));
-  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; root.add(glow);
+  const glow = glowPool(P.starflower, 2.4, 0.1); glow.position.y = 0.03; root.add(glow);
   const heads = new THREE.Group(); root.add(heads);
   const stemG = new THREE.CylinderGeometry(0.025, 0.03, 1, 5), leafG2 = new THREE.ConeGeometry(0.08, 0.3, 4);
   [[0, 0, 0.55, 0], [0.24, 0.12, 0.4, 1], [-0.2, 0.16, 0.34, 2]].forEach(([x, z, h, i]) => {
@@ -1644,8 +1664,8 @@ const LOOKS = {
     const floor = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 6), P.lampPost, { flat: true }); floor.position.y = -0.22; cage.add(floor);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, b = mesh(new THREE.BoxGeometry(0.05, 0.46, 0.05), P.lampPost, { flat: true }); b.position.set(Math.cos(a) * 0.2, 0.02, Math.sin(a) * 0.2); cage.add(b); }
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), new THREE.MeshBasicMaterial({ color: P.glow })); gem.scale.y = 1.5; gem.position.y = 0.03; cage.add(gem);
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 8), new THREE.MeshBasicMaterial({ color: P.glow, transparent: true, opacity: 0.22, depthWrite: false })); halo.position.y = 0.03; cage.add(halo);
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), new THREE.MeshBasicMaterial({ color: P.glow, transparent: true, opacity: 0.16, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.03; g.add(pool);
+    const halo = glowBall(P.glow, 1.7); halo.position.y = 0.03; cage.add(halo);
+    const pool = glowPool(P.glow, 3.6); pool.position.y = 0.04; g.add(pool);
     g.userData.glow = { gem, halo, pool };
     return g;
   },
@@ -1715,8 +1735,8 @@ const LOOKS = {
       f.position.y = y + h / 2; f.userData.h = h; f.userData.ph = i * 1.7; fire.add(f); return f;
     });
     const side = [[-0.17, 0.08], [0.16, -0.1]].map(([x, z], i) => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 6), new THREE.MeshBasicMaterial({ color: P.flame3, transparent: true, opacity: 0.9 })); f.position.set(x, 0.21, z); f.userData.h = 0.42; f.userData.ph = 3 + i; fire.add(f); return f; });
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 8), new THREE.MeshBasicMaterial({ color: P.fireGlow, transparent: true, opacity: 0.18, depthWrite: false })); halo.position.y = 0.5; g.add(halo);
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 22), new THREE.MeshBasicMaterial({ color: P.fireGlow, transparent: true, opacity: 0.16, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.y = 0.035; g.add(pool);
+    const halo = glowBall(P.fireGlow, 2.4); halo.position.y = 0.5; g.add(halo);
+    const pool = glowPool(P.fireGlow, 4.6); pool.position.y = 0.04; g.add(pool);
     // the spit: two forked sticks and a rod; a crab chunk or a tiny kettle hangs on it while cooking
     const spit = new THREE.Group(); g.add(spit);
     [-0.62, 0.62].forEach(x => { const st = mesh(new THREE.CylinderGeometry(0.04, 0.045, 1.25, 6), P.post, { flat: true, line: 0.14 }); st.position.set(x, 0.62, 0.05); spit.add(st); });
@@ -1747,7 +1767,7 @@ function setLinks(obj, k) {
 }
 function makeLook(id, ghost) {
   const obj = (LOOKS[id] || LOOKS.crate)();
-  if (ghost) obj.traverse(m => { if (!m.isMesh) return; if (m.material === inkMat) m.visible = false; else m.material = ghostMat; m.castShadow = false; });
+  if (ghost) obj.traverse(m => { if (m.userData.glowFx) { m.visible = false; return; } if (!m.isMesh) return; if (m.material === inkMat) m.visible = false; else m.material = ghostMat; m.castShadow = false; });
   return obj;
 }
 
@@ -2935,7 +2955,7 @@ function makeUnicorn() {
   const horn = new THREE.Group(); horn.position.set(0, 0.29, 0.12); horn.rotation.x = 0.45; head.add(horn);
   const hc = mesh(new THREE.ConeGeometry(0.075, 0.48, 10), P.horn, { flat: true, line: 0.1 }); hc.position.y = 0.24; horn.add(hc);
   [0.08, 0.18, 0.28].forEach((y, i) => { const ring = mesh(new THREE.TorusGeometry(0.062 - i * 0.017, 0.014, 5, 12), P.horn2, { cast: false }); ring.position.y = y; ring.rotation.x = Math.PI / 2 + 0.25; horn.add(ring); });
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff0a8, transparent: true, opacity: 0, depthWrite: false })); halo.position.y = 0.42; horn.add(halo);
+  const halo = glowBall(0xfff0a8, 1.0); halo.position.y = 0.42; horn.add(halo);
   // rainbow mane down the back of the neck, a forelock, and a rainbow tail
   const mane = [];
   [[0, 0.83, 0.02, 0.14], [0.03, 0.7, -0.08, 0.15], [-0.03, 0.55, -0.12, 0.15], [0.03, 0.4, -0.13, 0.15], [-0.03, 0.25, -0.13, 0.14], [0.02, 0.1, -0.12, 0.13]].forEach(([x, y, z, r], i) => {
@@ -3024,7 +3044,7 @@ function stepBlooms(dt, tt) {
     const g = b.grow, s = b.picked ? g : 1 + Math.sin(g * Math.PI) * 0.25 - (1 - g) * (1 - g);
     b.heads.scale.setScalar(Math.max(0.01, s)); b.heads.visible = s > 0.02;
     b.heads.rotation.z = Math.sin(tt * 1.6 + b.ph) * 0.06;
-    b.glow.material.opacity = b.picked ? 0 : (0.12 + 0.28 * night) * (0.75 + 0.25 * Math.sin(tt * 2.2 + b.ph));
+    b.glow.material.opacity = b.picked ? 0 : (0.05 + 0.5 * night) * (0.75 + 0.25 * Math.sin(tt * 2.2 + b.ph));
     b.glow.scale.setScalar(1 + night * 0.4);
   }
 }
@@ -3265,7 +3285,7 @@ function poseUni(dt, tt) {
   u.blink = Math.max(0, (u.blink || 0) - dt); u.eyes.forEach(e => { e.scale.y = u.blink > 0 ? 0.15 : 1; });
   u.earT -= dt; if (u.earT <= 0) { u.earT = 2 + Math.random() * 4; u.earF = 0.25; }
   u.earF = Math.max(0, (u.earF || 0) - dt); u.ears.forEach((e, i) => { e.rotation.x = i === 0 ? Math.sin(u.earF * 25) * 0.35 * (u.earF > 0) : 0; });
-  u.halo.material.opacity = (1 - skyNow.day) * (0.38 + 0.12 * Math.sin(tt * 3)); u.halo.scale.setScalar(1 + (1 - skyNow.day) * 0.4);
+  u.halo.material.opacity = (1 - skyNow.day) * (0.6 + 0.15 * Math.sin(tt * 3)); u.halo.scale.setScalar(0.8 + (1 - skyNow.day) * 0.4); u.halo.visible = skyNow.day < 0.98;
   // when you're riding, you sit on the saddle, legs either side, holding on
   if (actor.mode === 'ride') {
     u.root.updateMatrixWorld(true);
@@ -3475,8 +3495,8 @@ function stepFires(dt, tt) {
       F.fire.scale.setScalar(low);
       F.flames.forEach(f => { const w = Math.sin(tt * 9 + f.userData.ph) * 0.6 + Math.sin(tt * 15.3 + f.userData.ph * 2) * 0.4; f.scale.set(1 + w * 0.07, 1 + w * 0.18, 1 + w * 0.07); f.rotation.y = tt * 0.7 + f.userData.ph; });
       const w = 0.5 + 0.5 * Math.sin(tt * 3.1 + q.c) * Math.sin(tt * 4.7);
-      F.halo.material.opacity = 0.12 + w * 0.1 + nk * 0.2; F.halo.scale.setScalar(0.9 + w * 0.15 + nk * 0.45);
-      F.pool.material.opacity = 0.1 + w * 0.06 + nk * 0.26; F.pool.scale.setScalar(1 + w * 0.05 + nk * 1.1);
+      F.halo.material.opacity = 0.12 + w * 0.08 + nk * 0.5; F.halo.scale.setScalar(0.9 + w * 0.12 + nk * 0.4);
+      F.pool.material.opacity = 0.05 + w * 0.04 + nk * 0.45; F.pool.scale.setScalar(0.9 + w * 0.05 + nk * 0.9);
       if (Math.random() < dt * (1.5 + nk * 3)) spawn('spark', p.x + (Math.random() - 0.5) * 0.3, p.y + 0.7, p.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.5, 1.4 + Math.random() * 1.2, (Math.random() - 0.5) * 0.5, 0.9, Math.random() < 0.5 ? P.ember : P.flame2);
       nearest = Math.min(nearest, dist);
     }
@@ -4194,8 +4214,8 @@ function stepBuild(dt, tt) {
     const gl = q.obj.userData.glow;
     if (gl) { // lamps glow brighter, and light a wider pool, after dark
       const w = 0.5 + 0.5 * Math.sin(tt * 2 + q.c), nk = 1 - skyNow.day;
-      gl.halo.material.opacity = 0.16 + w * 0.14 + nk * 0.2; gl.halo.scale.setScalar(0.9 + w * 0.2 + nk * 0.35);
-      gl.pool.material.opacity = 0.12 + w * 0.08 + nk * 0.22; gl.pool.scale.setScalar(1 + nk * 0.9);
+      gl.halo.material.opacity = 0.08 + w * 0.06 + nk * 0.55; gl.halo.scale.setScalar(0.85 + w * 0.12 + nk * 0.4);
+      gl.pool.material.opacity = 0.03 + w * 0.03 + nk * 0.42; gl.pool.scale.setScalar(0.8 + nk * 0.9);
     }
   }
   if (!build.on || actor.mode !== 'walk' || actor.isl !== 0) { aimG.visible = false; build.cell = null; build.why = ''; build.here = null; return; }
@@ -4895,6 +4915,34 @@ function introStart(d) {
   return false;
 }
 
+/* ---------------- real night light ----------------
+   A fixed pool of 4 point lights, made once and never added or removed (so no shader rebuilds on phones).
+   Each frame they go to the nearest lit lamps, lit campfires and your unicorn's horn on your island, fading to
+   nothing in daylight. The toon materials band the light, so it reads cel-lit. Spare lights sit dark. */
+const PLIGHTS = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 7, 2); l.position.set(0, -40, 0); scene.add(l); return l; });
+const hornAt = new THREE.Vector3();
+let lightSrc = [];
+function stepLights(tt) {
+  const nk = Math.max(0, Math.min(1, (0.97 - skyNow.day) / 0.6)); // nothing by day, full by dusk
+  const src = [];
+  if (nk > 0 && !voyage) {
+    for (const q of placed) {
+      if (q.isl !== actor.isl) continue;
+      const o = q.obj.position;
+      if (q.id === 'lamp') src.push({ x: o.x, y: o.y + 1.75, z: o.z, c: P.glow, i: 2.2, d: 7.5 });
+      else if (q.id === 'campfire' && q.cook && q.cook.lit) { const w = 0.85 + 0.1 * Math.sin(tt * 9.3 + q.c) + 0.06 * Math.sin(tt * 23 + q.r); src.push({ x: o.x, y: o.y + 0.9, z: o.z, c: P.fireGlow, i: 2.8 * w, d: 9 }); }
+    }
+    if (actor.isl === 0 && uni.root.visible) { uni.horn.getWorldPosition(hornAt); src.push({ x: hornAt.x, y: hornAt.y + 0.2, z: hornAt.z, c: 0xfff0a8, i: 1.1, d: 5 }); }
+    src.forEach(s => { s.k = Math.hypot(s.x - actor.pos.x, s.z - actor.pos.z); }); src.sort((a, b) => a.k - b.k);
+  }
+  lightSrc = src;
+  PLIGHTS.forEach((l, j) => {
+    const s = src[j];
+    if (!s) { l.intensity = 0; return; }
+    l.position.set(s.x, s.y, s.z); l.color.setHex(s.c); l.distance = s.d; l.intensity = s.i * nk;
+  });
+}
+
 let last = 0, dayShown = -1;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -4913,13 +4961,13 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows();
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows(); stepLights(now / 1000);
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
   renderer.render(scene, camera);
 }
-window.__ui = { intro, gd, besideYou, GUIDE_TURN, get talk() { return talk; }, nextTalk, wakeUp, introAct, nearGuide, findWakeSpot, get jobFelled() { return jobFelled; }, hasPhone, openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
+window.__ui = { PLIGHTS, get lightSrc() { return lightSrc; }, stepLights, intro, gd, besideYou, GUIDE_TURN, get talk() { return talk; }, nextTalk, wakeUp, introAct, nearGuide, findWakeSpot, get jobFelled() { return jobFelled; }, hasPhone, openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
   actor, trees, rocks, drops, swing, islands, boat, clock, bar, kit, benches, placed, build, doAction, L, doll, crabs, health,
   tossTo, tossKind, groundPoint, seaLost, screenOf, camera, get tosses() { return tosses; }, say,
   uni, blooms, streaks, callUni, mountUni, dismountUni, startMeet, nearBloom, placeUni, leapHere, get nameOpen() { return nameOpen; }, ISLAND_Z, CAM_RIDE,

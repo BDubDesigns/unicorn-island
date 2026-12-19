@@ -109,5 +109,22 @@ assert(g3.ui.intro.step==='done'&&!g3.doc.getElementById('phoneb').classList.con
 assert(Math.abs(g3.ui.doll.body.rotation.x)<0.05,'and you\'re standing');
 const g4=boot(done);g4.frame(3);assert(g4.ui.intro.step==='done'&&g4.ui.hasPhone());
 const g5=boot({intro:{step:'reward',guide:'owliver'}});for(let i=0;i<300&&!g5.ui.talk;i++)g5.frame();assert(g5.ui.talk&&g5.ui.intro.step==='reward','a save during the reward picks the reward back up');
+// ---- soft glows and real night light (lamps, campfires, the horn) ----
+{ const u=g3.ui,C=u.L.C,hg3=u.islands[0].g,A3=u.actor,k=L.cellAt(hg3,A3.pos.x,A3.pos.z);
+  const spot=[[2,0],[0,2],[-2,0],[0,-2],[2,2]].map(([dc,dr])=>({c:k.c+dc,r:k.r+dr})).find(q=>L.walkTile(hg3,q.c,q.r));
+  const lamp=u.placeItem('lamp',0,spot.c,spot.r,false);g3.frame(3);
+  const gl=lamp.obj.userData.glow;assert(gl.halo.children[0].isSprite&&gl.halo.material.blending===2&&!gl.halo.material.depthWrite,'the lamp halo is a soft additive sprite');
+  assert(gl.pool.material.map&&gl.pool.material.map.image.data[3]===0,'the pool texture fades to nothing at its corner');
+  const lights=()=>{let n=0;u.uni.root.parent.traverse(o=>{if(o.isPointLight)n++;});return n;};
+  assert.strictEqual(lights(),4,'4 point lights in the scene');
+  u.clock.t=C.START_T+60;g3.frame(3);assert(u.PLIGHTS.every(l=>l.intensity===0),'no point light by day');const dayHalo=gl.halo.material.opacity;
+  u.clock.t=C.SUN+120;g3.frame(10);
+  const on=u.PLIGHTS.filter(l=>l.intensity>0);assert(on.length>=1,'lit at night');
+  assert(u.lightSrc.some(s=>s.c===0xff7fbf)&&on.some(l=>Math.abs(l.position.y-(lamp.obj.position.y+1.75))<0.01),'one sits in the lamp');
+  assert(gl.halo.material.opacity>dayHalo*2,'the halo is much brighter at night ('+dayHalo.toFixed(2)+' -> '+gl.halo.material.opacity.toFixed(2)+')');
+  assert.strictEqual(lights(),4,'still 4, none added');
+  for(let i=0;i<6;i++){const q=[[3,1],[-3,1],[1,3],[-1,-3],[3,-1],[-3,-1]][i];if(L.walkTile(hg3,k.c+q[0],k.r+q[1])&&!u.placed.some(p=>p.c===k.c+q[0]&&p.r===k.r+q[1]))u.placeItem('lamp',0,k.c+q[0],k.r+q[1],false);}
+  g3.frame(3);assert(u.PLIGHTS.filter(l=>l.intensity>0).length<=4&&lights()===4,'more lamps than lights: the nearest get them');
+}
 assert.strictEqual(g.errs.length+g2.errs.length+g3.errs.length+g4.errs.length+g5.errs.length,0,'no errors: '+[g,g2,g3,g4,g5].flatMap(x=>x.errs).join(' | '));
 console.log('toy 11: castaway opening, guide, first job, phone reward, saves ALL OK');
