@@ -68,6 +68,24 @@ for(let i=0;i<C.ROCK_HITS;i++){const h=L.hitRock(rk);got+=h.n;ok(h.item==='stone
 ok(got===C.ROCK_HITS,'one stone per hit');ok(L.hitRock(rk)===null,'spent rock gives nothing');
 ok(L.refillRock(rk)&&rk.left===C.ROCK_HITS,'refill');ok(!L.refillRock(rk),'refill on full rock does nothing');
 rk=L.newRock('crystal');ok(L.hitRock(rk).item==='crystal'&&rk.left===C.CRYSTAL_HITS-1,'crystal rock');
+// day and night on the game clock: 10 minutes of sun, 5 of night, a day starts at sunrise
+ok(C.DAY===900&&C.SUN===600,'15 minute day: 10 of sun, 5 of night');
+{const k=L.newClock();ok(!L.isNight(k),'starts at sunrise');
+ let sk=L.sky(k);ok(!sk.night&&sk.u===0&&sk.day===0&&sk.warm>0.9,'first light: dark, then it comes up, golden');
+ k.t=300;sk=L.sky(k);ok(!sk.night&&Math.abs(sk.u-0.5)<1e-9&&sk.day===1&&sk.up>0.99&&sk.warm<0.01,'noon: full daylight, high, white');
+ k.t=C.FADE/2;ok(L.sky(k).day>0.3&&L.sky(k).day<0.7,'dawn fades in');
+ k.t=C.SUN-1;sk=L.sky(k);ok(!sk.night&&sk.day<0.05&&sk.warm>0.9,'sunset: nearly gone, golden');
+ k.t=C.SUN+1;sk=L.sky(k);ok(sk.night&&L.isNight(k)&&sk.day===0&&sk.moon<0.1,'night begins, the moon comes up slowly');
+ k.t=C.SUN+150;sk=L.sky(k);ok(sk.night&&sk.moon===1&&Math.abs(sk.u-0.5)<1e-9,'midnight: the moon is high');
+ // light swings from east to west, always from the camera side, always above the ground
+ const e=L.lightDir(0),m=L.lightDir(0.5),w=L.lightDir(1);
+ ok(e.x>0.5&&w.x<-0.5&&Math.abs(m.x)<1e-9,'rises in the east, sets in the west');ok([e,m,w].every(d=>d.z>0&&d.y>0.25&&Math.abs(Math.hypot(d.x,d.y,d.z)-1)<1e-9),'south side, never below 18 degrees, unit length');
+ ok(m.y>e.y&&m.y>w.y,'highest at noon, so shadows are shortest then');
+ let last=null,smooth=true;for(let u=0;u<=1;u+=0.01){const d=L.lightDir(u);if(last&&Math.hypot(d.x-last.x,d.y-last.y,d.z-last.z)>0.06)smooth=false;last=d;}ok(smooth,'shadows move smoothly, no jumps');
+ // sleeping: only at night, wakes you at the next sunrise
+ const z=L.newClock();z.t=200;ok(!L.sleep(z)&&z.t===200&&z.day===1,'no sleeping in the day');
+ z.t=C.SUN+20;ok(L.sleep(z)&&z.t===0&&z.day===2,'sleep through the night: day 2, sunrise');
+ z.t=C.DAY-0.5;ok(L.sleep(z)&&z.day===3&&z.t===0,'sleep just before dawn still counts once');}
 const ck=L.newClock();ok(L.tickClock(ck,C.DAY-1)===0&&ck.day===1,'same day');ok(L.tickClock(ck,2)===1&&ck.day===2,'next day');ok(L.tickClock(ck,C.DAY*2)===2&&ck.day===4,'two days at once');
 // ---- the quick bar: slots, stack caps, no weight ----
 ok(C.BAR===5&&C.CHEST_SLOTS===10,'5 bar slots, 10 chest slots');
@@ -105,7 +123,16 @@ let kit=L.newKit();ok(L.axeHits(kit)===3,'starting axe: 3 hits');
 const t=L.newTree();ok(L.hitTree(t,L.axeHits(kit))==='hit');ok(L.hitTree(t,3)==='hit');ok(L.hitTree(t,3)==='fell');ok(L.logsOf(t)===C.LOGS,'always 3 logs');
 L.felled(t);ok(L.hitTree(t,3)==='none','no hit on stump');ok(!L.tickTree(t,C.REGROW-1,false));ok(!L.tickTree(t,2,true),'blocked');ok(L.tickTree(t,0.1,false)&&t.state==='up'&&t.hits===0,'regrow');
 // ---- catalog and crafting ----
-ok(L.RECIPES.length===4&&L.RECIPES.every(id=>L.CATALOG[id]),'four recipes, all in the catalog');
+ok(L.RECIPES.length===5&&L.RECIPES.every(id=>L.CATALOG[id]),'five recipes, all in the catalog');
+// workbench tabs: every recipe sits under exactly one tab, in recipe order
+ok(L.CATS.map(k=>k.id).join()==='tools,outdoor,home','three tabs: tools, outdoor, home');
+ok(L.recipesIn('tools').join()==='axe2'&&L.recipesIn('outdoor').join()==='fence,lamp'&&L.recipesIn('home').join()==='chest,bed','recipes sorted into tabs');
+ok(L.CATS.reduce((n,k)=>n+L.recipesIn(k.id).length,0)===L.RECIPES.length,'none missing, none twice');
+L.CATALOG.mystery={name:'Mystery',kind:'place',block:1,cost:{wood:1},desc:'?'};L.RECIPES.push('mystery');
+ok(L.recipesIn('home').includes('mystery'),'an item with no tab lands in the last tab');L.RECIPES.pop();delete L.CATALOG.mystery;
+ok(L.CATALOG.bed.cost.wood===8&&L.CATALOG.bed.cost.shellCracked===2&&L.placeable('bed')&&L.capOf('bed')===1,'bed: 8 wood and 2 cracked shells, placed, one per slot');
+{const bb=L.newSlots(5);L.addTo(bb,'wood',8);L.addTo(bb,'shellCracked',1);ok(L.craftCheck(bb,L.newKit(),'bed')==='short','one cracked shell is not enough');
+ L.addTo(bb,'shellCracked',1);ok(L.craft(bb,L.newKit(),'bed')==='ok'&&L.countOf(bb,'bed')===1&&L.slotsEmpty(bb.filter(q=>q&&q.id!=='bed')),'bed made, cost paid');}
 for(const id in L.CATALOG){const it=L.CATALOG[id];ok(it.name&&it.desc&&it.cost&&Object.keys(it.cost).every(k=>L.ITEMS[k]&&it.cost[k]>0),id+' row is complete');ok(it.kind==='tool'?L.TOOLS[it.tool][it.level]:it.block===1||it.block===2,id+' kind fields');}
 ok(L.CATALOG.chest.cost.shellIntact===1&&L.CATALOG.chest.cost.wood>0&&L.placeable('chest')&&!L.placeable('axe2')&&!L.placeable('wood'),'shell chest: a whole shell plus wood, and you place it');
 let inv2=L.newSlots(5);
@@ -169,4 +196,27 @@ const HZ=L.makeGrid(L.MAPS.home,0,0),hz=L.beachTiles(HZ,C.CRAB_NEAR,HZ.marks.D,C
 ok(hz.length>40,'home has a good stretch of beach ('+hz.length+' tiles)');
 const st=HZ.marks['@'][0];ok(!hk.has(st.c+','+st.r),'the start is not on the beach');ok(HZ.marks.B.every(q=>!hk.has(q.c+','+q.r)),'the workbench is not on the beach');
 ok(HZ.marks.D.every(d=>hz.every(k=>Math.abs(k.c-d.c)+Math.abs(k.r-d.r)>C.CRAB_CALM)),'the dock is calm');
+// ---- each sunrise, a little is new (game days only) ----
+{const G=L.makeGrid(L.MAPS.home,0,0);['T','R','W'].forEach(ch=>G.marks[ch].forEach(q=>L.setSolid(G,q.c,q.r,true)));
+ const beach=L.beachTiles(G,1,G.marks.D,2).filter(k=>L.groundOf(G,k.c,k.r)==='sand');
+ const open=[];for(let r=0;r<G.h;r++)for(let c=0;c<G.w;c++)if(L.groundOf(G,c,r)==='grass'&&!L.isSolid(G,c,r))open.push({c,r});
+ ok(beach.length>20&&open.length>60,'home has beach and open grass for new things');
+ const fits=(c,r)=>!L.isSolid(G,c,r)&&(L.groundOf(G,c,r)==='sand'||L.spaced(G,c,r));
+ const a=L.morning(4,beach,open,fits,{}),b=L.morning(4,beach,open,fits,{});ok(JSON.stringify(a)===JSON.stringify(b),'same day, same morning');
+ let shells=0,whole=0,saps=0,rares=0,days=200,spread=new Set();
+ for(let d=2;d<2+days;d++){const m=L.morning(d,beach,open,fits,{});
+   ok(m.shells.length>=2&&m.shells.length<=3,'2 or 3 shells wash up');shells+=m.shells.length;whole+=m.shells.filter(s=>s.id==='shellIntact').length;
+   ok(m.shells.every(s=>L.groundOf(G,s.c,s.r)==='sand'&&(s.id==='shellIntact'||s.id==='shellCracked')),'shells lie on the sand');
+   m.shells.forEach(s=>spread.add(s.c+','+s.r));
+   const all=m.shells.concat(m.sapling?[m.sapling]:[],m.rare?[m.rare]:[]);
+   ok(all.every((p,i)=>all.every((q,j)=>i===j||Math.max(Math.abs(p.c-q.c),Math.abs(p.r-q.r))>1)),'new things never touch each other');
+   if(m.sapling){saps++;ok(L.groundOf(G,m.sapling.c,m.sapling.r)==='grass'&&L.spaced(G,m.sapling.c,m.sapling.r),'saplings on open grass with room round them');}
+   if(m.rare){rares++;ok(L.groundOf(G,m.rare.c,m.rare.r)==='grass','glimmer rocks on grass');}}
+ ok(whole/shells>0.1&&whole/shells<0.27,'about 1 in 6 beach shells is whole ('+(100*whole/shells).toFixed(0)+'%)');
+ ok(saps/days>0.45&&saps/days<0.75&&rares/days>0.22&&rares/days<0.48,'saplings most days, glimmer rocks about 1 day in 3 ('+saps+', '+rares+' of '+days+')');
+ ok(spread.size>beach.length*0.6,'shells turn up all along the beach');
+ ok(L.morning(5,beach,open,fits,{finds:C.FINDS_MAX}).shells.length===0,'no new shells while 6 still lie about');
+ ok(L.morning(5,beach,open,fits,{finds:C.FINDS_MAX-1}).shells.length===1,'only enough to make 6');
+ let anySap=false;for(let d=2;d<40;d++)if(L.morning(d,beach,open,fits,{trees:C.EXTRA_TREES}).sapling)anySap=true;ok(!anySap,'no more saplings once the island has its extra trees');
+ ok(L.morning(7,beach,open,()=>false,{}).shells.length===0,'nothing goes where it does not fit');}
 console.log('logic: '+n+' checks passed');

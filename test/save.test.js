@@ -32,4 +32,20 @@ assert(b.ui.L.countOf(ch.store,'wood')===30&&b.ui.L.countOf(ch.store,'claw')===2
 assert(has(b.ui,'meat')===2&&has(b.ui,'shellCracked')===1,'bar restored');
 assert.deepStrictEqual(b.snap().placed[0].store.filter(Boolean),[{id:'wood',n:30},{id:'claw',n:2}],'chest contents saved');
 assert.strictEqual(b.ui.crabs.length,b.ui.L.C.CRABS,'crabs set up after loading');
+// toy 5 save: night time, a bed, a sapling, a glimmer rock and a shell on the beach
+const G0=L0.makeGrid(L0.MAPS.home,0,0);['T','R','W'].forEach(ch=>G0.marks[ch].forEach(q=>L0.setSolid(G0,q.c,q.r,true)));
+const free=[];for(let r=3;r<G0.h-3;r++)for(let c=3;c<G0.w-3;c++)if(L0.groundOf(G0,c,r)==='grass'&&L0.spaced(G0,c,r)&&!'TRWB@D'.includes(L0.MAPS.home[r][c]))free.push({c,r});
+const far=(a,b)=>Math.max(Math.abs(a.c-b.c),Math.abs(a.r-b.r))>2;
+const sap=free.find(k=>far(k,spot)),gl=free.find(k=>far(k,spot)&&far(k,sap)),sand=L0.center(G0,6,16);
+const c5=boot({bar:[{id:'wood',n:3},null,null,null,null],kit:{tools:{axe:1}},placed:[{id:'bed',isl:0,c:spot.c,r:spot.r}],day:6,t:700,
+  grown:[{c:sap.c,r:sap.r,young:true}],glimmer:{c:gl.c,r:gl.r,left:1},finds:[{id:'shellCracked',isl:0,x:sand.x,z:sand.z}]});
+assert.deepStrictEqual(c5.errs,[]);
+assert(c5.ui.clock.day===6&&c5.ui.clock.t>=700&&c5.ui.sky.night,'night time comes back');
+assert(c5.ui.placed.some(q=>q.id==='bed'),'bed restored');
+const yt=c5.ui.trees.find(t=>t.extra);assert(yt&&yt.young&&yt.cell.c===sap.c,'sapling restored, still young');
+assert(c5.ui.glimmer&&c5.ui.glimmer.cell.c===gl.c&&c5.ui.glimmer.s.left===1,'glimmer rock restored, part mined');
+assert(c5.ui.drops.some(d=>d.alive&&d.find&&d.item==='shellCracked'),'beach shell restored');
+const s5=c5.snap();assert(s5.grown.length===1&&s5.glimmer.left===1&&s5.finds.length===1&&s5.placed[0].id==='bed','all of it saved again');
+// a toy 4 save made late in its 4 minute day still loads as daytime
+assert(!a.ui.sky.night,'old saves wake up in daylight');
 console.log('save: old and new saves load, ALL OK');

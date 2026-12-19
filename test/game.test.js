@@ -16,6 +16,7 @@ const key=(k,down)=>w.dispatchEvent(new w.KeyboardEvent(down?'keydown':'keyup',{
 const tap=()=>{key(' ',true);key(' ',false);};
 const G=()=>ui.islands[A.isl].g;
 frame(2);ui.crabPause=true; // crabs get their own section below
+ui.newsOff=true; // sunrise news (shells, saplings, glimmer rocks) gets its own section at the end
 // steer with WASD toward a point, straight line
 function steer(x,z,stop,max=400){
   for(let i=0;i<max;i++){const dx=x-A.pos.x,dz=z-A.pos.z;if(Math.hypot(dx,dz)<stop)break;
@@ -109,9 +110,13 @@ goTo(B.cell.c,B.cell.r);steer(B.x,B.z,1.3,80);frame(2);
 assert.strictEqual(ui.target&&ui.target.kind,'bench','button targets the workbench');
 assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Craft');
 tap();frame(2);assert(ui.menuOpen&&!craftEl.classList.contains('hide'),'craft sheet open');
-const cards=[...doc.querySelectorAll('#cards .card')];assert.strictEqual(cards.length,4,'four recipes');
+const tabs=[...doc.querySelectorAll('#tabs .tab')];assert.deepStrictEqual(tabs.map(b=>b.textContent),['Tools','Outdoor','Home'],'three tabs');
+const shown=()=>[...doc.querySelectorAll('#cards .card')].map(c=>c.dataset.id).join();
+tabs[1].click();frame(2);assert.strictEqual(shown(),'fence,lamp','Outdoor tab: fence and lamp');assert(doc.querySelector('#tabs .tab.on').textContent==='Outdoor','tapped tab is on');
+doc.querySelectorAll('#tabs .tab')[2].click();frame(2);assert.strictEqual(shown(),'chest,bed','Home tab: chest and bed');
+key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'axe2','right arrow wraps round to Tools');assert(ui.menuOpen,'arrows switch tabs, they do not close the sheet');
 assert(doc.getElementById('bar').classList.contains('hide'),'bar hides behind the sheet');
-const btn=id=>doc.querySelector('#cards .card[data-id="'+id+'"] button');
+const btn=id=>{if(ui.craftTab!==L.CATALOG[id].cat)ui.setTab(L.CATALOG[id].cat);return doc.querySelector('#cards .card[data-id="'+id+'"] button');};
 // stock up so all three can be made (the toy run above already earned some)
 ui.clearBar();ui.gain('wood',20);ui.gain('stone',10);ui.gain('crystal',2);ui.closeCraft();frame(2);tap();frame(2);
 assert(btn('chest').disabled,'no whole shell yet, no chest');
@@ -260,4 +265,52 @@ key('b',true);key('b',false);frame(2);
 const ev=(type,x,y,id=1)=>{const e=new w.Event(type,{bubbles:true});Object.assign(e,{clientX:x,clientY:y,pointerId:id,pointerType:'touch'});w.document.getElementById('c').dispatchEvent(e);};
 goTo(s0.c,s0.r);const p0=A.pos.clone();ev('pointerdown',100,500);ev('pointermove',100,560);frame(20);ev('pointerup',100,560);
 console.log('joystick moved z by',(A.pos.z-p0.z).toFixed(2));assert(A.pos.z-p0.z>1);
+// 14) day and night run on the game clock: 10 minutes of sun, 5 of night; the light and its shadows move
+const lightDir=()=>ui.sun.position.clone().sub(ui.sun.target.position).normalize();
+ui.clock.t=60;frame(3);const morn=lightDir();ui.clock.t=300;frame(3);const noon=lightDir();
+assert(ui.sky.day===1&&!ui.sky.night,'noon is full day');assert(Math.abs(ui.sun.intensity-0.85)<0.01,'sun at full strength');
+assert(morn.x>0.4&&Math.abs(noon.x)<0.05&&noon.y>morn.y,'the sun moves from east to overhead, so shadows swing round and shorten');
+assert(doc.getElementById('moonorb').style.display==='none'&&doc.getElementById('sunorb').style.display==='','the sun rides in the sky badge');
+ui.clock.t=C.SUN+150;frame(3);
+assert(ui.sky.night&&Math.abs(ui.sun.intensity-0.4)<0.01,'night: moonlight');assert(ui.hemi.color.b>ui.hemi.color.r,'night light is blue');
+assert(doc.getElementById('moonorb').style.display===''&&doc.getElementById('dayp').classList.contains('night'),'the moon is up in the sky badge');
+assert(/Make a bed/.test(doc.getElementById('hint').textContent),'first night: a hint about the bed, and that you can keep playing ('+doc.getElementById('hint').textContent+')');
+assert(+doc.getElementById('night').style.opacity>0.9,'the edges of the screen go dusky at night');
+const dayNow=ui.clock.day;frame(60);assert.strictEqual(ui.clock.day,dayNow,'nothing forces the day on: you can play through the night');
+// 15) the bed: craft it (Home tab), place it, sleep through the night
+ui.clearBar();ui.gain('wood',8);ui.gain('shellCracked',2);
+goTo(B.cell.c,B.cell.r);steer(B.x,B.z,1.3,80);frame(2);tap();frame(2);
+assert.strictEqual(ui.craftTab,'home','the workbench opens on the tab where you can make something');
+assert(!btn('bed').disabled,'bed craftable');btn('bed').click();frame(2);
+assert(has('bed')===1&&!has('wood')&&!has('shellCracked'),'bed made: 8 wood, 2 cracked shells');ui.closeSheet();frame(2);
+goTo(cs.c,cs.r);doc.querySelectorAll('#bar .slot')[ui.bar.findIndex(q=>q&&q.id==='bed')].click();frame(2);
+assert(ui.build.on&&ui.build.sel==='bed','building with the bed');faceSouth();assert.strictEqual(ui.build.why,'ok','bed spot ok');tap();frame(30);
+const bed=ui.placed.find(q=>q.id==='bed');assert(bed&&bed.c===cs.c&&bed.r===cs.r+1&&L.isSolid(H,bed.c,bed.r),'bed placed on its tile');
+key('b',true);key('b',false);frame(2);
+steer(bed.obj.position.x,bed.obj.position.z,1.3,60);frame(2);
+assert.strictEqual(ui.target&&ui.target.kind,'bed','button targets the bed');assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Sleep');
+ui.clock.t=200;frame(2);tap();frame(5);assert(!ui.sleeping&&ui.clock.t>200,'no sleeping in the daytime');assert(/once it gets dark/.test(doc.getElementById('hint').textContent),'says to wait for dark');
+ui.clock.t=C.SUN+40;frame(2);const d1=ui.clock.day,p1=A.pos.clone();tap();frame(2);assert(ui.sleeping,'falls asleep at night');
+key('w',true);frame(60);key('w',false);assert(A.pos.distanceTo(p1)<0.01,'no walking while asleep');
+frame(140);assert(!ui.sleeping,'wakes up');assert.strictEqual(ui.clock.day,d1+1,'slept through to the next day');assert(ui.clock.t<4&&!ui.sky.night,'it is sunrise');
+// 16) at sunrise a little is new on the home island: shells on the beach, saplings, glimmer rocks (game days, not real ones)
+ui.newsOff=false;const sg=H.marks['@'][0],dockC=ui.islands[0].dockCell,trees0=ui.trees.length;
+let sawSap=false,sawRare=false,sawGrow=false,young=null;
+for(let n=0;n<14&&!(sawSap&&sawRare&&sawGrow);n++){
+  ui.clock.t=C.DAY-0.01;frame(3);
+  const finds=ui.drops.filter(d=>d.alive&&d.find);assert(finds.length>=1&&finds.length<=C.FINDS_MAX,'shells on the beach ('+finds.length+')');
+  assert(finds.every(d=>L.groundAt(H,d.x,d.z)==='sand'),'finds lie on the sand');
+  if(n===0)assert(/New on your island: .*washed up/.test(doc.getElementById('hint').textContent),'says what is new ('+doc.getElementById('hint').textContent+')');
+  if(young&&!young.young){sawGrow=true;assert(ui.trees.includes(young),'the sapling is a tree now');}
+  const y=ui.trees.find(t=>t.young);if(y){sawSap=true;young=y;assert(L.isSolid(H,y.cell.c,y.cell.r),'a sapling takes its tile');
+    const save=A.pos.clone();A.pos.set(y.x+1.2,A.pos.y,y.z);frame(2);assert(!(ui.target&&ui.target.h===y),'saplings cannot be chopped yet');A.pos.copy(save);frame(2);}
+  if(ui.glimmer&&ui.glimmer.cell){sawRare=true;assert(ui.glimmer.s.kind==='crystal'&&ui.glimmer.root.visible,'a glimmer rock with crystal');}
+  assert(L.path(H,sg,dockC),'the way to the dock stays open');
+}
+assert(sawSap&&sawGrow&&sawRare,'over two weeks of game days: saplings sprout and grow, a glimmer rock turns up');
+assert(ui.trees.length>trees0&&ui.trees.filter(t=>t.extra).length<=C.EXTRA_TREES,'the island grows a little, up to a limit');
+// walk over a shell and it comes to you
+ui.clearBar();const sh=ui.drops.filter(d=>d.alive&&d.find).sort((a,b)=>Math.hypot(a.x-A.pos.x,a.z-A.pos.z)-Math.hypot(b.x-A.pos.x,b.z-A.pos.z))[0];
+const sid=sh.item,sk=L.cellAt(H,sh.x,sh.z);goTo(sk.c,sk.r);steer(sh.x,sh.z,0.3,120);frame(60);assert(!sh.alive&&has(sid)===1,'picked up a beach shell');
+ui.newsOff=true;
 assert.deepStrictEqual(errs,[]);console.log('renders',renders,'errors',errs.length,'bar',JSON.stringify(ui.bar),'ALL OK');

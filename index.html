@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unicorn Island</title>
-<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers. Walk a plush character around a tile-based home island with a floating joystick, chop pastel trees and mine rocks with one action button, sail far out to Pebble Rock for crystal, and carry it all in a five slot quick bar, bonk Clacker the beach crab for meat, claws and shells, and craft a sturdy axe, fences, glowing crystal lamps and a shell chest with quick stack at a workbench, then place them on the grid and pick them back up. Low poly, cel shaded 3D with a soft neocutealism interface, like a tiny Animal Crossing style sandbox.">
+<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers. Walk a plush character around a tile-based home island with a floating joystick, chop pastel trees and mine rocks with one action button, sail far out to Pebble Rock for crystal, and carry it all in a five slot quick bar, bonk Clacker the beach crab for meat, claws and shells, and craft a sturdy axe, fences, glowing crystal lamps, a shell chest with quick stack and a bed from a tabbed workbench, then place them on the grid and pick them back up. Ten minutes of sun and five of moonlit night run on the game clock, with shadows that swing round as the sun moves, and each sunrise washes up shells, sprouts saplings and sometimes a glimmer rock with crystal. Low poly, cel shaded 3D with a soft neocutealism interface, like a tiny Animal Crossing style sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Neocutealism: warm plum ink, hard unblurred shadows, jelly squish, hand-drawn wobble, pastel fills + one bright accent. */
-:root{color-scheme:light;--ink:#4a2850;--cream:#fff6ee;--pink:#ffd9ea;--lilac:#e9ddff;--mint:#d7f4e3;--butter:#fff0b3;--sky:#cfe9ff;--accent:#ff4f9a;--gold:#ffc93d}
+:root{--s:clamp(48px,calc((100vw - 72px) / 5),64px);--bot:max(12px,calc(env(safe-area-inset-bottom) + 8px));--above:calc(var(--bot) + var(--s) + 30px);color-scheme:light;--ink:#4a2850;--cream:#fff6ee;--pink:#ffd9ea;--lilac:#e9ddff;--mint:#d7f4e3;--butter:#fff0b3;--sky:#cfe9ff;--accent:#ff4f9a;--gold:#ffc93d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font:16px/1.4 Fredoka,"Trebuchet MS",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -19,12 +19,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .pill:nth-child(2n){rotate:.9deg;border-radius:27px 22px 28px 24px/23px 28px 22px 27px}
 .pill svg{width:30px;height:30px;flex:none}
 #place{background:var(--mint);font-size:15px;font-weight:600;padding:5px 13px}
-#dayp{font-size:15px;font-weight:600;padding:4px 12px 4px 6px}
-#dayp .bar{width:38px;height:9px;border:2.5px solid var(--ink);border-radius:9px 7px 9px 8px;background:var(--cream);overflow:hidden}
-#dayp .bar i{display:block;height:100%;width:0;background:var(--gold)}
+#dayp{font-size:15px;font-weight:600;padding:3px 12px 3px 6px;background:var(--butter);transition:background-color 2s}
+#dayp.night{background:#d9d0ff}
+#dayp svg{width:60px;height:30px}
 .pill.bump{animation:jelly .45s}
 @keyframes jelly{25%{transform:scale(1.18,.86)}50%{transform:scale(.92,1.1)}75%{transform:scale(1.04,.97)}}
-#act{position:fixed;right:max(22px,calc(env(safe-area-inset-right) + 14px));bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));width:100px;height:100px;border-radius:52% 48% 50% 50%/48% 52% 50% 50%;border:3.5px solid var(--ink);background:var(--cream);box-shadow:0 6px 0 var(--ink);padding:0;cursor:pointer;display:grid;place-items:center;touch-action:none;transition:opacity .2s,background-color .15s;animation:boil 4s ease-in-out infinite alternate}
+#act{position:fixed;right:max(18px,calc(env(safe-area-inset-right) + 12px));bottom:var(--above);width:100px;height:100px;border-radius:52% 48% 50% 50%/48% 52% 50% 50%;border:3.5px solid var(--ink);background:var(--cream);box-shadow:0 6px 0 var(--ink);padding:0;cursor:pointer;display:grid;place-items:center;touch-action:none;transition:opacity .2s,background-color .15s;animation:boil 4s ease-in-out infinite alternate}
 #act svg{width:56px;height:56px}
 #act.ready{background:var(--accent)}
 #act.idle svg{opacity:.4}
@@ -36,29 +36,28 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @keyframes boil{to{border-radius:48% 52% 47% 53%/53% 47% 52% 48%}}
 #joy{position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50% 47% 52% 49%/48% 52% 49% 51%;background:rgba(233,221,255,.45);border:3px solid rgba(74,40,80,.55);pointer-events:none;display:none}
 #joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50% 46% 52% 48%/47% 52% 48% 53%;background:var(--cream);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
-#hint{position:fixed;left:50%;bottom:max(146px,calc(env(safe-area-inset-bottom) + 138px));transform:translateX(-50%);rotate:.6deg;background:var(--butter);border:3px solid var(--ink);border-radius:18px 22px 17px 23px/22px 17px 23px 18px;padding:8px 16px;font-weight:600;box-shadow:0 4px 0 var(--ink);text-align:center;width:max-content;max-width:calc(100vw - 32px);transition:opacity .4s;pointer-events:none}
+#hint{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 54px);transform:translateX(-50%);rotate:.6deg;background:var(--butter);border:3px solid var(--ink);border-radius:18px 22px 17px 23px/22px 17px 23px 18px;padding:8px 16px;font-weight:600;box-shadow:0 4px 0 var(--ink);text-align:center;width:max-content;max-width:calc(100vw - 32px);transition:opacity .4s;pointer-events:none}
 #hint.off{opacity:0}
 .pop{position:fixed;left:0;top:0;font-weight:700;font-size:22px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;pointer-events:none;white-space:nowrap;animation:rise .9s ease-out forwards}
 .pop.gold{color:var(--gold);font-size:26px}
 @keyframes rise{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}15%{transform:translate(-50%,-80%) scale(1.15);opacity:1}100%{transform:translate(-50%,-190%) scale(1);opacity:0}}
 /* build button: sits above the action button, same jelly */
-#buildb{position:fixed;right:max(36px,calc(env(safe-area-inset-right) + 28px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 142px));width:72px;height:72px;border-radius:50% 46% 52% 48%/48% 52% 47% 53%;border:3px solid var(--ink);background:var(--butter);box-shadow:0 5px 0 var(--ink);padding:0;display:grid;place-items:center;cursor:pointer;touch-action:none;font:600 13px Fredoka,system-ui,sans-serif;color:var(--ink)}
+#buildb{position:fixed;right:max(32px,calc(env(safe-area-inset-right) + 26px));bottom:calc(var(--above) + 118px);width:72px;height:72px;border-radius:50% 46% 52% 48%/48% 52% 47% 53%;border:3px solid var(--ink);background:var(--butter);box-shadow:0 5px 0 var(--ink);padding:0;display:grid;place-items:center;cursor:pointer;touch-action:none;font:600 13px Fredoka,system-ui,sans-serif;color:var(--ink)}
 #buildb svg{width:38px;height:38px;margin-top:4px}
 #buildb span{margin-top:-6px}
 #buildb.on{background:var(--mint)}
 #buildb.hide{display:none}
 #buildb.bump{animation:jelly .45s}
 #buildb:active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 2px 0 var(--ink)}
-/* quick bar: 5 slots along the bottom, left of the action button, so thumbs on the stick never cover it */
-#bar{--s:min(56px,calc((100vw - 180px) / 5));position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px));display:flex;gap:5px;padding:5px;background:var(--cream);border:3px solid var(--ink);border-radius:18px 22px 17px 23px/22px 17px 23px 18px;box-shadow:0 4px 0 var(--ink);rotate:-.5deg}
-@media (min-width:760px){#bar{left:50%;transform:translateX(-50%)}}
+/* quick bar: its own row along the bottom, centred, slots sized to the screen (never under 48px) */
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--bot);display:flex;gap:5px;padding:5px;background:var(--cream);border:3px solid var(--ink);border-radius:18px 22px 17px 23px/22px 17px 23px 18px;box-shadow:0 4px 0 var(--ink);rotate:-.5deg}
 #bar.hide{display:none}
 #bar.shake,.grid.shake{animation:nope .4s}
 @keyframes nope{20%,60%{translate:-6px 0}40%,80%{translate:6px 0}}
 .slot{position:relative;width:var(--s,56px);height:var(--s,56px);border:2.5px solid var(--ink);border-radius:13px 11px 14px 12px/12px 14px 11px 13px;background:var(--sky);padding:0;display:grid;place-items:center;cursor:pointer;color:var(--ink);font:700 14px Fredoka,system-ui,sans-serif;touch-action:none}
 .slot:nth-child(2n){border-radius:11px 14px 12px 13px/14px 11px 13px 12px;rotate:.6deg}
 .slot svg{width:80%;height:80%;pointer-events:none}
-.slot b{position:absolute;right:3px;bottom:1px;font-size:15px;line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;pointer-events:none}
+.slot b{position:absolute;right:3px;bottom:1px;font-size:16px;line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;pointer-events:none}
 .slot b.max{color:var(--gold)}
 .slot.empty{background:rgba(207,233,255,.45);border-style:dashed}
 .slot.sel{background:var(--butter);outline:3.5px solid var(--accent);outline-offset:1px}
@@ -73,7 +72,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #qs small{font-size:13px;font-weight:600;opacity:.92}
 #qs:disabled{background:var(--lilac);color:var(--ink);opacity:.7;box-shadow:0 2px 0 var(--ink);cursor:default}
 #qs:active{transform:translateY(3px) scale(1.03,.94);box-shadow:0 1px 0 var(--ink)}
-/* craft sheet */
+/* craft sheet: tabs along the top, one list of recipes per tab */
+.tabs{display:flex;gap:7px;margin:0 2px 2px}
+.tab{position:relative;flex:1;height:44px;border:3px solid var(--ink);border-radius:15px 12px 16px 13px/13px 16px 12px 15px;background:var(--lilac);color:var(--ink);font:700 16px Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 var(--ink);cursor:pointer;padding:0 6px}
+.tab:nth-child(2n){border-radius:12px 16px 13px 15px/16px 12px 15px 13px;rotate:.5deg}
+.tab.on{background:var(--butter);transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.tab i{position:absolute;top:-6px;right:-5px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:2.5px solid var(--ink)}
+.tab:active{transform:translateY(3px) scale(1.04,.92)}
+#cards{max-height:min(52vh,360px);overflow-y:auto;padding:0 2px 6px;margin:0 -2px;touch-action:pan-y}
+#cards .empty{text-align:center;opacity:.75;padding:18px 8px 10px;font-size:15px}
 /* sheets: the workbench and the shell chest */
 .sheet{position:fixed;left:50%;bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:var(--cream);border:3.5px solid var(--ink);border-radius:26px 30px 25px 31px/30px 25px 31px 26px;box-shadow:0 6px 0 var(--ink);padding:12px 12px 14px;rotate:.4deg}
 .sheet.hide{display:none}
@@ -100,20 +107,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #voy{position:fixed;left:50%;top:22%;transform:translateX(-50%);rotate:-.7deg;background:var(--cream);border:3px solid var(--ink);border-radius:20px 25px 21px 26px/25px 20px 26px 21px;box-shadow:0 4px 0 var(--ink);padding:8px 18px;font-weight:700;font-size:19px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none}
 #voy.on{opacity:1}
 #err{position:fixed;inset:auto 12px 12px 12px;background:#fff;border:2px solid #c00;padding:8px;font:13px monospace;display:none;white-space:pre-wrap}
+#night{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(30,22,70,.38));opacity:0}
 @media (prefers-reduced-motion:reduce){.pill.bump,#act,#act.jel,#buildb.bump,.card.bump,.slot.bump,#bar.shake,.grid.shake{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="night"></div>
 <div class="hud">
   <div class="pill" id="place">Home island</div>
-  <div class="pill" id="dayp"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="7" fill="#ffc93d" stroke="#4a2850" stroke-width="2.5"/><path d="M17 3V7M17 27V31M3 17H7M27 17H31M7 7L9.5 9.5M24.5 24.5L27 27M7 27L9.5 24.5M24.5 9.5L27 7" stroke="#4a2850" stroke-width="2.5" stroke-linecap="round"/></svg><span id="day">Day 1</span><span class="bar"><i id="dayfill"></i></span></div>
+  <div class="pill" id="dayp"><svg viewBox="0 0 60 30" aria-hidden="true"><path d="M8 26 A22 16 0 0 1 52 26" fill="none" stroke="#4a2850" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" opacity=".45"/><path d="M2 27.5H58" stroke="#4a2850" stroke-width="2.5" stroke-linecap="round"/><g id="stars" opacity="0"><path d="M14 9l1 2 2 1-2 1-1 2-1-2-2-1 2-1z M44 6l.8 1.6 1.6.8-1.6.8-.8 1.6-.8-1.6-1.6-.8 1.6-.8z M31 13l.7 1.3 1.3.7-1.3.7-.7 1.3-.7-1.3-1.3-.7 1.3-.7z" fill="#fff6ee" stroke="#4a2850" stroke-width="1"/></g><g id="orb"><g id="sunorb" transform="scale(.8)"><circle r="5.5" fill="#ffc93d" stroke="#4a2850" stroke-width="2.2"/><path d="M0-10V-8M0 8V10M-10 0H-8M8 0H10M-7-7L-5.6-5.6M5.6 5.6L7 7M-7 7L-5.6 5.6M5.6-5.6L7-7" stroke="#4a2850" stroke-width="2" stroke-linecap="round"/></g><path id="moonorb" d="M2-6.5A6.5 6.5 0 1 0 6 4.5 5 5 0 1 1 2-6.5Z" fill="#fff6ee" stroke="#4a2850" stroke-width="2.2" stroke-linejoin="round" style="display:none"/></g></svg><span id="day">Day 1</span></div>
 </div>
 <div id="joy"><i></i></div>
 <button id="act" class="idle" aria-label="Action"><svg id="ico" viewBox="0 0 54 54" aria-hidden="true"></svg></button>
 <button id="buildb" class="hide" data-ui aria-label="Build"><svg id="bico" viewBox="0 0 54 54" aria-hidden="true"></svg><span id="blab">Build</span></button>
 <div id="bar" data-ui role="toolbar" aria-label="Your bar"></div>
-<div id="craft" class="sheet hide" data-ui role="dialog" aria-label="Workbench"><header><h2>Workbench</h2><button class="x" id="craftx" aria-label="Close">&times;</button></header><div id="cards"></div><div class="foot" id="craftfoot"></div></div>
+<div id="craft" class="sheet hide" data-ui role="dialog" aria-label="Workbench"><header><h2>Workbench</h2><button class="x" id="craftx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs" role="tablist"></div><div id="cards"></div><div class="foot" id="craftfoot"></div></div>
 <div id="chest" class="sheet hide" data-ui role="dialog" aria-label="Shell chest"><header><h2>Shell chest</h2><button class="x" id="chestx" aria-label="Close">&times;</button></header><div class="lab">In the chest</div><div class="grid" id="cslots"></div><div class="lab">Your bar &middot; tap a stack to move it</div><div class="grid mine" id="bslots"></div><button id="qs">Quick stack<small>Puts away anything this chest already holds</small></button><div class="foot" id="chestfoot"></div></div>
 <div id="hint"></div>
 <div id="fade"></div>
@@ -139,7 +148,9 @@ var L = (function () {
     TILE: 2,         // one grid tile, in world units (a unicorn fits through a one-tile gap)
     INSET: 0.32,     // a tree or rock blocks its tile minus this margin on each side
     BODY: 0.32,      // the walker's half-width (a mount can be wider later)
-    DAY: 240,        // one game day in seconds, short for the toy so the refill can be seen
+    DAY: 900,        // one game day in seconds: 10 minutes of sun, then 5 of night. A day starts at sunrise
+    SUN: 600,        // ...seconds of sunlight (the rest is night)
+    FADE: 45,        // seconds the light takes to come up at dawn and go down at dusk
     ROCK_HITS: 4,    // stone from a rock each day
     CRYSTAL_HITS: 3, // crystal from a pink rock each day
     PEBBLE_ROCKS: 9, // rocks on Pebble Rock each day
@@ -155,7 +166,11 @@ var L = (function () {
     CRAB_HP: 3,      // bonks to beat a crab
     CRAB_BACK: 45,   // seconds until a beaten crab is replaced by a new one
     SHELL_INTACT: 0.25, // chance the shell comes off whole (else cracked)
-    CLAW_CHANCE: 0.35   // chance of a claw too
+    CLAW_CHANCE: 0.35,  // chance of a claw too
+    FINDS_MAX: 6,    // most beach finds lying about at once (they wait for you; this stops a pile-up)
+    EXTRA_TREES: 8,  // most new trees that can sprout on the home island over time
+    SAPLING_CHANCE: 0.6, // chance a sapling sprouts at sunrise (it grows into a tree by the next sunrise)
+    RARE_CHANCE: 0.35    // chance a glimmer rock (crystal) turns up at home at sunrise; gone by the next one
   };
 
   // Island maps, one character per tile. North is the top row.
@@ -343,6 +358,29 @@ var L = (function () {
   function refillRock(rk) { var was = rk.left < rk.max; rk.left = rk.max; return was; }
   function newClock() { return { day: 1, t: 0 }; }
   function tickClock(k, dt) { k.t += dt; var n = 0; while (k.t >= C.DAY) { k.t -= C.DAY; k.day++; n++; } return n; }
+  function isNight(k) { return k.t >= C.SUN; }
+  // Sleep through the night: jump to the next sunrise. Only once it's dark. Returns true if you slept.
+  function sleep(k) { if (!isNight(k)) return false; k.t = 0; k.day++; return true; }
+  /* The sky, all on the game clock (never the real one).
+     night: is it night; u: 0..1 across the sun's (or the moon's) trip; up: 0..1 how high it is;
+     day: 0..1 daylight (fades over C.FADE at dawn and dusk); moon: 0..1 moonlight (fades in and out the same way);
+     warm: 0..1 how golden the sunlight is (low sun is warm). */
+  function sky(k) {
+    var t = k.t, sm = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    if (t < C.SUN) {
+      var u = t / C.SUN, up = Math.sin(Math.PI * u);
+      return { night: false, u: u, up: up, day: sm(Math.min(t, C.SUN - t) / C.FADE), moon: 0, warm: 1 - sm((up - 0.12) / 0.4) };
+    }
+    var n = C.DAY - C.SUN, v = (t - C.SUN) / n;
+    return { night: true, u: v, up: Math.sin(Math.PI * v), day: 0, moon: sm(Math.min(t - C.SUN, C.DAY - t) / (C.FADE * 0.7)), warm: 0 };
+  }
+  // Where the light comes from: rises in the east (+x), crosses the south (+z, behind the camera, so the
+  // side of things you see is lit), sets in the west (-x). Shadows fall the other way and swing round with it.
+  function lightDir(u) {
+    var az = Math.PI * u, el = (18 + 52 * Math.sin(Math.PI * u)) * Math.PI / 180;
+    var hx = Math.cos(az), hz = 0.35 + Math.sin(az) * 0.75, hl = Math.hypot(hx, hz);
+    return { x: Math.cos(el) * hx / hl, y: Math.sin(el), z: Math.cos(el) * hz / hl };
+  }
   function rng(seed) { var s = Math.abs(Math.floor(seed)) % 2147483647 || 1; return function () { s = s * 16807 % 2147483647; return s / 2147483647; }; }
   // Pick today's rock tiles on a mining island: stone ground, all four neighbours ground, spaced from every blocker,
   // away from the tiles in `keep` (dock and landing). The same day always gives the same layout.
@@ -373,12 +411,19 @@ var L = (function () {
      generated item can land in the catalog before anyone has drawn it. */
   var TOOLS = { axe: [null, { name: 'Axe', hits: 3 }, { name: 'Sturdy axe', hits: 2 }] };
   var CATALOG = {
-    axe2:  { name: 'Sturdy axe', kind: 'tool', tool: 'axe', level: 2, cost: { wood: 6, stone: 4 }, desc: 'Fells a tree in 2 hits, not 3' },
-    fence: { name: 'Fence', kind: 'place', block: 2, cost: { wood: 2 }, desc: 'Joins up with fences beside it' },
-    lamp:  { name: 'Crystal lamp', kind: 'place', block: 1, cost: { wood: 2, stone: 2, crystal: 1 }, desc: 'Glows pink. Crystal is on Pebble Rock' },
-    chest: { name: 'Shell chest', kind: 'place', block: 1, cost: { shellIntact: 1, wood: 4 }, desc: 'Holds 10 stacks. Made from a whole crab shell' }
+    axe2:  { name: 'Sturdy axe', kind: 'tool', cat: 'tools', tool: 'axe', level: 2, cost: { wood: 6, stone: 4 }, desc: 'Fells a tree in 2 hits, not 3' },
+    fence: { name: 'Fence', kind: 'place', cat: 'outdoor', block: 2, cost: { wood: 2 }, desc: 'Joins up with fences beside it' },
+    lamp:  { name: 'Crystal lamp', kind: 'place', cat: 'outdoor', block: 1, cost: { wood: 2, stone: 2, crystal: 1 }, desc: 'Glows pink, brightest at night. Crystal is on Pebble Rock' },
+    chest: { name: 'Shell chest', kind: 'place', cat: 'home', block: 1, cost: { shellIntact: 1, wood: 4 }, desc: 'Holds 10 stacks. Made from a whole crab shell' },
+    bed:   { name: 'Bed', kind: 'place', cat: 'home', block: 1, cost: { wood: 8, shellCracked: 2 }, desc: 'Sleep through the night. Cracked shells make the headboard' }
   };
-  var RECIPES = ['axe2', 'fence', 'lamp', 'chest']; // the order they show at the workbench
+  var RECIPES = ['axe2', 'fence', 'lamp', 'chest', 'bed']; // the order they show at the workbench
+  // Workbench tabs. An item shows under the tab named by its `cat` (no cat: the last tab).
+  var CATS = [{ id: 'tools', name: 'Tools' }, { id: 'outdoor', name: 'Outdoor' }, { id: 'home', name: 'Home' }];
+  function recipesIn(cat) {
+    var last = CATS[CATS.length - 1].id;
+    return RECIPES.filter(function (id) { var c = CATALOG[id].cat; if (!CATS.some(function (k) { return k.id === c; })) c = last; return c === cat; });
+  }
 
   /* ---------- items, stacks and slots ----------
      No weight: every item has a stack cap, the most that fit in one slot.
@@ -390,7 +435,7 @@ var L = (function () {
     crystal: { name: 'Crystal', tier: 'rare' },
     meat: { name: 'Crab meat', tier: 'drop' }, claw: { name: 'Crab claw', tier: 'drop' }, shellCracked: { name: 'Cracked shell', tier: 'drop' },
     shellIntact: { name: 'Intact shell', tier: 'one' },
-    fence: { name: 'Fence', cap: 10 }, lamp: { name: 'Crystal lamp', cap: 5 }, chest: { name: 'Shell chest', tier: 'one' }
+    fence: { name: 'Fence', cap: 10 }, lamp: { name: 'Crystal lamp', cap: 5 }, chest: { name: 'Shell chest', tier: 'one' }, bed: { name: 'Bed', tier: 'one' }
   };
   function capOf(id) { var it = ITEMS[id]; return it ? it.cap || TIER[it.tier] : 10; }
   function nameOf(id) { return ITEMS[id] ? ITEMS[id].name : CATALOG[id] ? CATALOG[id].name : id; }
@@ -489,6 +534,24 @@ var L = (function () {
     return out;
   }
 
+  /* ---------- each sunrise, a little is new on the home island ----------
+     All from the game day (the same day always gives the same picks), never the real date.
+     beach / open: candidate tiles; fits(c,r): can something go there right now; o: { finds, trees } counts so far.
+     Returns shells to wash up, a sapling tile (or null) and a glimmer rock tile (or null). */
+  function morning(day, beach, open, fits, o) {
+    o = o || {};
+    var rand = rng(day * 4111 + 77), i, out = { shells: [], sapling: null, rare: null }, used = {};
+    var shuffled = function (list) { var a = list.slice(); for (var q = a.length - 1; q > 0; q--) { var j = Math.floor(rand() * (q + 1)), t = a[q]; a[q] = a[j]; a[j] = t; } return a; };
+    var free = function (k) { if (used[k.c + ',' + k.r] || (fits && !fits(k.c, k.r))) return false; for (var dc = -1; dc <= 1; dc++) for (var dr = -1; dr <= 1; dr++) used[(k.c + dc) + ',' + (k.r + dr)] = 1; return true; };
+    var room = Math.max(0, C.FINDS_MAX - (o.finds || 0)), n = Math.min(room, 2 + Math.floor(rand() * 2));
+    var sb = shuffled(beach || []);
+    for (i = 0; i < sb.length && out.shells.length < n; i++) if (free(sb[i])) out.shells.push({ c: sb[i].c, r: sb[i].r, id: rand() < 0.18 ? 'shellIntact' : 'shellCracked' });
+    var so = shuffled(open || []);
+    if ((o.trees || 0) < C.EXTRA_TREES && rand() < C.SAPLING_CHANCE) for (i = 0; i < so.length; i++) if (free(so[i])) { out.sapling = { c: so[i].c, r: so[i].r }; break; }
+    if (rand() < C.RARE_CHANCE) for (i = so.length - 1; i >= 0; i--) if (free(so[i])) { out.rare = { c: so[i].c, r: so[i].r }; break; }
+    return out;
+  }
+
   /* ---------- building on the tile grid ---------- */
   // The tile in front of a walker facing yaw (snapped to the four grid directions).
   function frontCell(g, x, z, yaw) {
@@ -524,7 +587,8 @@ var L = (function () {
     reachCount: reachCount, openCount: openCount, spaced: spaced,
     newSwing: newSwing, press: press, step: step, cancelQueue: cancelQueue,
     newTree: newTree, hitTree: hitTree, logsOf: logsOf, felled: felled, tickTree: tickTree,
-    TOOLS: TOOLS, CATALOG: CATALOG, RECIPES: RECIPES, newKit: newKit, axeHits: axeHits, shortOf: shortOf, craftCheck: craftCheck, craft: craft, placeable: placeable,
+    TOOLS: TOOLS, CATALOG: CATALOG, RECIPES: RECIPES, CATS: CATS, recipesIn: recipesIn, morning: morning,
+    isNight: isNight, sleep: sleep, sky: sky, lightDir: lightDir, newKit: newKit, axeHits: axeHits, shortOf: shortOf, craftCheck: craftCheck, craft: craft, placeable: placeable,
     TIER: TIER, ITEMS: ITEMS, capOf: capOf, nameOf: nameOf, newSlots: newSlots, cloneSlots: cloneSlots, slotsEmpty: slotsEmpty, countOf: countOf,
     roomFor: roomFor, addTo: addTo, takeFrom: takeFrom, moveSlot: moveSlot, quickStack: quickStack,
     beachTiles: beachTiles, crabMood: crabMood, newCrab: newCrab, hitCrab: hitCrab, tickCrabBack: tickCrabBack, crabDrops: crabDrops,
@@ -563,7 +627,8 @@ scene.background = new THREE.Color(P.sky);
 scene.fog = new THREE.Fog(P.sky, 50, 130);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x9ab7a0, 0.6));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x9ab7a0, 0.6);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dd, 0.85);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -796,6 +861,24 @@ const LOOKS = {
     [-0.15, 0.15].forEach(x => { const b = mesh(new THREE.SphereGeometry(0.06, 8, 6), P.crab2, { line: 0.15 }); b.position.set(x, 0.08, 0.4); lid.add(b); });
     const clasp = mesh(new THREE.SphereGeometry(0.075, 10, 8), P.clasp, { line: 0.14 }); clasp.position.set(0, 0.5, 0.43); g.add(clasp);
     g.userData.lid = hinge; g.userData.open = 0;
+    return g;
+  },
+  // the bed: a wooden frame, a pink blanket, a fat pillow and a headboard of cracked crab shell, head to the north
+  bed() {
+    const g = new THREE.Group();
+    const frame = mesh(new THREE.BoxGeometry(1.25, 0.28, 1.78), P.bench, { flat: true, line: 0.04 }); frame.position.y = 0.32; g.add(frame);
+    [[-0.54, -0.78], [0.54, -0.78], [-0.54, 0.78], [0.54, 0.78]].forEach(([x, z]) => { const l = mesh(new THREE.BoxGeometry(0.16, 0.24, 0.16), P.post, { flat: true, line: 0.1 }); l.position.set(x, 0.12, z); g.add(l); });
+    const mat = mesh(new THREE.BoxGeometry(1.12, 0.2, 1.64), P.white, { flat: true, line: 0.04 }); mat.position.y = 0.55; g.add(mat);
+    const blanket = mesh(new THREE.BoxGeometry(1.18, 0.12, 1.1), P.shirt, { flat: true, line: 0.05 }); blanket.position.set(0, 0.66, 0.29); g.add(blanket);
+    const fold = mesh(new THREE.BoxGeometry(1.2, 0.08, 0.2), P.meat, { flat: true, line: 0.08 }); fold.position.set(0, 0.73, -0.2); g.add(fold);
+    const pillow = mesh(new THREE.SphereGeometry(0.3, 12, 8), P.white, { line: 0.08 }); pillow.scale.set(1.45, 0.42, 0.8); pillow.position.set(0, 0.74, -0.55); g.add(pillow);
+    const head = new THREE.Group(); head.position.set(0, 0.42, -0.86); g.add(head);
+    // two halves of a cracked shell, standing up as a headboard with a little gap down the middle
+    [[Math.PI / 2, 0.035], [Math.PI, -0.035]].forEach(([th, dx]) => {
+      const h = mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.12, 12, 1, false, th, Math.PI / 2), P.crabSpot, { flat: true, line: 0.05 });
+      h.rotation.x = Math.PI / 2; h.position.x = dx; head.add(h);
+    });
+    [[-0.3, 0.3, 0.07], [0.22, 0.42, 0.06], [0.36, 0.17, 0.05], [-0.14, 0.5, 0.045]].forEach(([x, y, r]) => { const sp = mesh(new THREE.SphereGeometry(r, 8, 6), P.crab, { cast: false }); sp.scale.z = 0.4; sp.position.set(x, y, 0.07); head.add(sp); });
     return g;
   },
   crate() {
@@ -1207,7 +1290,7 @@ function spawnDrop(item, x, y, z, vx, vy, vz, isl) {
   const g = islands[isl].g;
   for (let i = 1; i <= 10 && !L.canStand(g, x, z, 0.2); i++) { x += (actor.pos.x - x) * i / 10; z += (actor.pos.z - z) * i / 10; }
   if (!L.canStand(g, x, z, 0.2)) { x = actor.pos.x; z = actor.pos.z; }
-  Object.assign(d, { alive: true, x, y, z, vx, vy, vz, isl, t: 0, yaw: Math.random() * 6, spin: (Math.random() - 0.5) * 10, roll: 0, mag: false });
+  Object.assign(d, { alive: true, x, y, z, vx, vy, vz, isl, t: 0, yaw: Math.random() * 6, spin: (Math.random() - 0.5) * 10, roll: 0, mag: false, find: false });
   d.g.visible = true; d.g.scale.setScalar(1);
   return d;
 }
@@ -1263,7 +1346,7 @@ function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) 
 /* ---------------- HUD ---------------- */
 const $ = id => document.getElementById(id);
 const placeEl = $('place'), act = $('act'), ico = $('ico'), fadeEl = $('fade'), voyEl = $('voy');
-const joyEl = $('joy'), knob = joyEl.firstElementChild, hint = $('hint'), dayEl = $('day'), dayFill = $('dayfill');
+const joyEl = $('joy'), knob = joyEl.firstElementChild, hint = $('hint'), dayEl = $('day'), dayPill = $('dayp'), orbEl = $('orb'), sunOrb = $('sunorb'), moonOrb = $('moonorb'), starsEl = $('stars'), nightEl = $('night');
 const touchy = window.matchMedia && matchMedia('(pointer:coarse)').matches;
 const ICONS = {
   axe: '<path d="M20 44 L36 14" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M20 44 L36 14" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M30 9 C40 6 49 12 49 22 C43 20 37 21 33 24 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
@@ -1274,9 +1357,10 @@ const ICONS = {
   pickup: '<rect x="9" y="30" width="36" height="14" rx="4" fill="#fff0b3" stroke="#4a2850" stroke-width="3"/><path d="M27 27 V8 M18 16 L27 7 L36 16" fill="none" stroke="#4a2850" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
   check: '<path d="M12 28 L23 39 L43 15" fill="none" stroke="#4a2850" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>',
   bonk: '<path d="M27 4 L32 17 L46 12 L38 24 L50 32 L35 34 L37 49 L27 39 L17 49 L19 34 L4 32 L16 24 L8 12 L22 17 Z" fill="#ffc93d" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M22 25 L25 29 M32 25 L29 29" stroke="#4a2850" stroke-width="3" stroke-linecap="round"/>',
-  chest: '<rect x="8" y="27" width="38" height="20" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><path d="M19 27 V47 M35 27 V47" stroke="#c98a5a" stroke-width="3"/><path d="M6 20 C6 4 48 4 48 20 Z" transform="rotate(-14 8 20)" fill="#ff9478" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><circle cx="27" cy="30" r="3.5" fill="#ffc93d" stroke="#4a2850" stroke-width="2"/>'
+  chest: '<rect x="8" y="27" width="38" height="20" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><path d="M19 27 V47 M35 27 V47" stroke="#c98a5a" stroke-width="3"/><path d="M6 20 C6 4 48 4 48 20 Z" transform="rotate(-14 8 20)" fill="#ff9478" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><circle cx="27" cy="30" r="3.5" fill="#ffc93d" stroke="#4a2850" stroke-width="2"/>',
+  sleep: '<path d="M25 8 A17 17 0 1 0 44 33 A13 13 0 1 1 25 8 Z" fill="#fff0b3" stroke="#4a2850" stroke-width="3.2" stroke-linejoin="round"/><path d="M33 9 H42 L33 19 H42 M43 23 H49 L43 30 H49" fill="none" stroke="#4a2850" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
 };
-const LABEL = { axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up', bonk: 'Bonk', chest: 'Open chest' };
+const LABEL = { axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up', bonk: 'Bonk', chest: 'Open chest', sleep: 'Sleep' };
 // pictures of items, for the bar, the chest and the workbench
 const big = inner => '<g transform="translate(2 2) scale(1.47)">' + inner + '</g>';
 const ITEM_SVG = {
@@ -1291,6 +1375,7 @@ const ITEM_SVG = {
   axe2: '<path d="M20 46 L34 14" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M20 46 L34 14" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M27 7 C40 3 51 11 50 24 C43 21 36 22 30 26 Z" fill="#c3bfd6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M42 14 L45 17 L42 20 L39 17 Z" fill="#ff9cd0" stroke="#4a2850" stroke-width="1.8"/>',
   fence: '<path d="M5 22 H49 M5 34 H49" stroke="#4a2850" stroke-width="7" stroke-linecap="round"/><path d="M5 22 H49 M5 34 H49" stroke="#fff1e0" stroke-width="3.5" stroke-linecap="round"/><path d="M12 46 V16 L16 11 L20 16 V46 Z M34 46 V16 L38 11 L42 16 V46 Z" fill="#fff1e0" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
   lamp: '<circle cx="27" cy="18" r="13" fill="#ff7fbf" opacity=".28"/><path d="M27 30 V47 M20 48 H34" stroke="#4a2850" stroke-width="4.5" stroke-linecap="round"/><path d="M17 12 L27 5 L37 12 Z" fill="#8b6a9a" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><rect x="19" y="12" width="16" height="17" rx="3" fill="#fff6ee" stroke="#4a2850" stroke-width="3"/><path d="M27 14 L31 20 L27 27 L23 20 Z" fill="#ff7fbf" stroke="#4a2850" stroke-width="2"/>',
+  bed: '<path d="M8 22 C8 9 24 6 27 6 C30 6 46 9 46 22 Z" fill="#ffc2ae" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M27 7 L25 13 L29 17 L27 22" fill="none" stroke="#4a2850" stroke-width="2"/><rect x="8" y="20" width="38" height="27" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><rect x="12" y="23" width="30" height="8" rx="4" fill="#fff" stroke="#4a2850" stroke-width="2.5"/><path d="M11 33 H43 V42 C43 44 41 45 39 45 H15 C13 45 11 44 11 42 Z" fill="#ff94c2" stroke="#4a2850" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 36 H43" stroke="#fff6ee" stroke-width="2.5"/>',
   crate: '<rect x="10" y="12" width="34" height="32" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><path d="M10 28 H44 M27 12 V44" stroke="#4a2850" stroke-width="2.5"/>'
 };
 const itemSvg = id => '<svg viewBox="0 0 54 54" aria-hidden="true">' + (ITEM_SVG[id] || ITEM_SVG.crate) + '</svg>';
@@ -1388,8 +1473,9 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
   if (menuOpen) {
     if (chestOpen) { if (k === 'q' && !e.repeat) quickStackNow(); }
-    else if (/^[1-9]$/.test(k)) { const id = L.RECIPES[+k - 1]; if (id) craftItem(id); }
-    if (k === 'escape' || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) closeSheet();
+    else if (/^[1-9]$/.test(k)) { const id = L.recipesIn(craftTab)[+k - 1]; if (id) craftItem(id); }
+    else if ((k === 'arrowleft' || k === 'arrowright' || k === 'tab') && !e.repeat) { e.preventDefault(); stepTab(k === 'arrowleft' || e.shiftKey ? -1 : 1); }
+    if (k === 'escape' || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k) || (chestOpen && (k === 'arrowleft' || k === 'arrowright'))) closeSheet();
   } else if (k === 'b' && !e.repeat) setBuild(!build.on);
   else if (k === 'escape' && build.on) setBuild(false);
   else if (/^[1-9]$/.test(k) && +k <= bar.length && !e.repeat) tapSlot(+k - 1);
@@ -1399,7 +1485,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 function moveInput() {
-  if (menuOpen) return { x: 0, y: 0, m: 0 };
+  if (menuOpen || sleepT >= 0) return { x: 0, y: 0, m: 0 };
   let x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
   if (x || y) { const d = Math.hypot(x, y); return { x: x / d, y: y / d, m: 1 }; }
@@ -1419,10 +1505,11 @@ const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 
 // clouds ride along with the camera, drifting slowly
 const cloudG = new THREE.Group(); scene.add(cloudG);
+const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const clouds = [];
 for (let i = 0; i < 8; i++) {
   const g = new THREE.Group();
-  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2 + Math.random(), 1), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(k * 1.5 - 2, Math.random() * 0.6, Math.random() - 0.5); g.add(m); }
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2 + Math.random(), 1), cloudMat); m.position.set(k * 1.5 - 2, Math.random() * 0.6, Math.random() - 0.5); g.add(m); }
   const a = Math.random() * Math.PI * 2, d = 36 + Math.random() * 22;
   g.position.set(Math.cos(a) * d, 7 + Math.random() * 3, -30 + Math.sin(a) * d * 1.2); cloudG.add(g); clouds.push(g);
 }
@@ -1439,21 +1526,28 @@ function start(d) {
     const p = placeItem(q.id, q.isl, q.c, q.r, false);
     if (p.store && q.store) q.store.forEach(x => { if (x && x.id && x.n > 0) L.addTo(p.store, x.id, x.n | 0); });
   });
+  const hg = islands[0].g;
+  (d.grown || []).forEach(q => { if (L.groundOf(hg, q.c, q.r) === 'grass' && !L.isSolid(hg, q.c, q.r) && trees.filter(t => t.extra).length < C.EXTRA_TREES) addTree(q.c, q.r, q.young); });
+  if (d.glimmer && L.groundOf(hg, d.glimmer.c, d.glimmer.r) === 'grass' && !L.isSolid(hg, d.glimmer.c, d.glimmer.r)) setGlimmer(d.glimmer, d.glimmer.left);
+  (d.finds || []).slice(0, C.FINDS_MAX).forEach(q => { if (L.ITEMS[q.id] && islands[q.isl]) { const p = spawnDrop(q.id, +q.x, L.HEIGHT.sand + 0.25, +q.z, 0, 0, 0, q.isl | 0); p.find = true; } });
   setupCrabs(); renderBar();
   showTool();
-  if (d.day > 1) { clock.day = d.day | 0; clock.t = +d.t || 0; layoutPebble(clock.day); }
+  if (d.day > 1 || d.t > 0) { clock.day = Math.max(1, d.day | 0); clock.t = Math.min(C.DAY - 0.01, Math.max(0, +d.t || 0)); layoutPebble(clock.day); }
   if (d.isl === PEBBLE) { const I = islands[PEBBLE]; standAt(PEBBLE, I.dockEnd.x - I.out.x * T, I.dockEnd.z - I.out.z * T * 1.5); placeBoat(PEBBLE); }
   else { const s = islands[0].g.marks['@'][0], p = L.center(islands[0].g, s.c, s.r); standAt(0, p.x, p.z); placeBoat(0); }
   camPos.copy(actor.pos).add(CAM_WALK); camLook.copy(actor.pos);
   showDay();
   showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ bar: L.cloneSlots(bar), kit: { tools: kit.tools }, placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined })), isl: actor.isl, day: clock.day, t: clock.t })); } catch (e) { }
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ bar: L.cloneSlots(bar), kit: { tools: kit.tools }, placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined })), isl: actor.isl, day: clock.day, t: clock.t,
+    grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
+    glimmer: glimmer && glimmer.cell ? { c: glimmer.cell.c, r: glimmer.cell.r, left: glimmer.s.left } : null,
+    finds: drops.filter(q => q.alive && q.find && !q.mag).map(q => ({ id: q.item, isl: q.isl, x: +q.x.toFixed(2), z: +q.z.toFixed(2) })) })); } catch (e) { }
   requestAnimationFrame(frame);
 }
 
 /* ---------------- actions ---------------- */
 const hittables = () => trees.concat(rocks, crabs);
-function canHit(h) { return h.kind === 'tree' ? h.s.state === 'up' : h.kind === 'crab' ? h.s.hp > 0 && h.grow >= 1 : h.cell && h.s.left > 0; }
+function canHit(h) { return h.kind === 'tree' ? h.s.state === 'up' && !h.young : h.kind === 'crab' ? h.s.hp > 0 && h.grow >= 1 : h.cell && h.s.left > 0; }
 function nearestHit() {
   let best = null, bd = C.REACH;
   for (const h of hittables()) {
@@ -1489,17 +1583,19 @@ function nearDock() {
 }
 function pickTarget() {
   if (actor.mode !== 'walk') return null;
-  return [nearestHit(), nearDock(), nearBench(), nearChest()].filter(Boolean).sort((p, q) => p.d - q.d)[0] || null;
+  return [nearestHit(), nearDock(), nearBench(), nearChest(), nearBed()].filter(Boolean).sort((p, q) => p.d - q.d)[0] || null;
 }
 const toolFor = k => k === 'rock' ? 'pick' : 'axe';
 function face(h) { actor.yaw = Math.atan2(h.x - actor.pos.x, h.z - actor.pos.z); }
 function doAction() {
+  if (sleepOn()) return;
   if (menuOpen) { closeSheet(); return; }
   if (actor.mode !== 'walk') return;
   if (build.on) { buildAct(); return; }
   if (!swing.on && target && target.kind === 'boat') { board(); return; }
   if (!swing.on && target && target.kind === 'bench') { openCraft(target.b); return; }
   if (!swing.on && target && target.kind === 'chest') { openChest(target.q); return; }
+  if (!swing.on && target && target.kind === 'bed') { goSleep(); return; }
   const r = L.press(swing);
   if (r === 'start') {
     swingTarget = target && target.h ? target.h : null;
@@ -1626,12 +1722,131 @@ function arrive(dest) {
 }
 
 /* ---------------- the day ---------------- */
-function showDay() { dayEl.textContent = 'Day ' + clock.day; dayFill.style.width = (clock.t / C.DAY * 100).toFixed(1) + '%'; }
+/* The sky runs on the game clock: 10 minutes of sun, 5 of night, and you can play straight through.
+   The camera looks down at the island, so the sun and moon ride across the little sky in the corner;
+   the light, its colour and every shadow follow them round. */
+let skyNow = L.sky(clock), lightNow = L.lightDir(0.3), nightShown = -1, fadeCol = '';
+const skyCol = new THREE.Color(), COL = {
+  hemi: new THREE.Color(0xffffff), hemiN: new THREE.Color(0xa3a8ff), gnd: new THREE.Color(0x9ab7a0), gndN: new THREE.Color(0x4f4a80),
+  noon: new THREE.Color(0xfff2dd), gold: new THREE.Color(0xffb27a), moon: new THREE.Color(0xbcc8ff),
+  sky: new THREE.Color(P.sky), skyN: new THREE.Color(0x3a4478), dusk: new THREE.Color(0xffc4a8), cloud: new THREE.Color(0xffffff), cloudN: new THREE.Color(0x8a8fc4)
+};
+function applySky() {
+  const k = skyNow = L.sky(clock), D = k.day;
+  hemi.color.copy(COL.hemiN).lerp(COL.hemi, D); hemi.groundColor.copy(COL.gndN).lerp(COL.gnd, D); hemi.intensity = 0.5 + 0.1 * D;
+  if (!k.night) { sun.color.copy(COL.noon).lerp(COL.gold, k.warm); sun.intensity = 0.85 * D; }
+  else { sun.color.copy(COL.moon); sun.intensity = 0.4 * k.moon; }
+  lightNow = L.lightDir(k.u);
+  skyCol.copy(COL.skyN).lerp(COL.sky, D); if (!k.night) skyCol.lerp(COL.dusk, k.warm * 0.4 * D);
+  scene.background.copy(skyCol); scene.fog.color.copy(skyCol);
+  cloudMat.color.copy(COL.cloudN).lerp(COL.cloud, D);
+  const nk = Math.round((1 - D) * 100) / 100;
+  if (nk !== nightShown) {
+    nightShown = nk; nightEl.style.opacity = nk.toFixed(2);
+    const fc = '#' + skyCol.getHexString(); if (fc !== fadeCol && !sleepOn()) { fadeCol = fc; fadeEl.style.background = fc; }
+  }
+  if (k.night && sleepT < 0 && actor.mode === 'walk' && !menuOpen)
+    tellOnce('night', placed.some(q => q.id === 'bed') ? 'Night time. Sleep in your bed to skip to morning, or keep playing' : 'Night time. Make a bed at the workbench to sleep through it, or keep playing', 5);
+}
+function showDay() {
+  const k = L.sky(clock), a = Math.PI * (1 - k.u);
+  dayEl.textContent = 'Day ' + clock.day;
+  orbEl.setAttribute('transform', `translate(${(30 + 22 * Math.cos(a)).toFixed(1)} ${(26 - 16 * Math.sin(a)).toFixed(1)})`);
+  sunOrb.style.display = k.night ? 'none' : ''; moonOrb.style.display = k.night ? '' : 'none';
+  starsEl.setAttribute('opacity', k.night ? 1 : 0); dayPill.classList.toggle('night', k.night);
+  dayPill.setAttribute('aria-label', 'Day ' + clock.day + ', ' + (k.night ? 'night' : k.u < 0.3 ? 'morning' : k.u < 0.7 ? 'afternoon' : 'evening'));
+}
+
+/* ---------------- a new day: at sunrise, a little is new on the home island ----------------
+   Shells wash up on the beach, sometimes a sapling sprouts (a tree by the next sunrise), sometimes a
+   glimmer rock with crystal turns up (gone by the next sunrise). All on game days, never the real date. */
+let glimmer = null;
+const isStart = (g, c, r) => ['@', 'W'].some(m => (g.marks[m] || []).some(k => Math.abs(k.c - c) <= 1 && Math.abs(k.r - r) <= 1));
+function addTree(c, r, young) {
+  const I = islands[0], t = makeTree(I, 0, { c, r });
+  t.extra = true; t.young = !!young; t.sap = young ? 0 : 1;
+  if (young) { t.pivot.scale.setScalar(0.01); t.grow = 1; }
+  trees.push(t); L.setSolid(I.g, c, r, true);
+  return t;
+}
+function setGlimmer(k, left) {
+  const g = islands[0].g;
+  if (glimmer && glimmer.cell) { L.setSolid(g, glimmer.cell.c, glimmer.cell.r, false); glimmer.cell = null; glimmer.root.visible = false; }
+  if (!k) return;
+  if (!glimmer) { glimmer = makeRock(0, 'crystal'); glimmer.rare = true; rocks.push(glimmer); }
+  placeRock(glimmer, k);
+  if (left !== undefined) glimmer.s.left = Math.max(0, Math.min(glimmer.s.max, left | 0));
+}
+function islandNews() {
+  const I = islands[0], g = I.g, news = [];
+  // yesterday's saplings are trees now
+  trees.forEach(t => { if (t.young) { t.young = false; t.grow = 0; t.pivot.scale.setScalar(0.01); if (actor.isl === 0) for (let i = 0; i < 6; i++) spawn('leaf', t.x, L.HEIGHT.grass + 0.5, t.z, (Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2, 1, t.leafCol); } });
+  setGlimmer(null);
+  const here = actor.isl === 0 ? L.cellAt(g, actor.pos.x, actor.pos.z) : null;
+  const awayFromYou = (c, r) => !here || Math.abs(here.c - c) + Math.abs(here.r - r) > 2;
+  const crabOn = (c, r) => crabs.some(cr => cr.isl === 0 && cr.s.hp > 0 && (k => k.c === c && k.r === r)(L.cellAt(g, cr.x, cr.z)));
+  const beach = L.beachTiles(g, 1, g.marks.D, 2).filter(k => L.groundOf(g, k.c, k.r) === 'sand');
+  const open = []; for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) if (L.groundOf(g, c, r) === 'grass') open.push({ c, r });
+  const start = g.marks['@'][0], before = L.reachCount(g, start.c, start.r);
+  const fits = (c, r) => {
+    if (L.isSolid(g, c, r) || !awayFromYou(c, r) || crabOn(c, r)) return false;
+    if (L.groundOf(g, c, r) === 'sand') return true; // shells lie on the sand; they don't block anything
+    if (!L.spaced(g, c, r) || isStart(g, c, r) || placedAt(0, c, r)) return false;
+    // a new tree or rock must never wall anything off or cut the way to the dock
+    L.setSolid(g, c, r, true);
+    const ok = L.reachCount(g, start.c, start.r) === before - 1 && !!L.path(g, start, I.dockCell);
+    L.setSolid(g, c, r, false);
+    return ok;
+  };
+  const finds = drops.filter(d => d.alive && d.find && d.isl === 0).length, extra = trees.filter(t => t.extra).length;
+  const m = L.morning(clock.day, beach, open, fits, { finds, trees: extra });
+  m.shells.forEach(k => { const p = L.center(g, k.c, k.r), d = spawnDrop(k.id, p.x + (Math.random() - 0.5) * 0.8, L.HEIGHT.sand + 0.25, p.z + (Math.random() - 0.5) * 0.8, 0, 0, 0, 0); d.find = true; });
+  if (m.shells.length) news.push(m.shells.length + (m.shells.length === 1 ? ' shell' : ' shells') + ' washed up');
+  if (m.sapling) { addTree(m.sapling.c, m.sapling.r, true); news.push('a sapling sprouted'); }
+  if (m.rare) { setGlimmer(m.rare); news.push('a glimmer rock turned up'); }
+  return news;
+}
+let newsOff = false; // tests switch the sunrise news off to keep the run predictable
 function newDay() {
   Sfx.dawn();
-  rocks.forEach(rk => { if (rk.isl === 0 && L.refillRock(rk.s)) { rk.show = 0.2; spawn('star', rk.x, rk.root.position.y + 1, rk.z, 0, 2, 0, 0.6); } });
+  rocks.forEach(rk => { if (rk.isl === 0 && !rk.rare && L.refillRock(rk.s)) { rk.show = 0.2; spawn('star', rk.x, rk.root.position.y + 1, rk.z, 0, 2, 0, 0.6); } });
   if (actor.isl === PEBBLE) pebbleStale = true; else layoutPebble(clock.day);
-  popText('Day ' + clock.day + '! Rocks refilled', new THREE.Vector3(actor.pos.x, actor.pos.y + 2.2, actor.pos.z), true);
+  const news = newsOff ? [] : islandNews();
+  popText('Day ' + clock.day + '!', new THREE.Vector3(actor.pos.x, actor.pos.y + 2.2, actor.pos.z), true);
+  if (news.length) { const t = news.join(', '); showHint('New on your island: ' + t.charAt(0) + t.slice(1), 4.5); }
+  dayShown = -1;
+}
+
+/* ---------------- the bed: sleep through the night ---------------- */
+let sleepT = -1, slept = false;
+const sleepOn = () => sleepT >= 0;
+function nearBed() {
+  let best = null;
+  for (const q of placed) {
+    if (q.id !== 'bed' || q.isl !== actor.isl) continue;
+    const d = Math.hypot(q.obj.position.x - actor.pos.x, q.obj.position.z - actor.pos.z);
+    if (d < C.BENCH_REACH + 0.3 && (!best || d < best.d)) best = { kind: 'bed', q, d };
+  }
+  return best;
+}
+function goSleep() {
+  if (sleepOn()) return false;
+  if (!L.isNight(clock)) { Sfx.nope(); buzz(10); showHint('You can sleep once it gets dark', 2.4); return false; }
+  sleepT = 0; slept = false; L.cancelQueue(swing); hideHint();
+  if (joy.id !== null) joyEnd({ pointerId: joy.id });
+  fadeEl.style.background = '#2c2858'; Sfx.open(); buzz(12);
+  return true;
+}
+function stepSleep(dt) {
+  if (!sleepOn()) return;
+  sleepT += dt;
+  if (sleepT >= 1.1 && !slept) { slept = true; if (L.sleep(clock)) newDay(); }
+  const f = sleepT < 0.8 ? sleepT / 0.8 : sleepT < 1.6 ? 1 : Math.max(0, 1 - (sleepT - 1.6) / 0.9);
+  fadeEl.style.opacity = f.toFixed(3);
+  if (sleepT >= 2.5) {
+    sleepT = -1; fadeEl.style.opacity = '0'; fadeCol = '#' + skyCol.getHexString(); fadeEl.style.background = fadeCol;
+    popText('Good morning!', new THREE.Vector3(actor.pos.x, actor.pos.y + 2.8, actor.pos.z), true);
+  }
 }
 
 /* ---------------- the workbench: crafting ---------------- */
@@ -1649,13 +1864,37 @@ function closeSheet() {
   menuOpen = false; craftEl.classList.add('hide'); chestEl.classList.add('hide');
   if (chestOpen) { chestOpen = null; Sfx.shut(); }
   renderBar();
-  if (hasPlaceable() && !build.on && canBuildHere()) tellOnce('buildTip', touchy ? 'Tap a fence or lamp in your bar to place it' : 'Press B, or tap it in your bar, to place what you made', 5);
+  if (hasPlaceable() && !build.on && canBuildHere()) tellOnce('buildTip', touchy ? 'Tap what you made in your bar to place it' : 'Press B, or tap it in your bar, to place what you made', 5);
 }
 const closeCraft = closeSheet;
-function openCraft(b) { menuBench = b || benches[0]; openSheet(craftEl); renderCraft(); }
+const tabsEl = $('tabs');
+let craftTab = L.CATS[0].id;
+const tabReady = cat => L.recipesIn(cat).some(id => L.craftCheck(bar, kit, id) === 'ok');
+function openCraft(b) {
+  menuBench = b || benches[0];
+  // open on the tab you used last if you can make something there, else the first tab where you can
+  if (!tabReady(craftTab)) { const t = L.CATS.find(k => tabReady(k.id)); if (t) craftTab = t.id; }
+  openSheet(craftEl); renderCraft();
+}
+function setTab(cat) {
+  if (!L.CATS.some(k => k.id === cat)) return;
+  if (cat !== craftTab) { craftTab = cat; Sfx.pop(2); buzz(6); cardsEl.scrollTop = 0; }
+  renderCraft();
+}
+function stepTab(d) { const i = L.CATS.findIndex(k => k.id === craftTab), n = L.CATS.length; setTab(L.CATS[(i + d + n) % n].id); }
 function renderCraft() {
+  tabsEl.innerHTML = '';
+  L.CATS.forEach(k => {
+    const b = document.createElement('button');
+    b.className = 'tab' + (k.id === craftTab ? ' on' : ''); b.dataset.cat = k.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k.id === craftTab);
+    b.innerHTML = k.name + (tabReady(k.id) && k.id !== craftTab ? '<i title="You can make something here"></i>' : '');
+    b.setAttribute('aria-label', k.name + (tabReady(k.id) ? ', something ready to craft' : ''));
+    b.addEventListener('click', () => setTab(k.id));
+    tabsEl.appendChild(b);
+  });
   cardsEl.innerHTML = '';
-  L.RECIPES.forEach((id, i) => {
+  const list = L.recipesIn(craftTab);
+  list.forEach(id => {
     const it = L.CATALOG[id], why = L.craftCheck(bar, kit, id), card = document.createElement('div');
     card.className = 'card'; card.dataset.id = id;
     const cost = Object.keys(it.cost).map(k => { const n = L.countOf(bar, k); return `<span class="${n < it.cost[k] ? 'low' : ''}">${itemSvg(k)}${Math.min(n, it.cost[k])}/${it.cost[k]}</span>`; }).join('');
@@ -1667,7 +1906,8 @@ function renderCraft() {
     btn.addEventListener('click', () => craftItem(id));
     card.appendChild(btn); cardsEl.appendChild(card);
   });
-  footEl.textContent = touchy ? '' : 'Press 1 to ' + L.RECIPES.length + ' to craft. Esc to close';
+  if (!list.length) cardsEl.innerHTML = '<div class="empty">Nothing here yet</div>';
+  footEl.textContent = touchy ? '' : 'Press 1 to ' + Math.max(1, list.length) + ' to craft, left and right arrows for tabs. Esc to close';
 }
 function craftItem(id) {
   const r = L.craft(bar, kit, id);
@@ -1788,7 +2028,7 @@ const aimFill = new THREE.Mesh(new THREE.PlaneGeometry(T * 0.8, T * 0.8), new TH
 aimEdge.rotation.x = aimFill.rotation.x = -Math.PI / 2; aimFill.position.y = 0.006; aimG.add(aimEdge, aimFill);
 const ghosts = {};
 function ghostOf(id) { if (!ghosts[id]) { ghosts[id] = makeLook(id, true); ghosts[id].visible = false; scene.add(ghosts[id]); } return ghosts[id]; }
-const WHY = { water: "Can't build on water", dock: 'Keep the dock clear', taken: 'Something is already there', you: 'Step back a little first', trap: 'That would block your way to the dock', empty: 'Pick something to place from your bar', none: 'Nothing to place. Craft a fence, lamp or chest at the workbench', crab: 'A crab is in the way' };
+const WHY = { water: "Can't build on water", dock: 'Keep the dock clear', taken: 'Something is already there', you: 'Step back a little first', trap: 'That would block your way to the dock', empty: 'Pick something to place from your bar', none: 'Nothing to place. Craft something at the workbench', crab: 'A crab is in the way' };
 function stepBuild(dt, tt) {
   for (const id in ghosts) ghosts[id].visible = false;
   build.sel = selId();
@@ -1796,7 +2036,11 @@ function stepBuild(dt, tt) {
     if (q.pop < 1) { q.pop = Math.min(1, q.pop + dt * 3.5); const k = q.pop; q.obj.scale.setScalar(Math.max(0.01, 1 + Math.sin(k * Math.PI) * 0.22 - (1 - k) * (1 - k))); }
     else q.obj.scale.setScalar(1);
     const gl = q.obj.userData.glow;
-    if (gl) { const w = 0.5 + 0.5 * Math.sin(tt * 2 + q.c); gl.halo.material.opacity = 0.16 + w * 0.14; gl.halo.scale.setScalar(0.9 + w * 0.2); gl.pool.material.opacity = 0.12 + w * 0.08; }
+    if (gl) { // lamps glow brighter, and light a wider pool, after dark
+      const w = 0.5 + 0.5 * Math.sin(tt * 2 + q.c), nk = 1 - skyNow.day;
+      gl.halo.material.opacity = 0.16 + w * 0.14 + nk * 0.2; gl.halo.scale.setScalar(0.9 + w * 0.2 + nk * 0.35);
+      gl.pool.material.opacity = 0.12 + w * 0.08 + nk * 0.22; gl.pool.scale.setScalar(1 + nk * 0.9);
+    }
   }
   if (!build.on || actor.mode !== 'walk' || actor.isl !== 0) { aimG.visible = false; build.cell = null; build.why = ''; build.here = null; return; }
   const I = islands[0], g = I.g, k = L.frontCell(g, actor.pos.x, actor.pos.z, actor.yaw), here = placedAt(0, k.c, k.r);
@@ -1946,7 +2190,8 @@ function stepTrees(dt) {
       // axis is in world space; root has a yaw, so convert
       const local = t.axis.clone().applyAxisAngle(yAxis, -t.root.rotation.y);
       t.pivot.quaternion.setFromAxisAngle(local, ang);
-      if (t.grow < 1) { t.grow = Math.min(1, t.grow + dt * 1.6); const g = t.grow; t.pivot.scale.setScalar(1 + Math.sin(g * Math.PI) * 0.15 - (1 - g) * (1 - g)); }
+      if (t.young) { if (t.sap < 1) { t.sap = Math.min(1, t.sap + dt * 1.4); t.pivot.scale.setScalar(Math.max(0.01, 0.36 * (1 + Math.sin(t.sap * Math.PI) * 0.25 - (1 - t.sap) * (1 - t.sap)))); } }
+      else if (t.grow < 1) { t.grow = Math.min(1, t.grow + dt * 1.6); const g = t.grow; t.pivot.scale.setScalar(1 + Math.sin(g * Math.PI) * 0.15 - (1 - g) * (1 - g)); }
     } else if (t.s.state === 'down') {
       const blocked = actor.isl === t.isl && Math.hypot(actor.pos.x - t.x, actor.pos.z - t.z) < 1.6;
       if (L.tickTree(t.s, dt, blocked)) regrow(t);
@@ -2015,6 +2260,7 @@ function stepDrops(dt) {
         continue;
       }
     } else {
+      if (d.find && Math.random() < dt * 0.7) spawn('star', d.x + (Math.random() - 0.5) * 0.4, d.y + 0.35, d.z + (Math.random() - 0.5) * 0.4, 0, 1.2, 0, 0.5);
       d.vy -= 18 * dt;
       let nx = d.x + d.vx * dt, nz = d.z + d.vz * dt;
       // keep drops on land and out of blocked tiles
@@ -2054,6 +2300,12 @@ function updateButton() {
     setIcon('chest', 'ready');
     return;
   }
+  if (target && target.kind === 'bed' && !swing.on) {
+    const dark = L.isNight(clock);
+    setIcon('sleep', dark && !sleepOn() ? 'ready' : 'idle');
+    if (dark) tellOnce('bedTip', (touchy ? 'Tap the moon' : 'Press Space') + ' to sleep until morning', 3.5);
+    return;
+  }
   if (target && target.kind === 'boat' && !swing.on) {
     setIcon('anchor', 'ready');
     tellOnce('boat', (touchy ? 'Tap the anchor' : 'Press Space') + ' to sail to ' + islands[actor.isl === 0 ? PEBBLE : 0].name, 3.5);
@@ -2080,7 +2332,7 @@ function stepCamera(dt) {
   camera.position.x += (Math.random() - 0.5) * amp; camera.position.y += (Math.random() - 0.5) * amp; camera.position.z += (Math.random() - 0.5) * amp;
   camera.lookAt(camLook);
   shake = Math.max(0, shake - dt * 2.6);
-  sun.position.copy(camLook).add(new THREE.Vector3(12, 25, 9)); sun.target.position.copy(camLook);
+  sun.position.copy(camLook).addScaledVector(lightNow, 30); sun.target.position.copy(camLook);
   sea.position.set(camLook.x, 0, camLook.z); cloudG.position.set(camLook.x, 0, camLook.z);
 }
 
@@ -2099,6 +2351,7 @@ function frame(now) {
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
   if (document.hidden) return;
   if (L.tickClock(clock, dt)) newDay();
+  stepSleep(dt); applySky();
   if (Math.floor(clock.t) !== dayShown) { dayShown = Math.floor(clock.t); showDay(); }
   for (const ev of L.step(swing, dt)) {
     if (ev === 'impact') onImpact();
@@ -2110,7 +2363,7 @@ function frame(now) {
   }
   stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepCamera(dt);
   const tt = now / 1000;
-  foamMat.opacity = 0.45 + Math.sin(tt * 0.9) * 0.18;
+  foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
   renderer.render(scene, camera);
 }
@@ -2118,7 +2371,8 @@ window.__ui = { actor, trees, rocks, drops, swing, islands, boat, clock, bar, ki
   openCraft, closeCraft, closeSheet, craftItem, setBuild, tapSlot, gain, openChest, moveStack, quickStackNow, pickUp, bonkCrab, renderBar, spawnDrop, placeItem,
   clearBar() { bar.fill(null); renderBar(); },
   get sel() { return sel; }, get chestOpen() { return chestOpen; }, get menuOpen() { return menuOpen; }, get voyage() { return voyage; }, get target() { return target; },
-  set crabPause(v) { crabPause = v; }, set crabRand(f) { crabRand = f; }, newDay, layoutPebble };
+  set crabPause(v) { crabPause = v; }, set crabRand(f) { crabRand = f; }, newDay, layoutPebble,
+  set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree };
 
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
