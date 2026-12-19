@@ -41,7 +41,7 @@ q=L.newQuests();out=L.questEvent(q,'craft');assert(out.some(o=>o.type==='goal'&&
 assert.strictEqual(L.readyCount(q),1);assert.strictEqual(L.claimGoal(q,'maker'),30);assert.strictEqual(L.claimGoal(q,'maker'),0,'no double stamping');
 L.questEvent(q,'craft',99);assert.strictEqual(L.goalTier(q,L.GOALS.find(g=>g.id==='maker')),4,'100 crafts: all 4 tiers');
 assert.deepStrictEqual([L.claimGoal(q,'maker'),L.claimGoal(q,'maker'),L.claimGoal(q,'maker'),L.claimGoal(q,'maker')],[100,300,1000,0],'one stamp per tap, top tier pays extra');
-assert.deepStrictEqual(L.GOALS.map(g=>g.name+' '+g.at.join('/')),['Lumberjack 5/25/100/500','Rock Hound 5/25/100/500','Crab Wrangler 3/10/50/200','Maker 1/5/25/100','Rainbow Leaper 1/10/50/200','Starflower Picker 5/20/100/300']);
+assert.deepStrictEqual(L.GOALS.map(g=>g.name+' '+g.at.join('/')),['Lumberjack 5/25/100/500','Rock Hound 5/25/100/500','Crab Wrangler 3/10/50/200','Maker 1/5/25/100','Rainbow Leaper 1/10/50/200','Starflower Picker 5/20/100/300','Camp Cook 1/10/50/200']);
 // riding counts metres
 q=L.newQuests();q.tasks=[{k:'ride',need:200,have:0,pay:20,done:false,x2:false}];L.questEvent(q,'ride',150.4);assert(!q.tasks[0].done);L.questEvent(q,'ride',60);assert(q.tasks[0].done&&q.tasks[0].have===200);
 assert(/Ride 200 m on Clover/.test(L.taskText(q.tasks[0],'Clover'))&&/Chop down a tree/.test(L.taskText({k:'tree',need:1}))&&/Leap the river on X 3 times/.test(L.taskText({k:'jump',need:3},'X')));
@@ -52,7 +52,7 @@ assert(q.stamps.lumber===1&&q.stamps.maker===0,'stamps clamped to what the count
 assert(q.tasks.length===1&&q.tasks[0].done&&q.tasks[0].have===3&&q.tasks[0].x2&&q.tasks[0].pay===30,'only good tasks kept');
 assert.strictEqual(L.questsFrom(null).hs,0);assert.strictEqual(L.questsFrom('x').tasks.length,0);
 // ---- in the game ----
-const g=boot({});const {ui,doc,frame}=g;ui.crabPause=true;ui.newsOff=true;ui.uni.meetT=-1e9;
+const g=boot({});const {ui,doc,frame}=g;ui.crabPause=true;ui.newsOff=true;ui.flintOff=true;ui.uni.meetT=-1e9;
 const pb=doc.getElementById('phoneb');
 assert(!pb.classList.contains('hide')&&!doc.getElementById('hsp').classList.contains('hide'),'phone button and Horseshoes show');
 assert.strictEqual(doc.getElementById('hsn').textContent,'0');assert.strictEqual(ui.quests.tasks.length,5,'a new island starts with 5 tasks');
@@ -97,7 +97,7 @@ ui.gain?ui.gain('wood',6):null;ui.openCraft(ui.benches[0]);ui.setTab('outdoor');
 const fb=doc.querySelector('#cards .card[data-id="fence"] button');assert(fb&&!fb.disabled,'can make a fence');fb.click();ui.closeSheet();frame(2);
 assert.strictEqual(ui.quests.counts.craft,1);assert(L.readyCount(ui.quests)>=1,'Maker stamp waiting');
 g.key('t',true);g.key('t',false);doc.getElementById('appg').click();
-assert.strictEqual(doc.querySelectorAll('#pgoalsl .goal').length,6,'6 goals');
+assert.strictEqual(doc.querySelectorAll('#pgoalsl .goal').length,7,'7 goals');
 const mk=doc.querySelector('#pgoalsl .goal[data-id="maker"]');assert(mk.classList.contains('ready')&&mk.querySelector('.stamp.wait'),'Maker ready to stamp');
 const before=ui.quests.hs;mk.click();assert.strictEqual(ui.quests.hs,before+30,'stamp pays 30');
 const mk2=doc.querySelector('#pgoalsl .goal[data-id="maker"]');assert(mk2.querySelectorAll('.stamp.on').length===1&&mk2.querySelector('.stamp.got')&&!mk2.classList.contains('ready'),'one stamp, inked');

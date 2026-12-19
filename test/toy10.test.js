@@ -1,0 +1,122 @@
+// Toy 10: fire and food. Flint from any rock, a campfire to craft and place, cooking crab meat and brewing
+// starflower tea on it, eating from the bar (no hunger: food heals, tea makes your unicorn gallop faster).
+const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('assert');
+const file=process.argv[2],ex=require('./extract'),THREE=require('three');
+THREE.WebGLRenderer=class{constructor(){this.shadowMap={};}setPixelRatio(){}setSize(){}render(s){s.updateMatrixWorld();}};
+function boot(data){
+  const html=fs.readFileSync(file,'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
+  const dom=new JSDOM(html,{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
+  w.THREE=THREE;w.matchMedia=()=>({matches:false});let cb=null,now=0,snap=null;w.requestAnimationFrame=f=>{cb=f;};
+  const errs=[];w.addEventListener('error',e=>errs.push(e.message));
+  w.claude={hot:{data,snapshot:f=>{snap=f;}}};
+  w.eval(ex(file,'logic'));w.eval(ex(file,'main'));
+  const frame=(n=1)=>{for(let i=0;i<n;i++){now+=16;const f=cb;cb=null;f(now);}};
+  frame(5);
+  return {w,ui:w.__ui,doc:w.document,errs,frame,key:(k,d)=>w.dispatchEvent(new w.KeyboardEvent(d?'keydown':'keyup',{key:k})),snap:()=>JSON.parse(JSON.stringify(snap()))};
+}
+const L=(()=>{const m={exports:{}};new Function('module',ex(file,'logic'))(m);return m.exports;})(),C=L.C;
+const seq=a=>{let i=0;return()=>a[i++%a.length];};
+// ---- rules ----
+// flint: a small chance each hit, sure by FLINT_SURE hits without one
+let r=L.flintRoll(0,()=>0.99);assert(!r.flint&&r.dry===1);
+r=L.flintRoll(0,()=>0.01);assert(r.flint&&r.dry===0,'a lucky hit');
+r=L.flintRoll(C.FLINT_SURE-1,()=>0.99);assert(r.flint&&r.dry===0,'sure by the '+C.FLINT_SURE+'th dry hit');
+let got=0;for(let i=0,d=0;i<1000;i++){const x=L.flintRoll(d);d=x.dry;if(x.flint)got++;}assert(got>100&&got<300,'about one flint in 4 to 7 hits: '+got);
+// the campfire recipe
+assert.deepStrictEqual(L.CATALOG.campfire.cost,{wood:5,flint:2});assert.strictEqual(L.CATALOG.campfire.cat,'outdoor');assert(L.placeable('campfire'));
+assert.strictEqual(L.capOf('crabCooked'),5,'cooked food stacks to 5');assert.strictEqual(L.capOf('tea'),5);assert.strictEqual(L.capOf('flint'),20);
+// cooking: one thing at a time, in order
+let sl=L.newSlots(5),f=L.newFire();L.addTo(sl,'meat',2);L.addTo(sl,'starflower',3);
+assert.strictEqual(L.startCook(sl,f,'crabCooked'),'ok');assert.strictEqual(L.startCook(sl,f,'tea'),'ok');assert.strictEqual(L.startCook(sl,f,'tea'),'short','1 starflower left: not enough for tea');
+assert(L.countOf(sl,'meat')===1&&L.countOf(sl,'starflower')===1,'what goes on the fire leaves the bar');
+assert.deepStrictEqual(L.tickFire(f,2.9),[]);assert(L.cookProg(f)>0.9);
+assert.deepStrictEqual(L.tickFire(f,0.2),['crabCooked'],'crab done after 3 seconds');
+assert.deepStrictEqual(L.tickFire(f,10),['tea'],'then the tea');assert(f.list.length===0&&f.t===0);
+f=L.newFire();L.addTo(sl,'meat',9);for(let i=0;i<C.COOK_MAX;i++)L.startCook(sl,f,'crabCooked');assert.strictEqual(L.cookCheck(sl,f,'crabCooked'),'busy','the fire holds '+C.COOK_MAX);
+assert.deepStrictEqual(L.tickFire(f,C.COOK_MAX*3).length,C.COOK_MAX,'a long step cooks the whole line');
+assert.deepStrictEqual(L.fireFrom(['tea','junk','crabCooked',null]).list,['tea','crabCooked'],'saves keep only real cooking');
+assert.strictEqual(L.cookCheck(sl,f,'nope'),'unknown');
+// eating: cooked crab heals, never past full; tea is for your unicorn and its time adds up to a cap
+const h=L.newHealth(),b={gallop:0};sl=L.newSlots(5);L.addTo(sl,'crabCooked',2);L.addTo(sl,'tea',4);L.addTo(sl,'wood',3);
+assert.strictEqual(L.eat(sl,0,{h,buffs:b,uni:true}).r,'full','full hearts: nothing eaten');assert.strictEqual(L.countOf(sl,'crabCooked'),2);
+h.hp=2;r=L.eat(sl,0,{h,buffs:b,uni:true});assert(r.r==='heal'&&r.n===2&&h.hp===4,'2 hearts back');
+r=L.eat(sl,0,{h,buffs:b,uni:true});assert(r.r==='heal'&&r.n===1&&h.hp===5&&!sl[0],'only up to full; the stack is gone');
+assert.strictEqual(L.eat(sl,1,{h,buffs:b,uni:false}).r,'nouni');
+r=L.eat(sl,1,{h,buffs:b,uni:true});assert(r.r==='buff'&&b.gallop===C.TEA_TIME);L.eat(sl,1,{h,buffs:b,uni:true});L.eat(sl,1,{h,buffs:b,uni:true});
+assert.strictEqual(b.gallop,C.TEA_MAX);assert.strictEqual(L.eat(sl,1,{h,buffs:b,uni:true}).r,'maxed');assert.strictEqual(L.countOf(sl,'tea'),1);
+assert.strictEqual(L.eat(sl,2,{h,buffs:b,uni:true}).r,'not-food');
+assert(L.rideSpeed(b)>C.RIDE&&L.rideSpeed({gallop:0})===C.RIDE,'tea makes the gallop faster');
+b.gallop=1;assert.deepStrictEqual(L.tickBuffs(b,0.5),[]);assert.deepStrictEqual(L.tickBuffs(b,0.6),['gallop']);assert.strictEqual(b.gallop,0);
+// a daily task and a goal for cooking
+assert(L.TASK.cook&&/Cook 2 things on your campfire/.test(L.taskText({k:'cook',need:2})));
+assert(!Array.from({length:60},()=>L.newTask(L.newQuests(),{tree:99,crab:99,craft:99,rock:5,cook:0},Math.random)).some(t=>t.k==='cook'),'no cooking task before you have a campfire');
+assert(Array.from({length:200},()=>L.newTask(L.newQuests(),{tree:99,cook:99},Math.random)).some(t=>t.k==='cook'));
+let q=L.newQuests();let out=L.questEvent(q,'cook');assert(out.some(o=>o.type==='goal'&&o.g.id==='cook'),'first thing cooked: Camp Cook stamp');
+
+// ---- in the game ----
+const g=boot({});const {ui,doc,frame}=g;ui.crabPause=true;ui.newsOff=true;ui.uni.meetT=-1e9;
+const A=ui.actor,H=ui.islands[0].g;
+const hint=()=>doc.getElementById('hint').textContent;
+// flint from a rock: force a sure one
+const rk=ui.rocks.find(x=>x.isl===0&&x.cell&&x.s.left>0);ui.flintDry=C.FLINT_SURE-1;
+A.pos.x=rk.x+1.5;A.pos.z=rk.z;ui.mineRock(rk);
+assert(ui.drops.some(d=>d.alive&&d.item==='flint'),'a flint pops out of the rock');assert.strictEqual(ui.flintDry,0);
+ui.flintOff=true;
+// craft a campfire
+ui.clearBar();ui.gain('wood',5);ui.gain('flint',2);
+assert(/Flint!/.test(hint()),'first flint says what it is for ('+hint()+')');
+ui.openCraft(ui.benches[0]);assert.strictEqual(ui.craftTab,'outdoor','the workbench opens on Outdoor, where the campfire is ready');
+assert(doc.querySelector('#cards [data-id="campfire"] button:not([disabled])'),'Craft button on for the campfire');
+assert.strictEqual(ui.craftItem('campfire'),'ok');ui.closeSheet();
+assert(ui.bar.some(x=>x&&x.id==='campfire')&&!ui.bar.some(x=>x&&(x.id==='wood'||x.id==='flint')),'5 wood and 2 flint became a campfire');
+// place it on the tile south of the start spot
+const s0=H.marks['@'][0],sp=L.center(H,s0.c,s0.r);A.pos.x=sp.x;A.pos.z=sp.z;A.yaw=0;frame(2);
+ui.setBuild(true);frame(2);assert.strictEqual(ui.build.why,'ok','can place in front');ui.doAction();frame(30);ui.setBuild(false);frame(2);
+const fire=ui.placed.find(x=>x.id==='campfire');assert(fire&&fire.c===s0.c&&fire.r===s0.r+1&&fire.cook,'campfire placed');
+assert(L.isSolid(H,fire.c,fire.r),'it blocks its tile');assert(fire.obj.userData.fire.flames.length>=3,'it has flames');
+assert.strictEqual(ui.questAvail().cook,99,'cooking tasks can show up now');
+// the action button cooks
+frame(3);assert.strictEqual(ui.target&&ui.target.kind,'fire','the button targets the fire');
+assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Cook');
+ui.gain('meat',2);ui.gain('starflower',2);
+ui.doAction();assert(ui.fireOpen===fire&&ui.menuOpen&&!doc.getElementById('cook').classList.contains('hide'),'campfire sheet open');
+const cards=[...doc.querySelectorAll('#cookcards .card')];assert.strictEqual(cards.map(c=>c.dataset.id).join(),'crabCooked,tea');
+cards[0].querySelector('button').click();g.key('1',true);g.key('1',false);g.key('2',true);g.key('2',false);
+assert.strictEqual(fire.cook.list.join(),'crabCooked,crabCooked,tea','two crabs and a tea on the fire');
+assert(!ui.bar.some(x=>x&&(x.id==='meat'||x.id==='starflower')),'the meat and starflowers went on the fire');
+assert(/Cooking cooked crab · 2 more waiting/.test(doc.getElementById('onfire').textContent),'the sheet says what is cooking ('+doc.getElementById('onfire').textContent+')');
+assert(doc.querySelector('#cookcards [data-id="crabCooked"] button').disabled,'no more meat: Cook is off');
+// picking it up waits until the cooking is done
+ui.closeSheet();assert.strictEqual(ui.pickUp(fire),false);assert(/still cooking/.test(hint()));
+frame(1);assert(fire.obj.userData.fire.chunk.visible&&!fire.obj.userData.fire.kettle.visible,'a crab chunk turns on the spit');
+const tasksCook0=ui.quests.counts.cook;
+frame(700);
+assert.strictEqual(fire.cook.list.length,0,'all cooked');assert.strictEqual(ui.quests.counts.cook,tasksCook0+3,'3 things cooked count for tasks and goals');
+frame(120);
+const n=id=>L.countOf(ui.bar,id);assert(n('crabCooked')===2&&n('tea')===1,'the food hopped into your bar: '+JSON.stringify(ui.bar));
+// eating
+const hp=ui.health;hp.hp=hp.max;let i=ui.bar.findIndex(x=>x&&x.id==='crabCooked');ui.tapSlot(i);
+assert(n('crabCooked')===2&&/hearts are full/.test(hint()),'full hearts: nothing eaten ('+hint()+')');
+hp.hp=2;ui.tapSlot(i);assert(hp.hp===4&&n('crabCooked')===1,'2 hearts back');
+assert.strictEqual(doc.querySelectorAll('#hearts .h:not(.off)').length,4,'the heart row shows it');
+// tea: you need your unicorn
+i=ui.bar.findIndex(x=>x&&x.id==='tea');ui.tapSlot(i);assert(n('tea')===1&&/for a unicorn/.test(hint()),'no unicorn yet');
+ui.uni.met=true;ui.uni.name='Clover';ui.tapSlot(i);
+assert(n('tea')===0&&ui.buffs.gallop===C.TEA_TIME,'tea drunk: a minute of fast galloping');frame(2);
+const bf=doc.getElementById('buff');assert(!bf.classList.contains('hide')&&bf.classList.contains('wait')&&doc.getElementById('bufft').textContent==='1:00','the timer shows, waiting while you walk');
+frame(120);assert.strictEqual(ui.buffs.gallop,C.TEA_TIME,'the time only runs while you ride');
+// ride: faster with tea, and the time counts down
+ui.placeUni(A.pos.x+1.2,A.pos.z,0);frame(2);ui.mountUni();frame(30);assert.strictEqual(A.mode,'ride');
+frame(62);assert(ui.buffs.gallop<C.TEA_TIME-0.9&&!bf.classList.contains('wait'),'counts down while riding: '+ui.buffs.gallop);
+assert(L.rideSpeed(ui.buffs)>C.RIDE);
+// save and load: the cooking line and the tea time come back
+ui.dismountUni();frame(40);
+fire.cook.list.push('tea');const sv=g.snap();
+assert.deepStrictEqual(sv.placed.find(x=>x.id==='campfire').cook,['tea'],'what is on the fire is saved');assert(sv.buffs.gallop>50);
+const g2=boot(sv);g2.frame(3);const f2=g2.ui.placed.find(x=>x.id==='campfire');
+assert(f2&&f2.cook.list[0]==='tea','the tea is still brewing after a reload');assert(Math.abs(g2.ui.buffs.gallop-sv.buffs.gallop)<0.01,'tea time back');
+assert(g2.ui.quests.counts.cook===sv.quests.counts.cook);
+// the workbench sheet no longer closes the phone when you're far from the bench
+g2.ui.openCraft(g2.ui.benches[0]);g2.ui.closeSheet();g2.ui.actor.pos.x+=30;g2.frame(2);g2.ui.openPhone();g2.frame(5);assert(g2.ui.phoneOpen,'phone stays open far from the bench');
+assert.strictEqual(g.errs.length+g2.errs.length,0,'no errors: '+g.errs.concat(g2.errs).join(' | '));
+console.log('toy 10: flint, campfire, cooking, eating, tea, saves ALL OK');

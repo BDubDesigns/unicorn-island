@@ -136,10 +136,10 @@ let kit=L.newKit();ok(L.axeHits(kit)===5,'starting axe: 5 hits');
 const t=L.newTree();ok(L.hitTree(t,L.axeHits(kit))==='hit');ok(L.hitTree(t,3)==='hit');ok(L.hitTree(t,3)==='fell');ok(L.logsOf(t)===C.LOGS,'always 3 logs');
 L.felled(t);ok(L.hitTree(t,3)==='none','no hit on stump');ok(!L.tickTree(t,C.REGROW-1,false));ok(!L.tickTree(t,2,true),'blocked');ok(L.tickTree(t,0.1,false)&&t.state==='up'&&t.hits===0,'regrow');
 // ---- catalog and crafting ----
-ok(L.RECIPES.length===7&&L.RECIPES.every(id=>L.CATALOG[id]),'seven recipes, all in the catalog');
+ok(L.RECIPES.length===8&&L.RECIPES.every(id=>L.CATALOG[id]),'eight recipes, all in the catalog');
 // workbench tabs: every recipe sits under exactly one tab, in recipe order
 ok(L.CATS.map(k=>k.id).join()==='tools,outdoor,home,unicorn','four tabs: tools, outdoor, home, unicorn');
-ok(L.recipesIn('tools').join()==='axe2,gloves'&&L.recipesIn('outdoor').join()==='fence,lamp'&&L.recipesIn('home').join()==='chest,bed'&&L.recipesIn('unicorn').join()==='crown','recipes sorted into tabs');
+ok(L.recipesIn('tools').join()==='axe2,gloves'&&L.recipesIn('outdoor').join()==='fence,lamp,campfire'&&L.recipesIn('home').join()==='chest,bed'&&L.recipesIn('unicorn').join()==='crown','recipes sorted into tabs');
 ok(L.CATS.reduce((n,k)=>n+L.recipesIn(k.id).length,0)===L.RECIPES.length,'none missing, none twice');
 L.CATALOG.mystery={name:'Mystery',kind:'place',block:1,cost:{wood:1},desc:'?'};L.RECIPES.push('mystery');
 ok(L.recipesIn('home').includes('mystery'),'an item with no tab lands in the Home tab');L.RECIPES.pop();delete L.CATALOG.mystery;

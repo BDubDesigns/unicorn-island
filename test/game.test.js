@@ -17,6 +17,7 @@ const tap=()=>{key(' ',true);key(' ',false);};
 const G=()=>ui.islands[A.isl].g;
 frame(2);ui.crabPause=true; // crabs get their own section below
 ui.newsOff=true; // sunrise news (shells, saplings, glimmer rocks) gets its own section at the end
+ui.flintOff=true; // flint (toy 10) gets its own test
 ui.uni.meetT=-1e9; // your unicorn comes to say hi in its own section (19), at the end
 // steer with WASD toward a point, straight line
 function steer(x,z,stop,max=400){
@@ -113,7 +114,7 @@ assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Craft')
 tap();frame(2);assert(ui.menuOpen&&!craftEl.classList.contains('hide'),'craft sheet open');
 const tabs=[...doc.querySelectorAll('#tabs .tab')];assert.deepStrictEqual(tabs.map(b=>b.textContent),['Tools','Outdoor','Home','Unicorn'],'four tabs');
 const shown=()=>[...doc.querySelectorAll('#cards .card')].map(c=>c.dataset.id).join();
-tabs[1].click();frame(2);assert.strictEqual(shown(),'fence,lamp','Outdoor tab: fence and lamp');assert(doc.querySelector('#tabs .tab.on').textContent==='Outdoor','tapped tab is on');
+tabs[1].click();frame(2);assert.strictEqual(shown(),'fence,lamp,campfire','Outdoor tab: fence, lamp and campfire');assert(doc.querySelector('#tabs .tab.on').textContent==='Outdoor','tapped tab is on');
 doc.querySelectorAll('#tabs .tab')[2].click();frame(2);assert.strictEqual(shown(),'chest,bed','Home tab: chest and bed');
 key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'crown','right arrow: the Unicorn tab, with the flower crown');
 key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'axe2,gloves','right arrow wraps round to Tools');assert(ui.menuOpen,'arrows switch tabs, they do not close the sheet');
