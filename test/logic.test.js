@@ -37,11 +37,20 @@ ok(!L.spaced(g,1,1)&&L.spaced(g,0,4),'spacing check');
 for(const name of ['home','pebble']){
   const M=L.MAPS[name],G=L.makeGrid(M,0,0);
   ok(M.every(r=>r.length===M[0].length),name+' rows even');
-  ['T','R','W'].forEach(ch=>(G.marks[ch]||[]).forEach(q=>L.setSolid(G,q.c,q.r,true)));
-  for(const ch of ['T','R','W'])(G.marks[ch]||[]).forEach(q=>ok(L.spaced(G,q.c,q.r),name+' '+ch+' at '+q.c+','+q.r+' has a one-tile gap'));
+  ['T','R','W','P','Q'].forEach(ch=>(G.marks[ch]||[]).forEach(q=>L.setSolid(G,q.c,q.r,true)));
+  for(const ch of ['T','R','W','P','Q'])(G.marks[ch]||[]).forEach(q=>ok(L.spaced(G,q.c,q.r),name+' '+ch+' at '+q.c+','+q.r+' has a one-tile gap'));
   const D=G.marks.D,B=G.marks.B;ok(D&&D.length>=2&&B&&B.length===1,name+' has a dock and a mooring');
   const end=D.find(d=>Math.abs(d.c-B[0].c)+Math.abs(d.r-B[0].r)===1);ok(end,name+' mooring sits beside a dock end');
-  ok(L.reachCount(G,end.c,end.r)===L.openCount(G),name+': every open tile reachable from the dock');
+  if(name==='home'){
+    // on foot you reach everything this side of the river; on your unicorn, everything
+    const riv=new Set(G.marks.r.map(k=>k.c+','+k.r)),isR=(c,r)=>riv.has(c+','+r),foot=L.landFrom(G,end.c,end.r);
+    let meadow=0;for(let r=0;r<G.h;r++)for(let c=0;c<G.w;c++)if(L.walkTile(G,c,r)&&!foot[c+','+r]){meadow++;ok(L.uniPath(G,isR,end,{c,r}),'your unicorn can get to meadow tile '+c+','+r);}
+    ok(meadow>=40,'Starflower Meadow is across the river ('+meadow+' open tiles)');
+    ok(L.reachCount(G,end.c,end.r)===L.openCount(G)-meadow,'home: every open tile this side of the river reachable from the dock');
+    ok(G.marks['*'].length>=5&&G.marks['*'].every(k=>!foot[k.c+','+k.r]),'starflowers grow only across the river');
+    ok(G.marks.U.length===1&&!foot[G.marks.U[0].c+','+G.marks.U[0].r],'your unicorn first waits across the river');
+    ok(G.marks.r.every(k=>!L.groundOf(G,k.c,k.r)),'the river is water');
+  } else ok(L.reachCount(G,end.c,end.r)===L.openCount(G),name+': every open tile reachable from the dock');
   if(name==='home'){ok(G.marks['@'].length===1,'start');ok(G.w*G.h>=22*18,'home is bigger');ok(G.marks.R.length>=3,'home rocks');ok(G.marks.W&&G.marks.W.length===1,'one workbench');
     const s0=G.marks['@'][0],wb=G.marks.W[0];ok(Math.abs(s0.c-wb.c)+Math.abs(s0.r-wb.r)<=3,'workbench is near the start');}
   if(name==='pebble'){
@@ -127,17 +136,17 @@ let kit=L.newKit();ok(L.axeHits(kit)===3,'starting axe: 3 hits');
 const t=L.newTree();ok(L.hitTree(t,L.axeHits(kit))==='hit');ok(L.hitTree(t,3)==='hit');ok(L.hitTree(t,3)==='fell');ok(L.logsOf(t)===C.LOGS,'always 3 logs');
 L.felled(t);ok(L.hitTree(t,3)==='none','no hit on stump');ok(!L.tickTree(t,C.REGROW-1,false));ok(!L.tickTree(t,2,true),'blocked');ok(L.tickTree(t,0.1,false)&&t.state==='up'&&t.hits===0,'regrow');
 // ---- catalog and crafting ----
-ok(L.RECIPES.length===6&&L.RECIPES.every(id=>L.CATALOG[id]),'six recipes, all in the catalog');
+ok(L.RECIPES.length===7&&L.RECIPES.every(id=>L.CATALOG[id]),'seven recipes, all in the catalog');
 // workbench tabs: every recipe sits under exactly one tab, in recipe order
-ok(L.CATS.map(k=>k.id).join()==='tools,outdoor,home','three tabs: tools, outdoor, home');
-ok(L.recipesIn('tools').join()==='axe2,gloves'&&L.recipesIn('outdoor').join()==='fence,lamp'&&L.recipesIn('home').join()==='chest,bed','recipes sorted into tabs');
+ok(L.CATS.map(k=>k.id).join()==='tools,outdoor,home,unicorn','four tabs: tools, outdoor, home, unicorn');
+ok(L.recipesIn('tools').join()==='axe2,gloves'&&L.recipesIn('outdoor').join()==='fence,lamp'&&L.recipesIn('home').join()==='chest,bed'&&L.recipesIn('unicorn').join()==='crown','recipes sorted into tabs');
 ok(L.CATS.reduce((n,k)=>n+L.recipesIn(k.id).length,0)===L.RECIPES.length,'none missing, none twice');
 L.CATALOG.mystery={name:'Mystery',kind:'place',block:1,cost:{wood:1},desc:'?'};L.RECIPES.push('mystery');
-ok(L.recipesIn('home').includes('mystery'),'an item with no tab lands in the last tab');L.RECIPES.pop();delete L.CATALOG.mystery;
+ok(L.recipesIn('home').includes('mystery'),'an item with no tab lands in the Home tab');L.RECIPES.pop();delete L.CATALOG.mystery;
 ok(L.CATALOG.bed.cost.wood===8&&L.CATALOG.bed.cost.shellCracked===2&&L.placeable('bed')&&L.capOf('bed')===1,'bed: 8 wood and 2 cracked shells, placed, one per slot');
 {const bb=L.newSlots(5);L.addTo(bb,'wood',8);L.addTo(bb,'shellCracked',1);ok(L.craftCheck(bb,L.newKit(),'bed')==='short','one cracked shell is not enough');
  L.addTo(bb,'shellCracked',1);ok(L.craft(bb,L.newKit(),'bed')==='ok'&&L.countOf(bb,'bed')===1&&L.slotsEmpty(bb.filter(q=>q&&q.id!=='bed')),'bed made, cost paid');}
-for(const id in L.CATALOG){const it=L.CATALOG[id];ok(it.name&&it.desc&&it.cost&&Object.keys(it.cost).every(k=>L.ITEMS[k]&&it.cost[k]>0),id+' row is complete');ok(it.kind==='tool'?!!L.gearOf(id):it.block===1||it.block===2,id+' kind fields');}
+for(const id in L.CATALOG){const it=L.CATALOG[id];ok(it.name&&it.desc&&it.cost&&Object.keys(it.cost).every(k=>L.ITEMS[k]&&it.cost[k]>0),id+' row is complete');ok(it.kind==='tool'?!!L.gearOf(id):it.kind==='wear'?!it.block&&L.capOf(id)===1:it.block===1||it.block===2,id+' kind fields');}
 ok(L.CATALOG.chest.cost.shellIntact===1&&L.CATALOG.chest.cost.wood>0&&L.placeable('chest')&&!L.placeable('axe2')&&!L.placeable('wood'),'shell chest: a whole shell plus wood, and you place it');
 let inv2=L.newSlots(5);
 ok(L.craftCheck(inv2,kit,'axe2')==='short'&&L.craft(inv2,kit,'axe2')==='short'&&L.equipped(kit,'axe')==='axe','cannot craft with nothing');
@@ -201,9 +210,10 @@ ok(hz.length>40,'home has a good stretch of beach ('+hz.length+' tiles)');
 const st=HZ.marks['@'][0];ok(!hk.has(st.c+','+st.r),'the start is not on the beach');ok(HZ.marks.B.every(q=>!hk.has(q.c+','+q.r)),'the workbench is not on the beach');
 ok(HZ.marks.D.every(d=>hz.every(k=>Math.abs(k.c-d.c)+Math.abs(k.r-d.r)>C.CRAB_CALM)),'the dock is calm');
 // ---- each sunrise, a little is new (game days only) ----
-{const G=L.makeGrid(L.MAPS.home,0,0);['T','R','W'].forEach(ch=>G.marks[ch].forEach(q=>L.setSolid(G,q.c,q.r,true)));
- const beach=L.beachTiles(G,1,G.marks.D,2).filter(k=>L.groundOf(G,k.c,k.r)==='sand');
- const open=[];for(let r=0;r<G.h;r++)for(let c=0;c<G.w;c++)if(L.groundOf(G,c,r)==='grass'&&!L.isSolid(G,c,r))open.push({c,r});
+{const G=L.makeGrid(L.MAPS.home,0,0);['T','R','W','P','Q'].forEach(ch=>G.marks[ch].forEach(q=>L.setSolid(G,q.c,q.r,true)));
+ const ft=L.landFrom(G,G.marks['@'][0].c,G.marks['@'][0].r),onFoot=k=>!!ft[k.c+','+k.r]; // the game keeps sunrise news this side of the river
+ const beach=L.beachTiles(G,1,G.marks.D,2).filter(k=>L.groundOf(G,k.c,k.r)==='sand'&&onFoot(k));
+ const open=[];for(let r=0;r<G.h;r++)for(let c=0;c<G.w;c++)if(L.groundOf(G,c,r)==='grass'&&!L.isSolid(G,c,r)&&onFoot({c,r}))open.push({c,r});
  ok(beach.length>20&&open.length>60,'home has beach and open grass for new things');
  const fits=(c,r)=>!L.isSolid(G,c,r)&&(L.groundOf(G,c,r)==='sand'||L.spaced(G,c,r));
  const a=L.morning(4,beach,open,fits,{}),b=L.morning(4,beach,open,fits,{});ok(JSON.stringify(a)===JSON.stringify(b),'same day, same morning');
@@ -276,4 +286,43 @@ ok(HZ.marks.D.every(d=>hz.every(k=>Math.abs(k.c-d.c)+Math.abs(k.r-d.r)>C.CRAB_CA
  const lost=L.koLoss(sl);
  ok(JSON.stringify(lost)===JSON.stringify([{id:'wood',n:10},{id:'stone',n:1},{id:'meat',n:1}]),'fainting leaves a little: a quarter, at most 10 ('+JSON.stringify(lost)+')');
  ok(sl[0].n===40&&sl[1].n===6&&sl[2].n===3&&sl[3].id==='axe2'&&sl[4].id==='shellIntact'&&sl[6].n===3,'small stacks, gear and single things are never lost');}
+
+// ---- toy 7: your unicorn, the river and Starflower Meadow ----
+{const R=L.makeGrid(['~~~~~~~','~ggggg~','~ggggg~','~rrrrr~','~rrrrr~','~ggTgg~','~ggggg~','~~~~~~~'],0,0);
+ R.marks.T.forEach(q=>L.setSolid(R,q.c,q.r,true));
+ const riv=new Set(R.marks.r.map(k=>k.c+','+k.r)),isR=(c,r)=>riv.has(c+','+r);
+ ok(R.marks.r.every(k=>!L.groundOf(R,k.c,k.r)),'river tiles are water: you can\'t walk them');
+ const foot=L.landFrom(R,2,1);ok(foot['2,2']&&!foot['2,5'],'on foot the river cuts the far side off');
+ ok(JSON.stringify(L.leapFrom(R,isR,2,2,0,1))===JSON.stringify({c:2,r:5,k:3}),'a leap goes straight over 2 river tiles');
+ ok(L.leapFrom(R,isR,2,1,0,1)===null,'no leap with land in front of you');
+ ok(L.leapFrom(R,isR,1,2,-1,0)===null,'the open sea is too wide to leap');
+ const p2=L.center(R,2,2);
+ ok(L.leapAt(R,isR,p2.x,p2.z-0.6,0,C.UNI_R)===null,'not at the water yet: no leap');
+ const lp=L.leapAt(R,isR,p2.x+0.3,p2.z+0.45,0,C.UNI_R);ok(lp&&lp.c===2&&lp.r===5&&L.canStand(R,lp.x,lp.z,C.UNI_R),'at the edge, facing the river: leap to the far bank ('+JSON.stringify(lp)+')');
+ ok(Math.abs(lp.x-(p2.x+0.3))<1e-9,'you land straight across from where you jumped');
+ ok(L.leapAt(R,isR,p2.x,p2.z+0.45,Math.PI/2,C.UNI_R)===null,'facing along the bank: no leap');
+ const p3=L.center(R,1,5),back=L.leapAt(R,isR,p3.x,p3.z-0.45,Math.PI,C.UNI_R);ok(back&&back.r===2,'and back again');
+ // landing on a tree's tile: you land on its centre only if you fit; here the tree blocks it
+ const p4=L.center(R,3,2);ok(L.leapAt(R,isR,p4.x,p4.z+0.45,0,C.UNI_R)===null,'no leap onto a tree');
+ const path=L.uniPath(R,isR,{c:1,r:1},{c:4,r:6});ok(path&&path[path.length-1].c===4&&path[path.length-1].r===6,'your unicorn finds a way across');
+ const leaps=path.filter((q,i)=>i&&Math.abs(q.c-path[i-1].c)+Math.abs(q.r-path[i-1].r)>1);ok(leaps.length===1&&path.every(q=>L.groundOf(R,q.c,q.r)),'with one leap, never touching the water');
+ ok(L.path(R,{c:1,r:1},{c:4,r:6})===null,'on foot there is no way');
+ const wide=L.makeGrid(['~~~~~','~ggg~','~rrr~','~rrr~','~rrr~','~rrr~','~ggg~','~~~~~'],0,0),wr=new Set(wide.marks.r.map(k=>k.c+','+k.r));
+ ok(L.leapFrom(wide,(c,r)=>wr.has(c+','+r),2,1,0,1)===null&&L.uniPath(wide,(c,r)=>wr.has(c+','+r),{c:2,r:1},{c:2,r:6})===null,'4 tiles of river is too wide (most is '+C.LEAP_TILES+')');
+ ok(C.RIDE>C.SPEED*1.6,'riding is much faster than walking');ok(C.UNI_R*2<C.TILE-0.6,'your unicorn fits through a one-tile gap');
+ // names
+ ok(L.cleanName('  Princess   Pip ')==='Princess Pip','names: spaces tidied');
+ ok(L.cleanName('<b>Moon</b>!')==='bMoonb','names: no markup');ok(L.cleanName('Élodie-Rose')==='Élodie-Rose','names: accents and dashes are fine');
+ ok(Array.from(L.cleanName('Supercalifragilistic')).length===C.NAME_MAX,'names: at most '+C.NAME_MAX+' letters');ok(L.cleanName('   ')===''&&L.cleanName(null)==='','names: blank is blank');
+ ok(L.NAMES.length>=4&&L.NAMES.every(n=>L.cleanName(n)===n),'name ideas are clean');
+ // the flower crown: your unicorn wears it, it takes no slot
+ const k=L.newKit(),sl=L.newSlots(5);L.addTo(sl,'starflower',2);
+ ok(L.capOf('starflower')===10&&L.capOf('crown')===1,'starflowers stack to 10');
+ ok(L.craftCheck(sl,k,'crown')==='short','2 starflowers are not enough');L.addTo(sl,'starflower',2);
+ L.addTo(sl,'wood',50);L.addTo(sl,'stone',50);L.addTo(sl,'sand',50);L.addTo(sl,'meat',10);
+ ok(L.craftCheck(sl,k,'crown')==='ok','a full bar is fine: the crown takes no slot');
+ ok(L.craft(sl,k,'crown')==='ok'&&L.wears(k,'crown')&&L.countOf(sl,'starflower')===1&&L.countOf(sl,'crown')===0,'craft it: your unicorn wears it, 3 starflowers used');
+ ok(L.craftCheck(sl,k,'crown')==='owned','only one crown');
+ ok(JSON.stringify(L.kitFrom({gear:k.gear,wear:['crown','crown','bogus','fence']}).wear)===JSON.stringify(['crown']),'saves keep the crown, nothing else');
+ ok(JSON.stringify(L.kitFrom({tools:{axe:2}}).wear)==='[]','older saves: nothing worn');}
 console.log('logic: '+n+' checks passed');

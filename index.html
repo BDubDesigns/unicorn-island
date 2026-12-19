@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unicorn Island</title>
-<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers. Walk a plush character around a tile-based home island with a floating joystick, chop pastel trees and mine rocks with one action button, sail far out to Pebble Rock for crystal, and carry it all in a five slot quick bar, bonk Clacker the beach crab for meat, claws and shells, and craft a sturdy axe, claw gloves, fences, glowing crystal lamps, a shell chest with quick stack and a bed from a tabbed workbench, then place them on the grid and pick them back up. A gear screen holds one slot per job (axe, pickaxe, weapon) and the right tool comes out by itself, stacks drag between slots with a long press, and five hearts take crab pinches, with a soft faint that wakes you at home. Ten minutes of sun and five of moonlit night run on the game clock, with shadows that swing round as the sun moves, and each sunrise washes up shells, sprouts saplings and sometimes a glimmer rock with crystal. Low poly, cel shaded 3D with a soft neocutealism interface, like a tiny Animal Crossing style sandbox.">
+<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers. Walk a plush character around a tile-based home island with a floating joystick, chop pastel trees and mine rocks with one action button, sail far out to Pebble Rock for crystal, and carry it all in a five slot quick bar, bonk Clacker the beach crab for meat, claws and shells, and craft a sturdy axe, claw gloves, fences, glowing crystal lamps, a shell chest with quick stack and a bed from a tabbed workbench, then place them on the grid and pick them back up. A gear screen holds one slot per job (axe, pickaxe, weapon) and the right tool comes out by itself, stacks drag between slots with a long press, and five hearts take crab pinches, with a soft faint that wakes you at home. Ten minutes of sun and five of moonlit night run on the game clock, with shadows that swing round as the sun moves, and each sunrise washes up shells, sprouts saplings and sometimes a glimmer rock with crystal. Your first unicorn comes to say hi and you give it a name: call it from anywhere, hop on and gallop with the same stick, and leap the river to Starflower Meadow, where glowing starflowers grow that make it a flower crown. Low poly, cel shaded 3D with a soft neocutealism interface, like a tiny Animal Crossing style sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -140,6 +140,27 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #drag.on{display:grid}
 #drag svg{width:80%;height:80%}
 #drag b{position:absolute;right:3px;bottom:1px;font-size:16px;line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;font-weight:700}
+/* call your unicorn: bottom left, across from the action button */
+#callb{position:fixed;left:max(14px,calc(env(safe-area-inset-left) + 10px));bottom:var(--above);width:68px;height:68px;border-radius:50% 46% 52% 48%/48% 52% 47% 53%;border:3px solid var(--ink);background:var(--pink);box-shadow:0 5px 0 var(--ink);padding:0;display:grid;place-items:center;cursor:pointer;touch-action:none;font:600 12px Fredoka,system-ui,sans-serif;color:var(--ink);rotate:-2deg}
+#callb svg{width:42px;height:42px;margin-top:3px}
+#callb span{margin-top:-7px}
+#callb.hide{display:none}
+#callb.bump{animation:jelly .45s}
+#callb:active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 2px 0 var(--ink)}
+/* naming your unicorn */
+#namer h2{display:flex;align-items:center;gap:6px;font-size:20px}
+#namer h2 svg{width:40px;height:40px;flex:none}
+#nmin{display:block;width:100%;height:50px;margin-top:4px;border:3px solid var(--ink);border-radius:16px 13px 17px 14px/14px 17px 13px 16px;background:#fff;padding:0 14px;font:700 20px Fredoka,system-ui,sans-serif;color:var(--ink);box-shadow:inset 0 3px 0 rgba(74,40,80,.1);-webkit-user-select:text;user-select:text;touch-action:manipulation;outline:none}
+#nmin:focus{border-color:var(--accent)}
+#nmin::placeholder{color:rgba(74,40,80,.45)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 2px 2px}
+.chip{border:2.5px solid var(--ink);border-radius:14px 11px 15px 12px/12px 15px 11px 14px;background:var(--lilac);padding:5px 12px;font:600 16px Fredoka,system-ui,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.chip:nth-child(2n){rotate:.8deg}
+.chip.on{background:var(--butter);outline:3px solid var(--accent);outline-offset:1px}
+.chip:active{transform:translateY(2px) scale(1.05,.92)}
+#nmok{display:block;width:100%;margin-top:12px;border:3px solid var(--ink);border-radius:18px 15px 19px 16px/16px 19px 15px 18px;background:var(--accent);color:#fff;font:700 20px Fredoka,system-ui,sans-serif;box-shadow:0 4px 0 var(--ink);padding:9px 10px;cursor:pointer}
+#nmok:active{transform:translateY(3px) scale(1.03,.94);box-shadow:0 1px 0 var(--ink)}
+@media (prefers-reduced-motion:reduce){#callb.bump{animation:none}}
 @media (prefers-reduced-motion:reduce){.pill.bump,#act,#act.jel,#buildb.bump,#gearb.bump,.card.bump,.slot.bump,#bar.shake,.grid.shake,#hearts.shake,#hearts .h.pop{animation:none}}
 </style>
 </head>
@@ -159,6 +180,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="craft" class="sheet hide" data-ui role="dialog" aria-label="Workbench"><header><h2>Workbench</h2><button class="x" id="craftx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs" role="tablist"></div><div id="cards"></div><div class="foot" id="craftfoot"></div></div>
 <div id="chest" class="sheet hide" data-ui role="dialog" aria-label="Shell chest"><header><h2>Shell chest</h2><button class="x" id="chestx" aria-label="Close">&times;</button></header><div class="lab">In the chest</div><div class="grid" id="cslots"></div><div class="lab">Your bar &middot; tap a stack to move it</div><div class="grid mine" id="bslots"></div><button id="qs">Quick stack<small>Puts away anything this chest already holds</small></button><div class="foot" id="chestfoot"></div></div>
 <div id="gear" class="sheet hide" data-ui role="dialog" aria-label="Gear"><header><h2>Gear</h2><button class="x" id="gearx" aria-label="Close">&times;</button></header><div class="gearrow" id="gslots"></div><div class="lab">Your bar &middot; tap a tool to put it on</div><div class="grid mine" id="gbar"></div><div class="foot" id="gearfoot"></div></div>
+<button id="callb" class="hide" data-ui aria-label="Call your unicorn"><svg id="cico" viewBox="0 0 54 54" aria-hidden="true"></svg><span>Call</span></button>
+<div id="namer" class="sheet hide" data-ui role="dialog" aria-label="Name your unicorn"><header><h2><svg id="nmico" viewBox="0 0 54 54" aria-hidden="true"></svg>A unicorn came to say hi!</h2></header><div class="lab">What will you call your unicorn? Pick one or type your own</div><input id="nmin" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type a name" aria-label="Your unicorn's name"><div class="chips" id="nmchips"></div><button id="nmok">That's it!</button></div>
 <div id="hint"></div>
 <div id="hurt"></div>
 <div id="drag"></div>
@@ -216,12 +239,22 @@ var L = (function () {
     HEAL_EVERY: 8,   // ...then one heart back every this many seconds, while no crab is cross with you
     KO_SHARE: 0.25,  // when you faint, this share of each stack (rounded down, at most KO_MOST) stays where you fell
     KO_MOST: 10,
-    HOLD: 0.33       // long press to pick up a stack and drag it, seconds
+    HOLD: 0.33,      // long press to pick up a stack and drag it, seconds
+    RIDE: 9.6,       // riding speed on your unicorn, units per second (walking is SPEED)
+    UNI_R: 0.5,      // your unicorn's half-width (still fits through every one-tile gap)
+    LEAP_TILES: 3,   // the widest water a unicorn can leap, in tiles
+    LEAP_TIME: 0.8,  // seconds in the air
+    PUSH: 0.22,      // ride straight at the water this long and your unicorn leaps by itself
+    NAME_MAX: 14     // letters in your unicorn's name
   };
 
   // Island maps, one character per tile. North is the top row.
   //  ~ water   s sand   g grass   c stone ground   D dock   B boat mooring (water)
   //  T tree    R rock (home rocks refill each day)  f flowers   @ start   W workbench
+  //  r river (water a unicorn can leap)   P blossom tree   Q crystal rock (refills each day)
+  //  * starflowers (grow only across the river)   U where your unicorn first waits
+  // The home island grew 10 rows to the south for Starflower Meadow; its old rows keep their places
+  // in the world (see ISLAND_Z in the main script), so old saves line up.
   var MAPS = {
     home: [
       '~~~~~~~~~~~DB~~~~~~~~~',
@@ -241,6 +274,16 @@ var L = (function () {
       '~~ssggTgggRggTgggs~~~~',
       '~~~sssgggggggggss~~~~~',
       '~~~~~sssssssssss~~~~~~',
+      '~~~~~rrrrrrrrrrr~~~~~~',
+      '~~~~~rrrrrrrrrrr~~~~~~',
+      '~~~~ssggggggggggss~~~~',
+      '~~~sggP*gggfgggPggs~~~',
+      '~~~sgggggQggg*gggs~~~~',
+      '~~sgg*ggggUggggggRs~~~',
+      '~~sggggPgggg*gggggs~~~',
+      '~~~sgg*gggggggPggs~~~~',
+      '~~~~ssggfggPggggss~~~~',
+      '~~~~~~ssssssssss~~~~~~',
       '~~~~~~~~~~~~~~~~~~~~~~'],
     pebble: [
       '~~~~~~~~~~~~~~~~~~',
@@ -258,7 +301,7 @@ var L = (function () {
       '~~~~~~~D~~~~~~~~~~',
       '~~~~~~~DB~~~~~~~~~']
   };
-  var GROUND = { s: 'sand', g: 'grass', c: 'stone', D: 'dock', T: 'grass', R: 'grass', f: 'grass', '@': 'grass', W: 'grass' };
+  var GROUND = { s: 'sand', g: 'grass', c: 'stone', D: 'dock', T: 'grass', R: 'grass', f: 'grass', '@': 'grass', W: 'grass', P: 'grass', Q: 'grass', '*': 'grass', U: 'grass' };
   var HEIGHT = { grass: 0.65, stone: 0.65, sand: 0.5, dock: 0.58 };
 
   function joyVec(dx, dy, R) {
@@ -350,6 +393,71 @@ var L = (function () {
   function spaced(g, c, r) {
     for (var dc = -1; dc <= 1; dc++) for (var dr = -1; dr <= 1; dr++) if ((dc || dr) && isSolid(g, c + dc, r + dr)) return false;
     return true;
+  }
+
+  // Every land tile you can get to on foot from (c,r), ignoring what stands on it. Keys are "c,r".
+  // Land the river cuts off (Starflower Meadow) isn't in it.
+  function landFrom(g, c, r) {
+    var seen = {}, q = [{ c: c, r: r }], D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    seen[c + ',' + r] = 1;
+    while (q.length) {
+      var k = q.shift();
+      for (var i = 0; i < 4; i++) { var cc = k.c + D[i][0], rr = k.r + D[i][1]; if (groundOf(g, cc, rr) && !seen[cc + ',' + rr]) { seen[cc + ',' + rr] = 1; q.push({ c: cc, r: rr }); } }
+    }
+    return seen;
+  }
+
+  /* ---------- leaping the river on your unicorn ----------
+     isRiver(c,r): is that tile river water. A leap goes straight across 1 to LEAP_TILES river tiles
+     from land onto walkable land. Only river: the open sea is too wide. */
+  function leapFrom(g, isRiver, c, r, dc, dr) {
+    if (!groundOf(g, c, r)) return null;
+    for (var k = 1; k <= C.LEAP_TILES + 1; k++) {
+      var cc = c + dc * k, rr = r + dr * k;
+      if (k > 1 && walkTile(g, cc, rr)) return { c: cc, r: rr, k: k };
+      if (!isRiver(cc, rr)) return null;
+    }
+    return null;
+  }
+  // Riding: can you leap from (x,z) facing yaw (snapped to the grid)? You have to be right at the
+  // water's edge. Returns where you land { x, z, c, r } or null.
+  function leapAt(g, isRiver, x, z, yaw, rr) {
+    var dx = Math.sin(yaw), dz = Math.cos(yaw), dc = 0, dr = 0;
+    if (Math.abs(dx) > Math.abs(dz)) dc = dx > 0 ? 1 : -1; else dr = dz > 0 ? 1 : -1;
+    if (canStand(g, x + dc * (rr + 0.45), z + dr * (rr + 0.45), rr)) return null; // not at the edge yet
+    var k = cellAt(g, x, z), to = leapFrom(g, isRiver, k.c, k.r, dc, dr); if (!to) return null;
+    var p = center(g, to.c, to.r), lx = dc ? p.x : x, lz = dr ? p.z : z;
+    if (dc) lz = Math.max(p.z - 0.5, Math.min(p.z + 0.5, z)); else lx = Math.max(p.x - 0.5, Math.min(p.x + 0.5, x));
+    if (!canStand(g, lx, lz, rr)) { lx = p.x; lz = p.z; if (!canStand(g, lx, lz, rr)) return null; }
+    return { x: lx, z: lz, c: to.c, r: to.r };
+  }
+  // Your unicorn's way to you: tile steps on land, plus leaps over the river. Consecutive tiles more
+  // than one step apart are leaps. If the goal tile is blocked, the way ends beside it.
+  function uniPath(g, isRiver, from, to) {
+    var key = function (c, r) { return r * g.w + c; }, prev = {}, q = [from], seen = {};
+    seen[key(from.c, from.r)] = 1;
+    var D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    while (q.length) {
+      var n = q.shift();
+      var done = (n.c === to.c && n.r === to.r) || (isSolid(g, to.c, to.r) && Math.abs(n.c - to.c) + Math.abs(n.r - to.r) === 1);
+      if (done) { var out = [n]; while (prev[key(n.c, n.r)]) { n = prev[key(n.c, n.r)]; out.unshift(n); } return out; }
+      for (var i = 0; i < 4; i++) {
+        var c = n.c + D[i][0], r = n.r + D[i][1], nx = null;
+        if (walkTile(g, c, r)) nx = { c: c, r: r };
+        else if (isRiver(c, r)) { var L2 = leapFrom(g, isRiver, n.c, n.r, D[i][0], D[i][1]); if (L2) nx = { c: L2.c, r: L2.r }; }
+        if (!nx || seen[key(nx.c, nx.r)]) continue;
+        seen[key(nx.c, nx.r)] = 1; prev[key(nx.c, nx.r)] = n; q.push(nx);
+      }
+    }
+    return null;
+  }
+
+  /* ---------- your unicorn's name ---------- */
+  var NAMES = ['Marshmallow', 'Clover', 'Sprinkles', 'Moonbeam', 'Pudding', 'Bluebell'];
+  // Letters, numbers, spaces, ' and - only; tidy spaces; at most NAME_MAX. Empty gives ''.
+  function cleanName(s) {
+    s = String(s == null ? '' : s).replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim();
+    return Array.from(s).slice(0, C.NAME_MAX).join('').trim();
   }
 
   /* ---------- the swing (shared by axe and pickaxe) ---------- */
@@ -468,13 +576,15 @@ var L = (function () {
     fence: { name: 'Fence', kind: 'place', cat: 'outdoor', block: 2, cost: { wood: 2 }, desc: 'Joins up with fences beside it' },
     lamp:  { name: 'Crystal lamp', kind: 'place', cat: 'outdoor', block: 1, cost: { wood: 2, stone: 2, crystal: 1 }, desc: 'Glows pink, brightest at night. Crystal is on Pebble Rock' },
     chest: { name: 'Shell chest', kind: 'place', cat: 'home', block: 1, cost: { shellIntact: 1, wood: 4 }, desc: 'Holds 10 stacks. Made from a whole crab shell' },
-    bed:   { name: 'Bed', kind: 'place', cat: 'home', block: 1, cost: { wood: 8, shellCracked: 2 }, desc: 'Sleep through the night. Cracked shells make the headboard' }
+    bed:   { name: 'Bed', kind: 'place', cat: 'home', block: 1, cost: { wood: 8, shellCracked: 2 }, desc: 'Sleep through the night. Cracked shells make the headboard' },
+    // kind 'wear': your unicorn puts it on as soon as it's made; it takes no slot
+    crown: { name: 'Flower crown', kind: 'wear', cat: 'unicorn', cost: { starflower: 3 }, desc: 'For your unicorn. Starflowers grow across the river' }
   };
-  var RECIPES = ['axe2', 'gloves', 'fence', 'lamp', 'chest', 'bed']; // the order they show at the workbench
-  // Workbench tabs. An item shows under the tab named by its `cat` (no cat: the last tab).
-  var CATS = [{ id: 'tools', name: 'Tools' }, { id: 'outdoor', name: 'Outdoor' }, { id: 'home', name: 'Home' }];
+  var RECIPES = ['axe2', 'gloves', 'fence', 'lamp', 'chest', 'bed', 'crown']; // the order they show at the workbench
+  // Workbench tabs. An item shows under the tab named by its `cat` (no cat, or one with no tab: the Home tab).
+  var CATS = [{ id: 'tools', name: 'Tools' }, { id: 'outdoor', name: 'Outdoor' }, { id: 'home', name: 'Home' }, { id: 'unicorn', name: 'Unicorn' }];
   function recipesIn(cat) {
-    var last = CATS[CATS.length - 1].id;
+    var last = 'home';
     return RECIPES.filter(function (id) { var c = CATALOG[id].cat; if (!CATS.some(function (k) { return k.id === c; })) c = last; return c === cat; });
   }
 
@@ -491,7 +601,8 @@ var L = (function () {
     crystal: { name: 'Crystal', tier: 'rare' },
     meat: { name: 'Crab meat', tier: 'drop' }, claw: { name: 'Crab claw', tier: 'drop' }, shellCracked: { name: 'Cracked shell', tier: 'drop' },
     shellIntact: { name: 'Intact shell', tier: 'one' },
-    fence: { name: 'Fence', cap: 10 }, lamp: { name: 'Crystal lamp', cap: 5 }, chest: { name: 'Shell chest', tier: 'one' }, bed: { name: 'Bed', tier: 'one' }
+    fence: { name: 'Fence', cap: 10 }, lamp: { name: 'Crystal lamp', cap: 5 }, chest: { name: 'Shell chest', tier: 'one' }, bed: { name: 'Bed', tier: 'one' },
+    starflower: { name: 'Starflower', tier: 'drop' }, crown: { name: 'Flower crown', tier: 'one' }
   };
   function capOf(id) { var it = ITEMS[id]; return it ? it.cap || TIER[it.tier] : 10; }
   function nameOf(id) { return ITEMS[id] ? ITEMS[id].name : CATALOG[id] ? CATALOG[id].name : id; }
@@ -530,10 +641,12 @@ var L = (function () {
   }
 
   // kit.gear is a row of slots, one per GEAR entry, shaped like the bar ({ id, n } or null).
-  function newKit() { return { gear: [{ id: 'axe', n: 1 }, { id: 'pick', n: 1 }, null] }; }
+  // kit.wear lists what your unicorn wears (ids of 'wear' items, like the flower crown).
+  function newKit() { return { gear: [{ id: 'axe', n: 1 }, { id: 'pick', n: 1 }, null], wear: [] }; }
   // Old saves kept tools as levels ({ tools: { axe: 2 } }); turn them into gear.
   function kitFrom(old) {
     var k = newKit();
+    if (old && Array.isArray(old.wear)) old.wear.forEach(function (id) { if (CATALOG[id] && CATALOG[id].kind === 'wear' && k.wear.indexOf(id) < 0) k.wear.push(id); });
     if (old && old.gear && old.gear.length) { k.gear = GEAR.map(function (s, i) { var q = old.gear[i]; return q && q.id && gearOf(q.id) === s.id ? { id: q.id, n: 1 } : null; }); return k; }
     if (old && old.tools && old.tools.axe >= 2) k.gear[0] = { id: 'axe2', n: 1 };
     return k;
@@ -545,7 +658,8 @@ var L = (function () {
   function slotFor(kind) { for (var i = 0; i < GEAR.length; i++) if (GEAR[i].on === kind) return GEAR[i].id; return null; } // tree -> 'axe'
   function axeHits(kit) { var id = equipped(kit, 'axe'); return id ? ITEMS[id].hits || C.HITS : 0; } // 0: no axe on, so no chopping
   function weaponDmg(kit) { var id = equipped(kit, 'weapon'); return id ? ITEMS[id].dmg || 1 : 1; }   // paws do 1
-  function owns(sl, kit, id) { return countOf(sl, id) > 0 || countOf(kit.gear, id) > 0; }
+  function owns(sl, kit, id) { return countOf(sl, id) > 0 || countOf(kit.gear, id) > 0 || (kit.wear || []).indexOf(id) >= 0; }
+  function wears(kit, id) { return !!kit && (kit.wear || []).indexOf(id) >= 0; }
   // Put on the item in bar slot i: it swaps with whatever was in its gear slot. 'ok' | 'none' | 'not-gear'
   function equip(sl, i, kit) {
     var q = sl[i]; if (!q) return 'none';
@@ -565,9 +679,9 @@ var L = (function () {
   // 'ok' | 'owned' (you have one) | 'short' (not enough stuff) | 'full' (no slot for it) | 'unknown'
   function craftCheck(sl, kit, id) {
     var it = CATALOG[id]; if (!it) return 'unknown';
-    if (it.kind === 'tool' && owns(sl, kit, id)) return 'owned';
+    if ((it.kind === 'tool' || it.kind === 'wear') && owns(sl, kit, id)) return 'owned';
     if (shortOf(sl, it.cost)) return 'short';
-    if (it.kind !== 'tool') { var t = cloneSlots(sl); for (var k in it.cost) takeFrom(t, k, it.cost[k]); if (addTo(t, id, 1)) return 'full'; }
+    if (it.kind !== 'tool' && it.kind !== 'wear') { var t = cloneSlots(sl); for (var k in it.cost) takeFrom(t, k, it.cost[k]); if (addTo(t, id, 1)) return 'full'; }
     return 'ok';
   }
   function craft(sl, kit, id) {
@@ -575,6 +689,7 @@ var L = (function () {
     var it = CATALOG[id];
     for (var k in it.cost) takeFrom(sl, k, it.cost[k]);
     if (it.kind === 'tool') kit.gear[gearIndex(gearOf(id))] = { id: id, n: 1 };
+    else if (it.kind === 'wear') { kit.wear = kit.wear || []; kit.wear.push(id); }
     else addTo(sl, id, 1);
     return 'ok';
   }
@@ -718,7 +833,7 @@ var L = (function () {
   return { C: C, MAPS: MAPS, HEIGHT: HEIGHT, joyVec: joyVec,
     makeGrid: makeGrid, groundOf: groundOf, isSolid: isSolid, setSolid: setSolid, cellAt: cellAt, center: center,
     groundAt: groundAt, heightAt: heightAt, canStand: canStand, move: move, walkTile: walkTile, path: path,
-    reachCount: reachCount, openCount: openCount, spaced: spaced,
+    reachCount: reachCount, openCount: openCount, spaced: spaced, landFrom: landFrom, leapFrom: leapFrom, leapAt: leapAt, uniPath: uniPath, NAMES: NAMES, cleanName: cleanName, wears: wears,
     newSwing: newSwing, press: press, step: step, cancelQueue: cancelQueue,
     newTree: newTree, hitTree: hitTree, logsOf: logsOf, felled: felled, tickTree: tickTree,
     GEAR: GEAR, CATALOG: CATALOG, RECIPES: RECIPES, CATS: CATS, recipesIn: recipesIn, morning: morning,
@@ -749,8 +864,12 @@ const P = {
   plank: 0xd9a877, post: 0x9a6b4a, fence: 0xfff1e0, bench: 0xe2b07e, glow: 0xff7fbf, lampPost: 0x8b6a9a,
   skin: 0xf7d7c4, hair: 0x8f5f3e, shirt: 0xff94c2, pants: 0xc9b6f2, shoes: 0xf28fb8, cheeks: 0xf7a1a1, eye: 0x4a2850,
   axe: 0xc6ccd8, ink: 0x4a2850, sail: 0xfff6fb, flower1: 0xffe577, flower2: 0xffffff, flower3: 0xc19af0,
-  crab: 0xff9478, crab2: 0xff7466, crabBelly: 0xffe1d6, crabSpot: 0xffc2ae, meat: 0xfff0e6, clasp: 0xffc93d, white: 0xffffff
+  crab: 0xff9478, crab2: 0xff7466, crabBelly: 0xffe1d6, crabSpot: 0xffc2ae, meat: 0xfff0e6, clasp: 0xffc93d, white: 0xffffff,
+  meadow: 0xb7e69c, river: 0x96d8ee, pad: 0x8fd18a, reed: 0x86c477, cattail: 0xa8714f, starflower: 0xffe36b,
+  uni: 0xfffafd, uniShade: 0xf1e6ff, hoof: 0xc9b6f2, horn: 0xffd66b, horn2: 0xfff3c4, snout: 0xffe3ef, saddle: 0xff94c2, saddleTrim: 0xfff0b3
 };
+// your unicorn's mane and tail, and the sparkles it leaves behind
+const RAINBOW = [0xff9cc6, 0xffc29a, 0xffe58a, 0x9fe3b9, 0x9fd4ff, 0xc9a8ff];
 
 /* ---------------- renderer, scene, camera ---------------- */
 const canvas = document.getElementById('c');
@@ -806,28 +925,38 @@ scene.add(sea);
 /* ---------------- islands on the tile grid ----------------
    Each island is a map in L.MAPS. Islands sit far apart, out of sight of each other:
    you sail off screen from one and arrive on screen at the next, the way a friend's island will work. */
+// The home map grew 10 rows to the south (Starflower Meadow). Its centre moves 10 units south with it,
+// so every old tile, and anything an old save put there, stays where it was in the world.
+const ISLAND_Z = (L.MAPS.home.length - 18) * T / 2;
 const islands = [
-  { id: 'home', name: 'Home island', x: 0, z: 0, theme: 'green' },
+  { id: 'home', name: 'Home island', x: 0, z: ISLAND_Z, theme: 'green' },
   { id: 'pebble', name: 'Pebble Rock', x: 0, z: -700, theme: 'rock' }
 ];
 const PEBBLE = 1;
-const trees = [], rocks = [], benches = [];
+const trees = [], rocks = [], benches = [], blooms = [], streaks = [];
 const foamMat = new THREE.MeshBasicMaterial({ color: P.foam, transparent: true, opacity: 0.6, depthWrite: false });
 const hAt = (I, x, z) => L.heightAt(I.g, x, z);
 
 function buildIsland(I, idx) {
   const g = I.g = L.makeGrid(L.MAPS[I.id], I.x, I.z);
-  const land = [], top = { grass: [], stone: [] }, shallow = [], foam = [], dock = [];
+  I.idx = idx;
+  // river tiles are water your unicorn can leap; land you can't reach on foot is across the river (the meadow)
+  const riv = new Set((g.marks.r || []).map(k => k.c + ',' + k.r));
+  I.isRiver = (c, r) => riv.has(c + ',' + r);
+  const st0 = (g.marks['@'] || [])[0], foot = st0 ? L.landFrom(g, st0.c, st0.r) : null;
+  I.onFoot = (c, r) => !foot || !!foot[c + ',' + r];
+  const land = [], top = { grass: [], stone: [], meadow: [] }, shallow = [], foam = [], dock = [], river = [];
   for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
     const t = L.groundOf(g, c, r), p = L.center(g, c, r);
     if (t === 'dock') { dock.push({ c, r, ...p }); if (hasSandUnder(g, c, r)) land.push(p); continue; }
     if (t) {
-      land.push(p); if (top[t]) top[t].push(p);
+      land.push(p); if (t === 'grass' && !I.onFoot(c, r)) top.meadow.push(p); else if (top[t]) top[t].push(p);
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dc, dr]) => {
         const n = L.groundOf(g, c + dc, r + dr);
         if (!n || n === 'dock' && !hasSandUnder(g, c + dc, r + dr)) foam.push({ x: p.x + dc * (T / 2 + 0.18), z: p.z + dr * (T / 2 + 0.18), rot: dc ? Math.PI / 2 : 0 });
       });
-    } else {
+    } else if (I.isRiver(c, r)) river.push({ c, r, ...p });
+    else {
       let near = false;
       for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) { const n = L.groundOf(g, c + dc, r + dr); if (n && n !== 'dock') near = true; }
       if (near) shallow.push(p);
@@ -837,6 +966,8 @@ function buildIsland(I, idx) {
   instanced(new THREE.BoxGeometry(T, 1.2, T), M(P.sand), land, (m, p) => m.makeTranslation(p.x, L.HEIGHT.sand - 0.6, p.z));
   instanced(new THREE.BoxGeometry(T, 0.3, T), M(P.grass), top.grass, (m, p) => m.makeTranslation(p.x, L.HEIGHT.grass - 0.15, p.z));
   instanced(new THREE.BoxGeometry(T, 0.3, T), M(P.stoneG), top.stone, (m, p) => m.makeTranslation(p.x, L.HEIGHT.stone - 0.15, p.z));
+  instanced(new THREE.BoxGeometry(T, 0.3, T), M(P.meadow), top.meadow, (m, p) => m.makeTranslation(p.x, L.HEIGHT.grass - 0.15, p.z));
+  if (river.length) buildRiver(I, river);
   instanced(new THREE.PlaneGeometry(T, T), M(P.shallow), shallow, (m, p) => m.makeRotationX(-Math.PI / 2).setPosition(p.x, 0.02, p.z), { recv: true });
   const fq = new THREE.PlaneGeometry(T, 0.36); fq.rotateX(-Math.PI / 2);
   const fm = instanced(fq, foamMat, foam, (m, p) => m.makeRotationY(p.rot).setPosition(p.x, 0.05, p.z), { recv: false });
@@ -856,7 +987,10 @@ function buildIsland(I, idx) {
   I.moorYaw = Math.atan2(-I.out.x, -I.out.z); // a boat that has just come in faces the island
   // trees and home rocks from the map
   (g.marks.T || []).forEach(k => { const t = makeTree(I, idx, k); trees.push(t); L.setSolid(g, k.c, k.r, true); });
+  (g.marks.P || []).forEach(k => { const t = makeTree(I, idx, k, 'pink'); trees.push(t); L.setSolid(g, k.c, k.r, true); });
   (g.marks.R || []).forEach(k => { const rk = makeRock(idx, 'stone'); placeRock(rk, k); rocks.push(rk); });
+  (g.marks.Q || []).forEach(k => { const rk = makeRock(idx, 'crystal'); placeRock(rk, k); rocks.push(rk); });
+  (g.marks['*'] || []).forEach(k => blooms.push(makeBloom(I, idx, k)));
   (g.marks.W || []).forEach(k => { benches.push(makeBench(I, idx, k)); L.setSolid(g, k.c, k.r, true); });
   // flowers and tufts on open grass (no collision)
   const fcols = [P.flower1, P.flower2, P.flower3];
@@ -868,7 +1002,7 @@ function buildIsland(I, idx) {
     f.add(st, hd); scene.add(f);
   };
   (g.marks.f || []).forEach(k => { const p = L.center(g, k.c, k.r); for (let i = 0; i < 6; i++) flowerAt(p.x + (rnd() - 0.5) * 1.5, p.z + (rnd() - 0.5) * 1.5, fcols[i % 3]); });
-  top.grass.forEach(p => {
+  top.grass.concat(top.meadow).forEach(p => {
     const k = L.cellAt(g, p.x, p.z); if (L.isSolid(g, k.c, k.r) || rnd() > 0.35) return;
     const t = mesh(tuftG, P.grass2, { cast: false, flat: true }); t.position.set(p.x + (rnd() - 0.5) * 1.4, L.HEIGHT.grass + 0.15, p.z + (rnd() - 0.5) * 1.4); scene.add(t);
   });
@@ -883,11 +1017,80 @@ function hasSandUnder(g, c, r) {
   return !!(l && l !== 'dock' && rr && rr !== 'dock');
 }
 
-function makeTree(I, isl, k) {
+/* ---------------- the river and Starflower Meadow ----------------
+   The river is water too wide to cross on foot. Pale streaks drift down it so it reads as flowing,
+   with lily pads on the water and reeds along the banks. Starflowers grow only across it. */
+const starShape = (r1, r2) => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r2 : r1; if (i) sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  sh.closePath(); return sh;
+};
+const bloomStarG = (() => { const g = new THREE.ExtrudeGeometry(starShape(0.2, 0.09), { depth: 0.05, bevelEnabled: false }); g.translate(0, 0, -0.025); g.rotateX(-Math.PI / 2); return g; })();
+function buildRiver(I, river) {
+  instanced(new THREE.PlaneGeometry(T, T), M(P.river), river, (m, p) => m.makeRotationX(-Math.PI / 2).setPosition(p.x, 0.03, p.z), { recv: true });
+  const g = I.g, rows = {};
+  river.forEach(p => { const b = rows[p.r] || (rows[p.r] = { min: 1e9, max: -1e9, z: p.z }); b.min = Math.min(b.min, p.x - T / 2); b.max = Math.max(b.max, p.x + T / 2); });
+  // flow streaks (moved each frame in stepRiver)
+  const smat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false });
+  const sg = new THREE.PlaneGeometry(1, 0.09); sg.rotateX(-Math.PI / 2);
+  const keys = Object.keys(rows);
+  for (let i = 0; i < keys.length * 7; i++) {
+    const b = rows[keys[i % keys.length]], m = new THREE.Mesh(sg, smat.clone());
+    m.scale.x = 0.5 + rnd() * 0.9; m.position.set(b.min + rnd() * (b.max - b.min), 0.05, b.z + (rnd() - 0.5) * T * 0.8);
+    scene.add(m); streaks.push({ m, b, v: 0.7 + rnd() * 0.6, ph: rnd() * 6 });
+  }
+  // lily pads, some with a pink flower
+  const padG = new THREE.CylinderGeometry(0.36, 0.36, 0.04, 10, 1, false, 0.5, Math.PI * 2 - 0.7);
+  river.forEach(p => {
+    if (rnd() > 0.32) return;
+    const pad = mesh(padG, P.pad, { flat: true, cast: false, line: 0.06 }); pad.position.set(p.x + (rnd() - 0.5) * 1.2, 0.06, p.z + (rnd() - 0.5) * 1.1); pad.rotation.y = rnd() * 6; pad.scale.setScalar(0.7 + rnd() * 0.5); scene.add(pad);
+    if (rnd() < 0.5) { const f = mesh(new THREE.IcosahedronGeometry(0.11, 0), P.bloom, { flat: true, cast: false, line: 0.1 }); f.position.y = 0.08; pad.add(f); }
+  });
+  // reeds and cattails where land meets the river
+  const reedG = new THREE.ConeGeometry(0.05, 0.75, 4), tailG = new THREE.CylinderGeometry(0.06, 0.06, 0.26, 7);
+  for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
+    const t = L.groundOf(g, c, r); if (!t || t === 'dock') continue;
+    [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([dc, dr]) => {
+      if (!I.isRiver(c + dc, r + dr) || rnd() > 0.45) return;
+      const p = L.center(g, c, r), bx = p.x + dc * (T / 2 - 0.25) + (dr ? (rnd() - 0.5) * 1.4 : 0), bz = p.z + dr * (T / 2 - 0.25) + (dc ? (rnd() - 0.5) * 1.4 : 0);
+      for (let i = 0; i < 3; i++) {
+        const rd = mesh(reedG, P.reed, { flat: true, cast: false }); rd.position.set(bx + (rnd() - 0.5) * 0.3, L.HEIGHT[t] + 0.33, bz + (rnd() - 0.5) * 0.3); rd.rotation.z = (rnd() - 0.5) * 0.3; scene.add(rd);
+        if (i === 0) { const ct = mesh(tailG, P.cattail, { line: 0.12, cast: false }); ct.position.set(rd.position.x, L.HEIGHT[t] + 0.78, rd.position.z); scene.add(ct); }
+      }
+    });
+  }
+}
+function stepRiver(dt, tt) {
+  if (actor.isl !== 0 && !voyage) return;
+  const day = 0.4 + 0.6 * skyNow.day;
+  for (const s of streaks) {
+    s.m.position.x -= s.v * dt; // the river flows west
+    if (s.m.position.x < s.b.min - 0.4) { s.m.position.x = s.b.max + 0.3; s.m.position.z = s.b.z + (Math.random() - 0.5) * T * 0.8; }
+    const edge = Math.min(s.m.position.x - s.b.min, s.b.max - s.m.position.x);
+    s.m.material.opacity = Math.max(0, Math.min(1, edge / 1.2)) * (0.3 + 0.25 * Math.sin(tt * 1.7 + s.ph)) * day;
+  }
+}
+// starflowers: three little star blooms on a tuft, glowing softly (brighter at night). Pick them; they grow back at sunrise.
+function makeBloom(I, idx, k) {
+  const p = L.center(I.g, k.c, k.r), root = new THREE.Group(); root.position.set(p.x + (rnd() - 0.5) * 0.5, L.HEIGHT.grass, p.z + (rnd() - 0.5) * 0.5); scene.add(root);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 18), new THREE.MeshBasicMaterial({ color: P.starflower, transparent: true, opacity: 0.18, depthWrite: false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; root.add(glow);
+  const heads = new THREE.Group(); root.add(heads);
+  const stemG = new THREE.CylinderGeometry(0.025, 0.03, 1, 5), leafG2 = new THREE.ConeGeometry(0.08, 0.3, 4);
+  [[0, 0, 0.55, 0], [0.24, 0.12, 0.4, 1], [-0.2, 0.16, 0.34, 2]].forEach(([x, z, h, i]) => {
+    const st = mesh(stemG, P.leaf2, { cast: false }); st.scale.y = h; st.position.set(x, h / 2, z); heads.add(st);
+    const hd = new THREE.Group(); hd.position.set(x, h + 0.02, z); hd.rotation.y = rnd() * 6; heads.add(hd);
+    const star = mesh(bloomStarG, i === 1 ? P.bloom : P.starflower, { cast: false, line: 0.12 }); hd.add(star);
+    const mid = mesh(new THREE.SphereGeometry(0.06, 8, 6), i === 1 ? P.starflower : P.bloom2, { cast: false }); mid.position.y = 0.04; mid.scale.y = 0.6; hd.add(mid);
+  });
+  [-0.6, 0.9, 2.6].forEach(a => { const lf = mesh(leafG2, P.leaf, { flat: true, cast: false }); lf.position.set(Math.sin(a) * 0.12, 0.13, Math.cos(a) * 0.12); lf.rotation.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); root.add(lf); });
+  return { kind: 'bloom', root, heads, glow, isl: idx, x: root.position.x, z: root.position.z, cell: k, picked: false, grow: 1, ph: rnd() * 6 };
+}
+function makeTree(I, isl, k, look) {
   const p = L.center(I.g, k.c, k.r), x = p.x, z = p.z, gy = L.HEIGHT.grass;
   const root = new THREE.Group(); root.position.set(x, gy, z); scene.add(root);
   const pivot = new THREE.Group(); root.add(pivot);
-  const theme = I.theme === 'rock' ? 'pine' : (k.c + k.r) % 4 === 0 ? 'pink' : 'green';
+  const theme = look || (I.theme === 'rock' ? 'pine' : (k.c + k.r) % 4 === 0 ? 'pink' : 'green');
   const pink = theme === 'pink';
   const h = 1.5 + rnd() * 0.5;
   const trunk = mesh(new THREE.CylinderGeometry(0.24, 0.34, h, 7), pink ? P.trunkB : P.trunk, { flat: true, line: 0.07 });
@@ -1114,7 +1317,7 @@ function putCrab(cr, k) {
 }
 function setupCrabs() {
   const I = islands[0];
-  I.idx = 0; I.crabZone = L.beachTiles(I.g, C.CRAB_NEAR, I.g.marks.D, C.CRAB_CALM);
+  I.idx = 0; I.crabZone = L.beachTiles(I.g, C.CRAB_NEAR, I.g.marks.D, C.CRAB_CALM).filter(k => I.onFoot(k.c, k.r)); // never across the river
   I.crabSet = new Set(I.crabZone.map(k => crabKey(k.c, k.r)));
   // spread the first crabs out round the island
   const zone = I.crabZone.slice().sort((a, b) => Math.atan2(a.r - I.g.h / 2, a.c - I.g.w / 2) - Math.atan2(b.r - I.g.h / 2, b.c - I.g.w / 2));
@@ -1365,15 +1568,26 @@ const actor = {
 const parts = [];
 const chipG = new THREE.BoxGeometry(0.1, 0.06, 0.14), leafG = new THREE.TetrahedronGeometry(0.1), starG = new THREE.OctahedronGeometry(0.12);
 const puffG = new THREE.SphereGeometry(0.3, 8, 6);
+// 'spark': a little star in any colour, unlit, so it twinkles even at night. 'heart': a pink heart that floats up.
+const sparkG = new THREE.OctahedronGeometry(0.09), sparkMats = {};
+const sparkMat = c => sparkMats[c] || (sparkMats[c] = new THREE.MeshBasicMaterial({ color: c }));
+const heartG = (() => {
+  const s = new THREE.Shape(); s.moveTo(0, -0.5);
+  s.bezierCurveTo(-0.15, -0.32, -0.62, -0.12, -0.5, 0.22); s.bezierCurveTo(-0.4, 0.5, -0.08, 0.52, 0, 0.26);
+  s.bezierCurveTo(0.08, 0.52, 0.4, 0.5, 0.5, 0.22); s.bezierCurveTo(0.62, -0.12, 0.15, -0.32, 0, -0.5);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: false }); g.translate(0, 0, -0.07); g.scale(0.34, 0.34, 0.34); return g;
+})();
+const heartMat = new THREE.MeshBasicMaterial({ color: 0xff4f9a });
 function spawn(kind, x, y, z, vx, vy, vz, life, color) {
   let p = parts.find(q => !q.alive && q.kind === kind);
   if (!p) {
-    const geo = kind === 'puff' || kind === 'wake' ? puffG : kind === 'star' ? starG : kind === 'leaf' ? leafG : chipG;
+    const geo = kind === 'puff' || kind === 'wake' ? puffG : kind === 'star' ? starG : kind === 'spark' ? sparkG : kind === 'heart' ? heartG : kind === 'leaf' ? leafG : chipG;
     const mat = kind === 'puff' || kind === 'wake' ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false })
-      : kind === 'star' ? new THREE.MeshBasicMaterial({ color: 0xffc93d }) : M(color);
+      : kind === 'star' ? new THREE.MeshBasicMaterial({ color: 0xffc93d }) : kind === 'spark' ? sparkMat(color || 0xffffff) : kind === 'heart' ? heartMat : M(color);
     p = { kind, m: new THREE.Mesh(geo, mat) }; p.m.castShadow = false; scene.add(p.m); parts.push(p);
   }
-  if (color && p.kind !== 'puff' && p.kind !== 'wake' && p.kind !== 'star') p.m.material = M(color);
+  if (color && p.kind === 'spark') p.m.material = sparkMat(color);
+  else if (color && p.kind !== 'puff' && p.kind !== 'wake' && p.kind !== 'star' && p.kind !== 'heart') p.m.material = M(color);
   const fl = hAt(islands[actor.isl], x, z);
   Object.assign(p, { alive: true, x, y, z, vx, vy, vz, life, t: 0, spin: (Math.random() - 0.5) * 18, floor: (fl === null ? 0.1 : fl) + 0.04 });
   p.m.visible = true; p.m.position.set(x, y, z); p.m.scale.setScalar(1);
@@ -1388,8 +1602,13 @@ function stepParts(dt) {
     if (p.kind === 'puff' || p.kind === 'wake') {
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.m.scale.setScalar((p.kind === 'wake' ? 0.5 : 0.6) + k * 1.6); p.m.material.opacity = 0.75 * (1 - k);
+    } else if (p.kind === 'heart') { // floats up, wobbling, always facing you
+      p.vx *= 1 - 2 * dt; p.vz *= 1 - 2 * dt;
+      p.x += p.vx * dt + Math.sin(p.t * 9 + p.spin) * 0.4 * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      p.m.scale.setScalar(k < 0.18 ? k / 0.18 * 1.25 : k > 0.75 ? (1 - k) / 0.25 * 1.05 : 1.25 - (k - 0.18) * 0.35);
+      p.m.quaternion.copy(camera.quaternion);
     } else {
-      p.vy -= (p.kind === 'leaf' ? 5 : 16) * dt;
+      p.vy -= (p.kind === 'leaf' ? 5 : p.kind === 'spark' ? 4 : 16) * dt;
       if (p.kind === 'leaf') { p.vx *= 1 - 2 * dt; p.vz *= 1 - 2 * dt; if (p.vy < -1.2) p.vy = -1.2; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       if (p.y < p.floor) { p.y = p.floor; p.vy *= -0.35; p.vx *= 0.5; p.vz *= 0.5; p.spin *= 0.5; }
@@ -1426,6 +1645,12 @@ const DROP = {
     const m = mesh(new THREE.SphereGeometry(0.26, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), P.crab, { flat: true, line: 0.08 }); m.scale.set(1.2, 0.65, 0.9);
     [[-0.08, 0.04], [0.09, -0.05]].forEach(([x, z]) => { const sp = mesh(new THREE.SphereGeometry(0.045, 6, 5), P.crabSpot, { cast: false }); sp.scale.y = 0.4; sp.position.set(x, 0.2, z); m.add(sp); });
     return { m, half: 0.02 };
+  },
+  starflower: () => {
+    const m = new THREE.Group();
+    const st = mesh(bloomStarG, P.starflower, { line: 0.12 }); st.scale.setScalar(1.25); m.add(st);
+    const mid = mesh(new THREE.SphereGeometry(0.07, 8, 6), P.bloom2, { cast: false }); mid.position.y = 0.04; mid.scale.y = 0.6; m.add(mid);
+    return { m, half: 0.05 };
   },
   shellCracked: () => {
     const m = new THREE.Group();
@@ -1490,7 +1715,22 @@ const Sfx = (() => {
     faint() { [523, 440, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.98, 0.16, 0.35, i * 0.16)); },
     poof() { hiss('lowpass', 1700, 300, 0.6, 0.45, 0.01, 0.35); chime(); },
     shut() { tone('sine', 300, 140, 0.6, 0.1); hiss('lowpass', 900, 300, 0.8, 0.3, 0.003, 0.08); },
-    dawn() { [523, 659, 784].forEach((f, i) => tone('triangle', f, f, 0.15, 0.5, i * 0.12)); }
+    dawn() { [523, 659, 784].forEach((f, i) => tone('triangle', f, f, 0.15, 0.5, i * 0.12)); },
+    // your unicorn
+    whistle() { tone('sine', 1180, 1520, 0.2, 0.13); tone('sine', 1480, 1980, 0.22, 0.24, 0.17); },
+    neigh(v = 1, delay = 0) { // a short, cute whinny: up, then a wobbly slide down, then a little snort
+      if (!ctx) return; const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(640, t); o.frequency.exponentialRampToValueAtTime(1180, t + 0.09); o.frequency.exponentialRampToValueAtTime(600, t + 0.68);
+      lfo.frequency.value = 13; lg.gain.value = 60; lfo.connect(lg).connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2 * v, t + 0.03); g.gain.setValueAtTime(0.2 * v, t + 0.42); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
+      o.connect(g).connect(master); o.start(t); lfo.start(t); o.stop(t + 0.76); lfo.stop(t + 0.76);
+      hiss('bandpass', 900, 450, 1, 0.14 * v, 0.01, 0.12, delay + 0.7);
+    },
+    clop(v = 1) { tone('sine', 430, 250, 0.2 * v, 0.045); hiss('highpass', 2600, 1800, 1.5, 0.08 * v, 0.001, 0.03); },
+    leap() { hiss('bandpass', 400, 2200, 1.1, 0.2, 0.08, 0.3); [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.12, 0.2, 0.05 + i * 0.07)); },
+    land() { tone('sine', 130, 55, 0.7, 0.2); hiss('lowpass', 700, 200, 0.7, 0.35, 0.004, 0.2); chime(); },
+    pluck() { tone('triangle', 880, 1320, 0.16, 0.12); tone('triangle', 1760, 1760, 0.1, 0.25, 0.08); },
+    hearts() { [1047, 1319, 1568].forEach((f, i) => tone('sine', f, f * 1.02, 0.12, 0.22, i * 0.08)); }
   };
 })();
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } }
@@ -1500,6 +1740,8 @@ const $ = id => document.getElementById(id);
 const placeEl = $('place'), act = $('act'), ico = $('ico'), fadeEl = $('fade'), voyEl = $('voy');
 const joyEl = $('joy'), knob = joyEl.firstElementChild, hint = $('hint'), dayEl = $('day'), dayPill = $('dayp'), orbEl = $('orb'), sunOrb = $('sunorb'), moonOrb = $('moonorb'), starsEl = $('stars'), nightEl = $('night');
 const touchy = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+// a five-pointed star as an SVG path (for starflowers and the flower crown)
+function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1) + ' '; } return d + 'Z'; }
 const ICONS = {
   axe: '<path d="M20 44 L36 14" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M20 44 L36 14" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M30 9 C40 6 49 12 49 22 C43 20 37 21 33 24 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
   pick: '<path d="M18 46 L34 16" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M18 46 L34 16" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M14 14 C24 6 40 6 48 18 C40 14 26 13 14 14 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
@@ -1512,9 +1754,13 @@ const ICONS = {
   chest: '<rect x="8" y="27" width="38" height="20" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><path d="M19 27 V47 M35 27 V47" stroke="#c98a5a" stroke-width="3"/><path d="M6 20 C6 4 48 4 48 20 Z" transform="rotate(-14 8 20)" fill="#ff9478" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><circle cx="27" cy="30" r="3.5" fill="#ffc93d" stroke="#4a2850" stroke-width="2"/>',
   gloves: '<path d="M13 47 C9 39 9 29 13 23 C16 18 23 17 27 19 L29 11 C33 4 45 5 48 13 C44 12 40 14 38 18 C44 17 49 21 48 28 C43 27 38 29 36 32 C38 38 35 45 30 47 Z" fill="#ff9478" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M12 43 C18 46 25 46 31 44" stroke="#ffc2ae" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="20" cy="29" r="2.4" fill="#ffc2ae"/><circle cx="27" cy="26" r="1.8" fill="#ffc2ae"/>',
   gear: '<g transform="translate(54 0) scale(-1 1)">' + '<path d="M18 46 L34 16" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M18 46 L34 16" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M14 14 C24 6 40 6 48 18 C40 14 26 13 14 14 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/></g>' + '<path d="M20 44 L36 14" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M20 44 L36 14" stroke="#9a6b4a" stroke-width="4" stroke-linecap="round"/><path d="M30 9 C40 6 49 12 49 22 C43 20 37 21 33 24 Z" fill="#eef0f6" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
+  uni: '<circle cx="15" cy="21" r="6.5" fill="#ff9cc6" stroke="#4a2850" stroke-width="2.5"/><circle cx="12" cy="31" r="6.5" fill="#ffc29a" stroke="#4a2850" stroke-width="2.5"/><circle cx="14" cy="41" r="6" fill="#ffe58a" stroke="#4a2850" stroke-width="2.5"/><circle cx="19" cy="48" r="5" fill="#9fe3b9" stroke="#4a2850" stroke-width="2.5"/><path d="M29 18 L39 3 L34 20 Z" fill="#ffd66b" stroke="#4a2850" stroke-width="2.5" stroke-linejoin="round"/><path d="M31.5 14 L36 12.5 M33 9.5 L37 8" stroke="#4a2850" stroke-width="1.6" stroke-linecap="round"/><path d="M26 20 L23 9 L31 16 Z" fill="#fffafd" stroke="#4a2850" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 51 C17 39 18 28 24 21 C29 15 37 16 42 22 C46 26 50 30 48 35 C46 40 39 41 34 39 C32 43 32 47 33 51 Z" fill="#fffafd" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><ellipse cx="43.5" cy="34.5" rx="5" ry="4.3" fill="#ffe3ef"/><circle cx="45.5" cy="33.5" r="1.2" fill="#4a2850"/><ellipse cx="33" cy="27.5" rx="2.7" ry="3.5" fill="#4a2850"/><circle cx="34" cy="26.2" r="1" fill="#fff"/><ellipse cx="37" cy="33.5" rx="3" ry="1.8" fill="#ffb3c8"/><circle cx="26" cy="19" r="4.2" fill="#c9a8ff" stroke="#4a2850" stroke-width="2.2"/>',
+  off: '<path d="M27 7 V34 M16 24 L27 35 L38 24" fill="none" stroke="#4a2850" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 46 H45" stroke="#4a2850" stroke-width="5" stroke-linecap="round"/><path d="M14 46 H40" stroke="#a8d98a" stroke-width="2" stroke-linecap="round"/>',
+  jump: '<path d="M7 44 A20 20 0 0 1 47 44" fill="none" stroke="#4a2850" stroke-width="8.5"/><path d="M7 44 A20 20 0 0 1 47 44" fill="none" stroke="#ff9cc6" stroke-width="4.5"/><path d="M13 44 A14 14 0 0 1 41 44" fill="none" stroke="#4a2850" stroke-width="8.5"/><path d="M13 44 A14 14 0 0 1 41 44" fill="none" stroke="#ffe58a" stroke-width="4.5"/><path d="M19 44 A8 8 0 0 1 35 44" fill="none" stroke="#4a2850" stroke-width="8.5"/><path d="M19 44 A8 8 0 0 1 35 44" fill="none" stroke="#9fd4ff" stroke-width="4.5"/><path d="M45 5 L47 11 L53 13 L47 15 L45 21 L43 15 L37 13 L43 11 Z" fill="#fff6ee" stroke="#4a2850" stroke-width="2" stroke-linejoin="round"/>',
+  bloom: '<path d="M27 50 V28" stroke="#4a2850" stroke-width="6" stroke-linecap="round"/><path d="M27 50 V28" stroke="#68c06e" stroke-width="2.5" stroke-linecap="round"/><path d="M27 42 C21 36 14 38 12 41 C17 45 23 45 27 42 Z" fill="#7fcf7a" stroke="#4a2850" stroke-width="2.4" stroke-linejoin="round"/><path d="' + starPath(27, 19, 15, 6.5) + '" fill="#ffe36b" stroke="#4a2850" stroke-width="2.8" stroke-linejoin="round"/><circle cx="27" cy="19.5" r="4" fill="#ff9cc6" stroke="#4a2850" stroke-width="2"/>',
   sleep: '<path d="M25 8 A17 17 0 1 0 44 33 A13 13 0 1 1 25 8 Z" fill="#fff0b3" stroke="#4a2850" stroke-width="3.2" stroke-linejoin="round"/><path d="M33 9 H42 L33 19 H42 M43 23 H49 L43 30 H49" fill="none" stroke="#4a2850" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
 };
-const LABEL = { axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up', bonk: 'Bonk', gloves: 'Bonk', chest: 'Open chest', sleep: 'Sleep', gear: 'Gear' };
+const LABEL = { axe: 'Chop', pick: 'Mine', anchor: 'Sail', hammer: 'Craft', place: 'Place', pickup: 'Pick up', bonk: 'Bonk', gloves: 'Bonk', chest: 'Open chest', sleep: 'Sleep', gear: 'Gear', uni: 'Ride', off: 'Hop off', jump: 'Leap the river', bloom: 'Pick' };
 // pictures of items, for the bar, the chest and the workbench
 const big = inner => '<g transform="translate(2 2) scale(1.47)">' + inner + '</g>';
 const ITEM_SVG = {
@@ -1530,6 +1776,9 @@ const ITEM_SVG = {
   fence: '<path d="M5 22 H49 M5 34 H49" stroke="#4a2850" stroke-width="7" stroke-linecap="round"/><path d="M5 22 H49 M5 34 H49" stroke="#fff1e0" stroke-width="3.5" stroke-linecap="round"/><path d="M12 46 V16 L16 11 L20 16 V46 Z M34 46 V16 L38 11 L42 16 V46 Z" fill="#fff1e0" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>',
   lamp: '<circle cx="27" cy="18" r="13" fill="#ff7fbf" opacity=".28"/><path d="M27 30 V47 M20 48 H34" stroke="#4a2850" stroke-width="4.5" stroke-linecap="round"/><path d="M17 12 L27 5 L37 12 Z" fill="#8b6a9a" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><rect x="19" y="12" width="16" height="17" rx="3" fill="#fff6ee" stroke="#4a2850" stroke-width="3"/><path d="M27 14 L31 20 L27 27 L23 20 Z" fill="#ff7fbf" stroke="#4a2850" stroke-width="2"/>',
   bed: '<path d="M8 22 C8 9 24 6 27 6 C30 6 46 9 46 22 Z" fill="#ffc2ae" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M27 7 L25 13 L29 17 L27 22" fill="none" stroke="#4a2850" stroke-width="2"/><rect x="8" y="20" width="38" height="27" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><rect x="12" y="23" width="30" height="8" rx="4" fill="#fff" stroke="#4a2850" stroke-width="2.5"/><path d="M11 33 H43 V42 C43 44 41 45 39 45 H15 C13 45 11 44 11 42 Z" fill="#ff94c2" stroke="#4a2850" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 36 H43" stroke="#fff6ee" stroke-width="2.5"/>',
+  starflower: ICONS.bloom,
+  crown: '<path d="M8 33 C8 41 46 41 46 33 C46 26 8 26 8 33 Z" fill="none" stroke="#4a2850" stroke-width="8"/><path d="M8 33 C8 41 46 41 46 33 C46 26 8 26 8 33 Z" fill="none" stroke="#7fcf7a" stroke-width="4"/>' +
+    [[10, 29, '#ffe36b'], [19, 24, '#ff9cc6'], [27, 22.5, '#ffe36b'], [35, 24, '#ff9cc6'], [44, 29, '#ffe36b'], [27, 41, '#c9a8ff']].map(([x, y, c]) => '<path d="' + starPath(x, y, 7.5, 3.4) + '" fill="' + c + '" stroke="#4a2850" stroke-width="2" stroke-linejoin="round"/>').join(''),
   axe: ICONS.axe, pick: ICONS.pick, gloves: ICONS.gloves,
   crate: '<rect x="10" y="12" width="34" height="32" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><path d="M10 28 H44 M27 12 V44" stroke="#4a2850" stroke-width="2.5"/>'
 };
@@ -1627,7 +1876,10 @@ act.addEventListener('animationend', () => act.classList.remove('jel'));
 act.addEventListener('click', e => { if (e.detail === 0) doAction(); }); // keyboard activation of the focused button
 window.addEventListener('keydown', e => {
   Sfx.init();
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); closeSheet(); } return; } // typing a name
   const k = e.key.toLowerCase(); keys[k] = true;
+  if (menuOpen && nameOpen) { if ((k === 'enter' || k === ' ' || k === 'escape') && !e.repeat) { e.preventDefault(); closeSheet(); } return; }
+  if (!menuOpen && k === 'c' && !e.repeat) callUni();
   if (menuOpen) {
     if (chestOpen) { if (k === 'q' && !e.repeat) quickStackNow(); }
     else if (gearOpen) { if (/^[1-9]$/.test(k) && +k <= bar.length && !e.repeat) equipFromBar(+k - 1); }
@@ -1657,7 +1909,7 @@ const clock = L.newClock();
 layoutPebble(clock.day);
 let pebbleStale = false;
 const boat = makeBoat();
-const doll = makeDoll(); scene.add(doll.root); actor.rig = doll.root;
+const doll = makeDoll(); scene.add(doll.root); actor.rig = doll.root; doll.root.rotation.order = 'YXZ'; // so it can lean with the unicorn
 const swing = L.newSwing();
 let target = null, swingTarget = null, shake = 0, voyage = null, hop = null, pickCombo = 0, comboT = 0;
 const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1679,7 +1931,9 @@ function start(d) {
   d = d || {};
   (d.bar || []).forEach(q => { if (q && q.id && q.n > 0) L.addTo(bar, q.id, q.n | 0); });
   if (d.inv) for (const k in d.inv) if (d.inv[k] > 0) L.addTo(bar, k, d.inv[k] | 0); // saves from before the bar
-  if (d.kit) { kit.gear = L.kitFrom(d.kit).gear; for (const k in d.kit.bag || {}) L.addTo(bar, k, d.kit.bag[k] | 0); }
+  if (d.kit) { const k2 = L.kitFrom(d.kit); kit.gear = k2.gear; kit.wear = k2.wear; for (const k in d.kit.bag || {}) L.addTo(bar, k, d.kit.bag[k] | 0); }
+  if (d.uni && d.uni.met) { uni.met = true; uni.name = L.cleanName(d.uni.name) || L.NAMES[0]; }
+  (d.blooms || []).forEach(i => { const b = blooms[i | 0]; if (b) { b.picked = true; b.grow = 0; } });
   if (d.hp >= 0 && d.hp <= health.max) health.hp = d.hp > 0 ? d.hp | 0 : 1;
   (d.placed || []).forEach(q => {
     if (!islands[q.isl] || L.isSolid(islands[q.isl].g, q.c, q.r)) return;
@@ -1698,9 +1952,14 @@ function start(d) {
   if (d.isl === PEBBLE) { const I = islands[PEBBLE]; standAt(PEBBLE, I.dockEnd.x - I.out.x * T, I.dockEnd.z - I.out.z * T * 1.5); placeBoat(PEBBLE); }
   else { const s = islands[0].g.marks['@'][0], p = L.center(islands[0].g, s.c, s.r); standAt(0, p.x, p.z); placeBoat(0); }
   camPos.copy(actor.pos).add(CAM_WALK); camLook.copy(actor.pos);
+  // your unicorn: beside the start tile once you've met, else waiting in Starflower Meadow
+  { const hg = islands[0].g, s = hg.marks['@'][0], p = L.center(hg, s.c, s.r), U = (hg.marks.U || [])[0];
+    const sp = uni.met ? uniSpotNear(p.x, p.z) : null, u = uni.met ? (sp || p) : L.center(hg, U.c, U.r);
+    placeUni(u.x, u.z, uni.met ? Math.atan2(p.x - u.x, p.z - u.z) : Math.PI); showUniWear(); poseUni(0, 0); }
   showDay();
   showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear) }, hp: health.hp, placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined })), isl: actor.isl, day: clock.day, t: clock.t,
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
+    uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined })), isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
     glimmer: glimmer && glimmer.cell ? { c: glimmer.cell.c, r: glimmer.cell.r, left: glimmer.s.left } : null,
     finds: drops.filter(q => q.alive && q.find && !q.mag).map(q => ({ id: q.item, isl: q.isl, x: +q.x.toFixed(2), z: +q.z.toFixed(2) })),
@@ -1746,15 +2005,18 @@ function nearDock() {
 }
 function pickTarget() {
   if (actor.mode !== 'walk') return null;
-  return [nearestHit(), nearDock(), nearBench(), nearChest(), nearBed()].filter(Boolean).sort((p, q) => p.d - q.d)[0] || null;
+  return [nearestHit(), nearDock(), nearBench(), nearChest(), nearBed(), nearUni(), nearBloom()].filter(Boolean).sort((p, q) => p.d - q.d)[0] || null;
 }
 const toolFor = k => L.slotFor(k) || 'axe'; // tree -> axe, rock -> pick, crab -> weapon: picked for you, no switching
 function face(h) { actor.yaw = Math.atan2(h.x - actor.pos.x, h.z - actor.pos.z); }
 function doAction() {
   if (sleepOn() || koOn()) return;
   if (menuOpen) { closeSheet(); return; }
+  if (actor.mode === 'ride') { rideAct(); return; }
   if (actor.mode !== 'walk') return;
   if (build.on) { buildAct(); return; }
+  if (!swing.on && target && target.kind === 'uni') { mountUni(); return; }
+  if (!swing.on && target && target.kind === 'bloom') { pickBloom(target.b); return; }
   if (!swing.on && target && target.kind === 'boat') { board(); return; }
   if (!swing.on && target && target.kind === 'bench') { openCraft(target.b); return; }
   if (!swing.on && target && target.kind === 'chest') { openChest(target.q); return; }
@@ -1950,7 +2212,7 @@ function islandNews() {
   const here = actor.isl === 0 ? L.cellAt(g, actor.pos.x, actor.pos.z) : null;
   const awayFromYou = (c, r) => !here || Math.abs(here.c - c) + Math.abs(here.r - r) > 2;
   const crabOn = (c, r) => crabs.some(cr => cr.isl === 0 && cr.s.hp > 0 && (k => k.c === c && k.r === r)(L.cellAt(g, cr.x, cr.z)));
-  const beach = L.beachTiles(g, 1, g.marks.D, 2).filter(k => L.groundOf(g, k.c, k.r) === 'sand');
+  const beach = L.beachTiles(g, 1, g.marks.D, 2).filter(k => L.groundOf(g, k.c, k.r) === 'sand' && I.onFoot(k.c, k.r));
   const open = []; for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) if (L.groundOf(g, c, r) === 'grass') open.push({ c, r });
   const start = g.marks['@'][0], before = L.reachCount(g, start.c, start.r);
   const fits = (c, r) => {
@@ -1977,6 +2239,7 @@ function newDay() {
   rocks.forEach(rk => { if (rk.isl === 0 && !rk.rare && L.refillRock(rk.s)) { rk.show = 0.2; spawn('star', rk.x, rk.root.position.y + 1, rk.z, 0, 2, 0, 0.6); } });
   if (actor.isl === PEBBLE) pebbleStale = true; else layoutPebble(clock.day);
   const news = newsOff ? [] : islandNews();
+  if (regrowBlooms() && !newsOff) news.push('the starflowers bloomed again');
   popText('Day ' + clock.day + '!', new THREE.Vector3(actor.pos.x, actor.pos.y + 2.2, actor.pos.z), true);
   if (news.length) { const t = news.join(', '); showHint('New on your island: ' + t.charAt(0) + t.slice(1), 4.5); }
   dayShown = -1;
@@ -2014,6 +2277,392 @@ function stepSleep(dt) {
   }
 }
 
+/* ---------------- your unicorn ----------------
+   It first waits across the river in Starflower Meadow, then comes to say hi and you give it a name.
+   After that: walk up and tap to hop on, steer with the same stick (much faster than walking), tap to hop off.
+   Ride straight at the river (or tap the rainbow) and it leaps across. The Call button brings it to you from
+   anywhere on your home island; it leaps the river by itself if it has to. Riding gives no extra carrying room
+   (that's the saddle bag, later), and crabs leave you alone while you ride. */
+function makeUnicorn() {
+  const root = new THREE.Group(); scene.add(root);
+  const body = new THREE.Group(); root.add(body);
+  const sph = (r, c, sx = 1, sy = 1, sz = 1, line = 0.05) => { const m = mesh(new THREE.SphereGeometry(r, 16, 12), c, { line }); m.scale.set(sx, sy, sz); return m; };
+  const torso = sph(0.5, P.uni, 0.82, 0.74, 1.24); torso.position.y = 1.0; body.add(torso);
+  const belly = sph(0.4, P.uniShade, 0.85, 0.5, 1.05, 0); belly.position.set(0, 0.86, 0); body.add(belly);
+  // legs: a pivot at the hip, a fluffy cuff and a lilac hoof
+  const legG = new THREE.CylinderGeometry(0.1, 0.085, 0.62, 8), hoofG = new THREE.CylinderGeometry(0.105, 0.125, 0.15, 8);
+  const legs = [[-0.22, 0.42, true, 0], [0.22, 0.42, true, 0.45], [-0.22, -0.42, false, Math.PI], [0.22, -0.42, false, Math.PI + 0.45]].map(([x, z, front, off]) => {
+    const pv = new THREE.Group(); pv.position.set(x, 0.8, z); body.add(pv);
+    const lg = mesh(legG, P.uni, { line: 0.08 }); lg.position.y = -0.31; pv.add(lg);
+    const cuff = sph(0.12, P.white, 1, 0.6, 1, 0.08); cuff.position.y = -0.56; pv.add(cuff);
+    const hf = mesh(hoofG, P.hoof, { flat: true, line: 0.08 }); hf.position.y = -0.7; pv.add(hf);
+    return { pv, front, off };
+  });
+  // neck and head pivot at the withers, so grazing just tips it down
+  const neck = new THREE.Group(); neck.position.set(0, 1.2, 0.42); body.add(neck);
+  const nk = mesh(new THREE.CylinderGeometry(0.2, 0.27, 0.66, 10), P.uni, { line: 0.06 }); nk.position.set(0, 0.27, 0.08); nk.rotation.x = 0.38; neck.add(nk);
+  const head = new THREE.Group(); head.position.set(0, 0.6, 0.27); neck.add(head);
+  head.add(sph(0.33, P.uni, 0.86, 0.88, 1.0));
+  const snout = sph(0.23, P.snout, 0.88, 0.72, 0.95, 0.07); snout.position.set(0, -0.12, 0.27); head.add(snout);
+  [-0.075, 0.075].forEach(x => { const n = mesh(new THREE.SphereGeometry(0.025, 6, 5), P.eye, { cast: false }); n.position.set(x, -0.1, 0.48); head.add(n); });
+  const eyes = [-1, 1].map(sd => {
+    const e = new THREE.Group(); e.position.set(sd * 0.21, 0.05, 0.22); e.rotation.y = sd * 0.5; head.add(e);
+    const ball = mesh(new THREE.SphereGeometry(0.068, 10, 8), P.eye, { cast: false }); ball.scale.set(0.8, 1.15, 0.5); e.add(ball);
+    const hi = mesh(new THREE.SphereGeometry(0.022, 6, 5), P.white, { cast: false }); hi.position.set(0.012, 0.035, 0.03); e.add(hi);
+    const ck = mesh(new THREE.SphereGeometry(0.06, 8, 6), P.cheeks, { cast: false }); ck.scale.set(1, 0.55, 0.4); ck.position.set(sd * 0.01, -0.12, 0.0); e.add(ck);
+    return e;
+  });
+  const ears = [-1, 1].map(sd => {
+    const ear = new THREE.Group(); ear.position.set(sd * 0.16, 0.27, -0.06); ear.rotation.z = -sd * 0.35; head.add(ear);
+    const o = mesh(new THREE.ConeGeometry(0.085, 0.22, 6), P.uni, { flat: true, line: 0.08 }); o.position.y = 0.09; ear.add(o);
+    const i = mesh(new THREE.ConeGeometry(0.045, 0.14, 6), P.snout, { flat: true, cast: false }); i.position.set(0, 0.07, 0.04); ear.add(i);
+    return ear;
+  });
+  // the horn: gold with a pale spiral, and a soft glow that shows at night
+  const horn = new THREE.Group(); horn.position.set(0, 0.29, 0.12); horn.rotation.x = 0.45; head.add(horn);
+  const hc = mesh(new THREE.ConeGeometry(0.075, 0.48, 10), P.horn, { flat: true, line: 0.1 }); hc.position.y = 0.24; horn.add(hc);
+  [0.08, 0.18, 0.28].forEach((y, i) => { const ring = mesh(new THREE.TorusGeometry(0.062 - i * 0.017, 0.014, 5, 12), P.horn2, { cast: false }); ring.position.y = y; ring.rotation.x = Math.PI / 2 + 0.25; horn.add(ring); });
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff0a8, transparent: true, opacity: 0, depthWrite: false })); halo.position.y = 0.42; horn.add(halo);
+  // rainbow mane down the back of the neck, a forelock, and a rainbow tail
+  const mane = [];
+  [[0, 0.83, 0.02, 0.14], [0.03, 0.7, -0.08, 0.15], [-0.03, 0.55, -0.12, 0.15], [0.03, 0.4, -0.13, 0.15], [-0.03, 0.25, -0.13, 0.14], [0.02, 0.1, -0.12, 0.13]].forEach(([x, y, z, r], i) => {
+    const m = sph(r, RAINBOW[i % 6], 1, 1, 1, 0.07); m.position.set(x, y, z); neck.add(m); mane.push({ m, y });
+  });
+  [[0, 0.3, 0.02, 0.1, 5], [0.07, 0.25, 0.11, 0.08, 0]].forEach(([x, y, z, r, c]) => { const f = sph(r, RAINBOW[c], 1, 1, 1, 0.08); f.position.set(x, y, z); head.add(f); });
+  const tail = new THREE.Group(); tail.position.set(0, 1.12, -0.6); body.add(tail);
+  [[0, -0.05, -0.1, 0.14], [0.02, -0.2, -0.22, 0.155], [-0.02, -0.36, -0.28, 0.15], [0, -0.52, -0.29, 0.13], [0.01, -0.66, -0.25, 0.1]].forEach(([x, y, z, r], i) => { const t = sph(r, RAINBOW[(i + 2) % 6], 1, 1, 1, 0.07); t.position.set(x, y, z); tail.add(t); });
+  // a pink saddle blanket with a cream seat; `seat` is where you sit
+  const blanket = mesh(new THREE.BoxGeometry(0.7, 0.06, 0.62), P.saddle, { flat: true, line: 0.05 }); blanket.position.set(0, 1.35, -0.06); body.add(blanket);
+  [-0.31, 0.31].forEach(z => { const tr = mesh(new THREE.BoxGeometry(0.72, 0.07, 0.07), P.saddleTrim, { flat: true, cast: false }); tr.position.set(0, 1.36, -0.06 + z); body.add(tr); });
+  const seatM = sph(0.22, P.fence, 1.15, 0.32, 1.2, 0.08); seatM.position.set(0, 1.41, -0.08); body.add(seatM);
+  const seat = new THREE.Object3D(); seat.position.set(0, 1.03, -0.1); body.add(seat);
+  // the flower crown, hidden until you make it
+  const crown = new THREE.Group(); crown.position.set(0, 0.25, 0.02); crown.rotation.x = 0.2; head.add(crown); crown.visible = false;
+  const vine = mesh(new THREE.TorusGeometry(0.24, 0.035, 6, 18), P.leaf2, { line: 0.12 }); vine.rotation.x = Math.PI / 2; crown.add(vine);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2, f = mesh(bloomStarG, i % 2 ? P.bloom : P.starflower, { line: 0.14, cast: false });
+    f.scale.setScalar(0.62); f.position.set(Math.sin(a) * 0.25, 0.04, Math.cos(a) * 0.25); f.rotation.y = a; crown.add(f);
+  }
+  return { root, body, legs, neck, head, eyes, ears, horn, halo, mane, tail, seat, crown };
+}
+const uni = Object.assign(makeUnicorn(), {
+  met: false, name: '', pos: new THREE.Vector3(), yaw: 0, state: 'idle', // 'idle' | 'come' | 'ridden'
+  path: null, wp: 1, repath: 0, stuck: 0, leap: null, gait: 0, rv: 0, rdx: 0, rdz: 1, ph: 0, push: 0, footPush: 0,
+  graze: 0, grazeT: 4, look: 0, blinkT: 2.5, earT: 3, hop: 0, squash: 0, wander: null, wanderT: 6,
+  needName: false, nameT: 0, meetT: 0, beat: 0, trail: 0, leaps: 0, firstCome: false
+});
+const MEET_AFTER = 7; // seconds of play at home before your unicorn first comes to say hi
+const callB = $('callb'); $('cico').innerHTML = ICONS.uni; $('nmico').innerHTML = ICONS.uni;
+const home = () => islands[0];
+const uniName = () => uni.name || L.NAMES[0];
+function placeUni(x, z, yaw) {
+  uni.pos.set(x, hAt(home(), x, z) || L.HEIGHT.grass, z); uni.yaw = yaw || 0;
+  uni.state = 'idle'; uni.path = null; uni.leap = null; uni.wander = null; uni.gait = 0; uni.rv = 0;
+}
+// A spot near (x,z) where your unicorn fits, on the same side of the river as (x,z) if it can be.
+function uniSpotNear(x, z, rad) {
+  const I = home(), g = I.g, k0 = L.cellAt(g, x, z), side = I.onFoot(k0.c, k0.r);
+  for (const r of rad || [2.4, 3.2, 4.2, 5.4]) for (let i = 0; i < 12; i++) {
+    const a = 0.6 + i / 12 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, k = L.cellAt(g, px, pz);
+    if (L.canStand(g, px, pz, C.UNI_R) && I.onFoot(k.c, k.r) === side) return { x: px, z: pz };
+  }
+  return null;
+}
+function showUniWear() { uni.crown.visible = L.wears(kit, 'crown'); }
+function hearts(x, y, z, n) { for (let i = 0; i < n; i++) spawn('heart', x + (Math.random() - 0.5) * 0.9, y + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.2, 1.3 + Math.random() * 0.8, (Math.random() - 0.5) * 1.2, 1.3 + Math.random() * 0.4); }
+function sparkles(x, y, z, n, up = 3) { for (let i = 0; i < n; i++) spawn('spark', x, y, z, (Math.random() - 0.5) * 3.2, up + Math.random() * 2, (Math.random() - 0.5) * 3.2, 0.8, RAINBOW[i % 6]); }
+function happyUni(n = 6) { uni.hop = 0.55; Sfx.neigh(); Sfx.hearts(); hearts(uni.pos.x, uni.pos.y + 2.1, uni.pos.z, n); }
+
+// a target for the action button: your unicorn, when you're walking beside it
+function nearUni() {
+  if (!uni.met || uni.needName || actor.isl !== 0 || uni.leap || uni.state === 'ridden') return null;
+  const d = Math.hypot(uni.pos.x - actor.pos.x, uni.pos.z - actor.pos.z);
+  return d < 2.3 ? { kind: 'uni', d: d - 0.5 } : null;
+}
+// starflowers you can pick (walking, or leaning down from the saddle)
+function nearBloom() {
+  let best = null; const reach = actor.mode === 'ride' ? 2.3 : 1.7;
+  for (const b of blooms) {
+    if (b.picked || b.isl !== actor.isl) continue;
+    const d = Math.hypot(b.x - actor.pos.x, b.z - actor.pos.z);
+    if (d < reach && (!best || d < best.d)) best = { kind: 'bloom', b, d };
+  }
+  return best;
+}
+function pickBloom(b) {
+  if (!b || b.picked) return false;
+  b.picked = true; b.grow = 1;
+  const y = L.HEIGHT.grass;
+  spawnDrop('starflower', b.x, y + 0.7, b.z, (actor.pos.x - b.x) * 0.6, 3.2, (actor.pos.z - b.z) * 0.6, b.isl);
+  sparkles(b.x, y + 0.6, b.z, 8, 2); Sfx.pluck(); buzz(12);
+  tellOnce('bloom', 'A starflower! They grow back each morning. 3 make a flower crown for ' + uniName() + ' at the workbench', 5.5);
+  return true;
+}
+function regrowBlooms() {
+  let n = 0;
+  blooms.forEach(b => { if (!b.picked) return; b.picked = false; b.grow = 0; n++; });
+  return n;
+}
+function stepBlooms(dt, tt) {
+  const night = 1 - skyNow.day;
+  for (const b of blooms) {
+    if (b.picked) { b.grow = Math.max(0, b.grow - dt * 5); } else if (b.grow < 1) b.grow = Math.min(1, b.grow + dt * 1.6);
+    const g = b.grow, s = b.picked ? g : 1 + Math.sin(g * Math.PI) * 0.25 - (1 - g) * (1 - g);
+    b.heads.scale.setScalar(Math.max(0.01, s)); b.heads.visible = s > 0.02;
+    b.heads.rotation.z = Math.sin(tt * 1.6 + b.ph) * 0.06;
+    b.glow.material.opacity = b.picked ? 0 : (0.12 + 0.28 * night) * (0.75 + 0.25 * Math.sin(tt * 2.2 + b.ph));
+    b.glow.scale.setScalar(1 + night * 0.4);
+  }
+}
+
+/* call, come, arrive */
+function callUni() {
+  Sfx.init();
+  if (!uni.met || menuOpen || actor.mode !== 'walk' || actor.isl !== 0) return false;
+  Sfx.whistle(); buzz(10); callB.classList.remove('bump'); void callB.offsetWidth; callB.classList.add('bump');
+  popText('\u266A', new THREE.Vector3(actor.pos.x + 0.3, actor.pos.y + 2, actor.pos.z), true);
+  const d = Math.hypot(uni.pos.x - actor.pos.x, uni.pos.z - actor.pos.z);
+  if (d < 2.8 && !uni.leap) { uni.state = 'idle'; uni.yaw = Math.atan2(actor.pos.x - uni.pos.x, actor.pos.z - uni.pos.z); happyUni(4); showHint(uniName() + ' is right here!', 2); return true; }
+  Sfx.neigh(0.7, 0.35);
+  comeToYou();
+  return true;
+}
+function comeToYou() { uni.state = 'come'; uni.path = null; uni.repath = 0; uni.stuck = 0; uni.wander = null; }
+function poofToYou() {
+  const sp = uniSpotNear(actor.pos.x, actor.pos.z, [2.2, 3, 4, 5.5]); if (!sp) { uni.state = 'idle'; return; }
+  for (let i = 0; i < 7; i++) spawn('puff', uni.pos.x + (Math.random() - 0.5), uni.pos.y + 0.8, uni.pos.z + (Math.random() - 0.5), 0, 0.8, 0, 0.7);
+  placeUni(sp.x, sp.z, Math.atan2(actor.pos.x - sp.x, actor.pos.z - sp.z));
+  sparkles(sp.x, uni.pos.y + 1, sp.z, 12); Sfx.poof();
+  uniArrive();
+}
+function uniArrive() {
+  uni.state = 'idle'; uni.path = null; uni.wander = null; uni.wanderT = 6 + Math.random() * 4;
+  uni.yaw = Math.atan2(actor.pos.x - uni.pos.x, actor.pos.z - uni.pos.z);
+  happyUni(uni.met ? 5 : 9);
+  if (!uni.met) { uni.needName = true; uni.nameT = 0.9; }
+}
+function startMeet() {
+  if (uni.met || uni.state === 'come') return;
+  uni.firstCome = true; comeToYou(); Sfx.neigh(0.6);
+  showHint('Hooves! Someone is coming to say hi', 4);
+}
+
+/* naming */
+const namerEl = $('namer'), nmIn = $('nmin'), nmChips = $('nmchips');
+let nameOpen = false, namePick = '';
+function openNamer() {
+  if (menuOpen) return;
+  nameOpen = true; namePick = L.NAMES[Math.floor(Math.random() * L.NAMES.length)]; nmIn.value = '';
+  nmChips.innerHTML = '';
+  L.NAMES.forEach(n => {
+    const b = document.createElement('button'); b.className = 'chip' + (n === namePick ? ' on' : ''); b.textContent = n;
+    b.addEventListener('click', () => { namePick = n; nmIn.value = ''; Sfx.pop(2); buzz(6); [...nmChips.children].forEach(c => c.classList.toggle('on', c === b)); });
+    nmChips.appendChild(b);
+  });
+  openSheet(namerEl);
+  if (!touchy) setTimeout(() => { try { nmIn.focus(); } catch (e) { } }, 50);
+}
+nmIn.addEventListener('input', () => { if (nmIn.value.trim()) [...nmChips.children].forEach(c => c.classList.remove('on')); });
+$('nmok').addEventListener('click', () => closeSheet());
+// closing the sheet, however it closes, names your unicorn: what you typed, else the name you picked
+function finishName() {
+  nameOpen = false; namerEl.classList.add('hide');
+  try { nmIn.blur(); } catch (e) { }
+  if (uni.met) return;
+  uni.name = L.cleanName(nmIn.value) || namePick || L.NAMES[0];
+  uni.met = true; uni.needName = false;
+  popText('Hi, ' + uni.name + '!', new THREE.Vector3(uni.pos.x, uni.pos.y + 2.6, uni.pos.z), true);
+  happyUni(8); sparkles(uni.pos.x, uni.pos.y + 1.8, uni.pos.z, 14); buzz([14, 40, 14, 40, 30]);
+  callB.classList.remove('bump'); void callB.offsetWidth; callB.classList.add('bump');
+  showHint(uni.name + '! Walk up and ' + (touchy ? 'tap the button' : 'press Space') + ' to hop on. The Call button brings ' + uni.name + ' to you', 6.5);
+}
+
+/* riding */
+function seatPos() { uni.root.updateMatrixWorld(true); return uni.seat.getWorldPosition(new THREE.Vector3()); }
+function mountUni() {
+  if (actor.mode !== 'walk' || !uni.met || uni.leap) return false;
+  L.cancelQueue(swing); if (build.on) setBuild(false);
+  uni.state = 'ridden'; uni.path = null; uni.wander = null; uni.graze = 0;
+  actor.mode = 'hop'; hideHint(); holdTool('none');
+  const to = seatPos();
+  actor.yaw = Math.atan2(uni.pos.x - actor.pos.x, uni.pos.z - actor.pos.z);
+  hop = { from: actor.pos.clone(), to, t: 0, dur: 0.42, then: () => {
+    actor.mode = 'ride'; actor.pos.copy(uni.pos); actor.yaw = uni.yaw; actor.r = C.UNI_R; actor.speed = C.RIDE;
+    uni.rv = 0; uni.rdx = Math.sin(uni.yaw); uni.rdz = Math.cos(uni.yaw);
+    Sfx.neigh(); buzz(15); hearts(uni.pos.x, uni.pos.y + 2.3, uni.pos.z, 3);
+    tellOnce('ride', (touchy ? 'Drag to gallop! ' : 'WASD to gallop! ') + 'Ride straight at the river in the south and ' + uniName() + ' leaps it. ' + (touchy ? 'Tap the button' : 'Space') + ' to hop off', 6.5);
+  } };
+  return true;
+}
+function dismountUni() {
+  if (actor.mode !== 'ride' || uni.leap) return false;
+  const g = home().g, sx = Math.sin(uni.yaw), sz = Math.cos(uni.yaw);
+  // hop off to the side, else behind, else in front
+  const tries = [[-sz * 1.15, sx * 1.15], [sz * 1.15, -sx * 1.15], [-sx * 1.5, -sz * 1.5], [sx * 1.6, sz * 1.6], [-sz * 1.6, sx * 1.6], [sz * 1.6, -sx * 1.6]];
+  let spot = null;
+  for (const [dx, dz] of tries) { const x = uni.pos.x + dx, z = uni.pos.z + dz; if (L.canStand(g, x, z, C.BODY)) { spot = { x, z }; break; } }
+  if (!spot) { Sfx.nope(); showHint('No room to hop off here', 2); return false; }
+  const from = seatPos();
+  uni.state = 'idle'; uni.rv = 0; uni.gait = 0; uni.wanderT = 8; uni.pos.copy(actor.pos);
+  actor.mode = 'hop'; actor.r = C.BODY; actor.speed = C.SPEED;
+  actor.pos.copy(from);
+  hop = { from, to: new THREE.Vector3(spot.x, hAt(home(), spot.x, spot.z) || L.HEIGHT.grass, spot.z), t: 0, dur: 0.38, then: () => { actor.mode = 'walk'; holdTool('axe'); Sfx.place(); } };
+  return true;
+}
+// leap: the same for riding and for your unicorn coming to you on its own
+function leapTo(to, ridden) {
+  const fy = uni.pos.y, ty = hAt(home(), to.x, to.z) || L.HEIGHT.grass, d = Math.hypot(to.x - uni.pos.x, to.z - uni.pos.z);
+  uni.leap = { fx: uni.pos.x, fz: uni.pos.z, fy, tx: to.x, tz: to.z, ty, t: 0, dur: C.LEAP_TIME * (0.85 + d * 0.025), h: 1.2 + d * 0.13, ridden };
+  uni.yaw = Math.atan2(to.x - uni.pos.x, to.z - uni.pos.z); if (ridden) actor.yaw = uni.yaw;
+  uni.push = 0; Sfx.leap(); if (ridden) { Sfx.neigh(0.8, 0.05); buzz(15); }
+  for (let i = 0; i < 5; i++) spawn('puff', uni.pos.x + (Math.random() - 0.5), uni.pos.y + 0.1, uni.pos.z + (Math.random() - 0.5), (Math.random() - 0.5), 0.6, (Math.random() - 0.5), 0.5);
+}
+function stepLeap(dt) {
+  const J = uni.leap; J.t += dt;
+  const k = Math.min(1, J.t / J.dur);
+  uni.pos.set(J.fx + (J.tx - J.fx) * k, J.fy + (J.ty - J.fy) * k + Math.sin(k * Math.PI) * J.h, J.fz + (J.tz - J.fz) * k);
+  // a rainbow trail
+  uni.trail += dt;
+  while (uni.trail > 0.02) { uni.trail -= 0.02; spawn('spark', uni.pos.x - Math.sin(uni.yaw) * 0.6 + (Math.random() - 0.5) * 0.3, uni.pos.y + 0.9 + (Math.random() - 0.5) * 0.3, uni.pos.z - Math.cos(uni.yaw) * 0.6, (Math.random() - 0.5) * 0.4, 0.4, (Math.random() - 0.5) * 0.4, 0.9, RAINBOW[uni.beat++ % 6]); }
+  if (k < 1) return false;
+  uni.leap = null; uni.pos.y = J.ty; uni.squash = 1; uni.leaps++;
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; spawn('puff', uni.pos.x + Math.cos(a) * 0.6, uni.pos.y + 0.1, uni.pos.z + Math.sin(a) * 0.6, Math.cos(a) * 1.4, 0.3, Math.sin(a) * 1.4, 0.55); }
+  sparkles(uni.pos.x, uni.pos.y + 0.4, uni.pos.z, 10, 2.5); Sfx.land();
+  if (J.ridden) {
+    buzz([20, 30, 25]); shake = Math.min(1, shake + 0.4);
+    if (!told.wheee) { told.wheee = true; popText('Wheee!', new THREE.Vector3(uni.pos.x, uni.pos.y + 3, uni.pos.z), true); }
+    const k2 = L.cellAt(home().g, uni.pos.x, uni.pos.z);
+    if (!home().onFoot(k2.c, k2.r)) tellOnce('meadow', 'Starflower Meadow! Starflowers only grow here, and they glow at night. Pick 3 for a flower crown for ' + uniName(), 6);
+  }
+  return true;
+}
+// can the rider leap from here, facing yaw?
+const leapHere = yaw => actor.mode === 'ride' && actor.isl === 0 && !uni.leap ? L.leapAt(home().g, home().isRiver, actor.pos.x, actor.pos.z, yaw, C.UNI_R) : null;
+function rideAct() {
+  if (uni.leap) return;
+  const lp = leapHere(actor.yaw);
+  if (lp) { leapTo(lp, true); return; }
+  const b = nearBloom(); if (b) { pickBloom(b.b); return; }
+  dismountUni();
+}
+// riding: the same stick, much faster, with a little speed-up and slow-down so it feels like a gallop
+function stepRide(dt, inp) {
+  const I = home();
+  if (uni.leap) { stepLeap(dt); actor.pos.copy(uni.pos); }
+  else {
+    uni.rv += (inp.m - uni.rv) * Math.min(1, dt * (inp.m > uni.rv ? 6 : 5));
+    if (inp.m > 0) { const d = Math.hypot(inp.x, inp.y) || 1; uni.rdx = inp.x / d; uni.rdz = inp.y / d; actor.yaw = L.angTo(actor.yaw, Math.atan2(inp.x, inp.y), dt * 9); }
+    if (uni.rv > 0.01) { const m = L.move(I.g, actor.pos.x, actor.pos.z, actor.pos.x + uni.rdx * C.RIDE * uni.rv * dt, actor.pos.z + uni.rdz * C.RIDE * uni.rv * dt, actor.r); actor.pos.x = m[0]; actor.pos.z = m[1]; }
+    const gy = hAt(I, actor.pos.x, actor.pos.z); if (gy !== null) actor.pos.y += (gy - actor.pos.y) * Math.min(1, dt * 12);
+    // ride straight at the river and your unicorn leaps by itself
+    const lp = inp.m > 0.6 ? leapHere(Math.atan2(inp.x, inp.y)) : null;
+    if (lp) { uni.push += dt; if (uni.push >= C.PUSH) leapTo(lp, true); } else uni.push = 0;
+  }
+  uni.pos.copy(actor.pos); uni.yaw = actor.yaw; uni.gait = uni.leap ? 0.6 : uni.rv;
+  // sparkles off the hooves at a full gallop
+  if (!uni.leap && uni.rv > 0.7) { uni.trail += dt; if (uni.trail > 0.07) { uni.trail = 0; spawn('spark', uni.pos.x - uni.rdx * 0.8 + (Math.random() - 0.5) * 0.5, uni.pos.y + 0.15, uni.pos.z - uni.rdz * 0.8 + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.6, 1.4 + Math.random(), (Math.random() - 0.5) * 0.6, 0.55, RAINBOW[uni.beat++ % 6]); } }
+}
+
+/* your unicorn on its own: coming to you, idling, grazing, wandering a little */
+function uniMove(tx, tz, speed, dt) {
+  const g = home().g, dx = tx - uni.pos.x, dz = tz - uni.pos.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, speed * dt);
+  const m = L.move(g, uni.pos.x, uni.pos.z, uni.pos.x + dx / d * s, uni.pos.z + dz / d * s, C.UNI_R);
+  const moved = Math.hypot(m[0] - uni.pos.x, m[1] - uni.pos.z);
+  uni.pos.x = m[0]; uni.pos.z = m[1];
+  const gy = hAt(home(), uni.pos.x, uni.pos.z); if (gy !== null) uni.pos.y += (gy - uni.pos.y) * Math.min(1, dt * 12);
+  uni.yaw = L.angTo(uni.yaw, Math.atan2(dx, dz), dt * 8);
+  return moved;
+}
+function stepUni(dt, tt) {
+  const I = home(), g = I.g;
+  // the first meeting: a little while after you start playing at home
+  if (!uni.met && !uni.needName && uni.state === 'idle' && actor.isl === 0 && actor.mode === 'walk' && !menuOpen && !sleepOn() && !koOn()) { uni.meetT += dt; if (uni.meetT >= MEET_AFTER) startMeet(); }
+  if (uni.needName && (uni.nameT -= dt) <= 0 && actor.mode === 'walk' && !menuOpen && !sleepOn() && !koOn()) openNamer();
+  if (uni.state !== 'ridden') {
+    let gait = 0;
+    if (uni.leap) { stepLeap(dt); gait = 0.6; }
+    else if (uni.state === 'come') {
+      if (actor.isl !== 0 || (actor.mode !== 'walk' && actor.mode !== 'ride') || koOn() || sleepOn()) { uni.state = 'idle'; uni.meetT = 0; }
+      else {
+        const d = Math.hypot(actor.pos.x - uni.pos.x, actor.pos.z - uni.pos.z);
+        if (d < 2.1) uniArrive();
+        else {
+          uni.repath -= dt;
+          if (uni.repath <= 0 || !uni.path) {
+            uni.path = L.uniPath(g, I.isRiver, L.cellAt(g, uni.pos.x, uni.pos.z), L.cellAt(g, actor.pos.x, actor.pos.z)); uni.wp = 1; uni.repath = 0.6;
+            if (!uni.path) { poofToYou(); return poseUni(dt, tt); }
+          }
+          const w = uni.path[uni.wp], prev = uni.path[uni.wp - 1];
+          if (w && Math.abs(w.c - prev.c) + Math.abs(w.r - prev.r) > 1) { const p = L.center(g, w.c, w.r); uni.wp++; leapTo(p, false); }
+          else {
+            const p = w ? L.center(g, w.c, w.r) : actor.pos;
+            const moved = uniMove(p.x, p.z, C.RIDE * 0.85, dt); gait = 0.85;
+            if (w && Math.hypot(p.x - uni.pos.x, p.z - uni.pos.z) < 0.45) uni.wp++;
+            uni.stuck = moved < C.RIDE * 0.85 * dt * 0.2 ? uni.stuck + dt : 0;
+            if (uni.stuck > 1.5) poofToYou();
+          }
+        }
+      }
+    } else { // idle
+      const d = Math.hypot(actor.pos.x - uni.pos.x, actor.pos.z - uni.pos.z), near = actor.isl === 0 && d < 7;
+      uni.grazeT -= dt; if (uni.grazeT <= 0) { uni.grazeT = 3 + Math.random() * 5; uni.grazing = !uni.grazing && !near; }
+      if (near && d < 4) uni.grazing = false;
+      uni.wanderT -= dt;
+      if (uni.wanderT <= 0 && !uni.wander) {
+        uni.wanderT = 7 + Math.random() * 6;
+        if (!near) { const a = Math.random() * Math.PI * 2, x = uni.pos.x + Math.sin(a) * 1.6, z = uni.pos.z + Math.cos(a) * 1.6, k = L.cellAt(g, x, z), k0 = L.cellAt(g, uni.pos.x, uni.pos.z); if (L.canStand(g, x, z, C.UNI_R) && I.onFoot(k.c, k.r) === I.onFoot(k0.c, k0.r)) { uni.wander = { x, z, t: 3 }; uni.grazing = false; } }
+      }
+      if (uni.wander) { uni.wander.t -= dt; const moved = uniMove(uni.wander.x, uni.wander.z, 1.5, dt); gait = 0.22; if (moved < 0.002 || uni.wander.t <= 0) uni.wander = null; }
+    }
+    uni.gait += (gait - uni.gait) * Math.min(1, dt * 6);
+  }
+  poseUni(dt, tt);
+}
+function poseUni(dt, tt) {
+  const u = uni, G = u.gait;
+  u.ph += dt * (3 + 10 * G);
+  // hoofbeats: da-da-dum, quieter the further away
+  if (!u.leap && G > 0.15 && actor.isl === 0) {
+    const b = Math.floor(u.ph / 1.6);
+    if (b !== u.lastBeat) { u.lastBeat = b; const vol = u.state === 'ridden' ? 1 : Math.max(0, 1 - Math.hypot(u.pos.x - actor.pos.x, u.pos.z - actor.pos.z) / 22); if (vol > 0.05 && b % 4 !== 3) Sfx.clop(vol * (0.4 + 0.6 * G)); }
+  }
+  let y = u.pos.y, pitch = 0, bob = 0, tuck = 0;
+  if (u.leap) { const k = Math.min(1, u.leap.t / u.leap.dur); pitch = -0.32 * Math.cos(k * Math.PI); tuck = Math.sin(Math.min(1, k * 1.4) * Math.PI / 2) * (1 - Math.max(0, k - 0.8) / 0.2); }
+  else { bob = Math.abs(Math.sin(u.ph)) * 0.14 * G; pitch = Math.sin(u.ph) * 0.07 * G; }
+  if (u.hop > 0) { u.hop = Math.max(0, u.hop - dt); const k = 1 - u.hop / 0.55, s = Math.sin(k * Math.PI); y += s * 0.42; pitch -= s * 0.3; tuck = Math.max(tuck, s * 0.7); }
+  u.squash = Math.max(0, u.squash - dt * 3.5);
+  const q = Math.sin(u.squash * Math.PI * 2) * 0.12 * u.squash, br = 1 + Math.sin(tt * 2.1) * 0.012;
+  u.root.position.set(u.pos.x, y, u.pos.z); u.root.rotation.y = u.yaw;
+  u.body.position.y = bob; u.body.rotation.x = pitch; u.body.scale.set((1 + q) * br, (1 - q) / br, 1 + q);
+  u.legs.forEach(l => { l.pv.rotation.x = tuck ? (l.front ? -1.15 : 0.95) * tuck : Math.sin(u.ph + l.off) * 0.78 * G; });
+  // head: grazing tips it down; otherwise it looks at you when you're close
+  u.graze += ((u.grazing && u.state === 'idle' && !u.leap ? 1 : 0) - u.graze) * Math.min(1, dt * 3);
+  let look = 0;
+  if (u.state === 'idle' && actor.isl === 0 && !u.grazing) { const dx = actor.pos.x - u.pos.x, dz = actor.pos.z - u.pos.z; if (Math.hypot(dx, dz) < 7) look = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(Math.atan2(dx, dz) - u.yaw), Math.cos(Math.atan2(dx, dz) - u.yaw)))); }
+  u.look += (look - u.look) * Math.min(1, dt * 4);
+  u.neck.rotation.set(u.graze * 1.05 + Math.sin(u.ph * 2) * 0.06 * G + Math.sin(tt * 2.1) * 0.02 - (u.leap ? 0.25 * tuck : 0), u.look, 0);
+  u.head.rotation.x = u.graze * 0.35 + Math.sin(tt * 3.2) * 0.04 * u.graze;
+  u.mane.forEach((m, i) => { m.m.position.y = m.y + Math.sin(u.ph * 2 + i * 0.8) * 0.035 * G; });
+  u.tail.rotation.x = -0.35 - 0.7 * G - (u.leap ? 0.4 : 0); u.tail.rotation.y = Math.sin(tt * 2.3) * 0.35 * (1 - G) + Math.sin(u.ph) * 0.15 * G;
+  // blink, and an ear flick now and then
+  u.blinkT -= dt; if (u.blinkT <= 0) { u.blinkT = 2.5 + Math.random() * 3.5; u.blink = 0.13; }
+  u.blink = Math.max(0, (u.blink || 0) - dt); u.eyes.forEach(e => { e.scale.y = u.blink > 0 ? 0.15 : 1; });
+  u.earT -= dt; if (u.earT <= 0) { u.earT = 2 + Math.random() * 4; u.earF = 0.25; }
+  u.earF = Math.max(0, (u.earF || 0) - dt); u.ears.forEach((e, i) => { e.rotation.x = i === 0 ? Math.sin(u.earF * 25) * 0.35 * (u.earF > 0) : 0; });
+  u.halo.material.opacity = (1 - skyNow.day) * (0.38 + 0.12 * Math.sin(tt * 3)); u.halo.scale.setScalar(1 + (1 - skyNow.day) * 0.4);
+  // when you're riding, you sit on the saddle, legs either side, holding on
+  if (actor.mode === 'ride') {
+    u.root.updateMatrixWorld(true);
+    u.seat.getWorldPosition(doll.root.position);
+    doll.root.rotation.set(pitch * 0.8, u.yaw, 0);
+    doll.legs[0].rotation.set(-0.45, 0, -0.95); doll.legs[1].rotation.set(-0.45, 0, 0.95);
+    doll.arms[0].rotation.x = doll.arms[1].rotation.x = -1.05 + Math.sin(u.ph * 2) * 0.1 * G;
+    doll.body.position.y = 0; doll.body.rotation.set(0.08 + 0.14 * G, 0, 0); doll.head.rotation.x = -0.06 * G;
+  }
+}
+callB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); callUni(); });
+callB.addEventListener('click', e => { if (e.detail === 0) callUni(); });
+
 /* ---------------- the workbench: crafting ---------------- */
 const craftEl = $('craft'), cardsEl = $('cards'), footEl = $('craftfoot');
 let menuOpen = false, menuBench = null, chestOpen = null, gearOpen = false;
@@ -2027,6 +2676,7 @@ function openSheet(el) {
 function closeSheet() {
   if (!menuOpen) return;
   menuOpen = false; craftEl.classList.add('hide'); chestEl.classList.add('hide'); gearEl.classList.add('hide');
+  if (nameOpen) finishName();
   if (chestOpen) { chestOpen = null; Sfx.shut(); }
   gearOpen = false; endDrag(false);
   renderBar();
@@ -2067,7 +2717,7 @@ function renderCraft() {
     const n = L.countOf(bar, id), have = it.kind === 'place' && n ? ` · ${n} in your bar` : '';
     card.innerHTML = `<div class="ic">${itemSvg(id)}</div><div class="tx"><div class="nm">${it.name}</div><div class="ds">${it.desc}${have}</div><div class="cost">${why === 'owned' ? '' : cost}</div></div>`;
     const btn = document.createElement('button');
-    btn.textContent = why === 'owned' ? 'Have it' : why === 'full' ? 'Bar full' : 'Craft'; btn.disabled = why !== 'ok';
+    btn.textContent = why === 'owned' ? (it.kind === 'wear' ? 'Wearing' : 'Have it') : why === 'full' ? 'Bar full' : 'Craft'; btn.disabled = why !== 'ok';
     btn.setAttribute('aria-label', (why === 'owned' ? 'You already have ' : why === 'full' ? 'No room in your bar for ' : 'Craft ') + it.name);
     btn.addEventListener('click', () => craftItem(id));
     card.appendChild(btn); cardsEl.appendChild(card);
@@ -2083,7 +2733,11 @@ function craftItem(id) {
   b.squash = 1; shake = Math.min(1, shake + 0.2);
   for (let i = 0; i < 8; i++) spawn('star', b.x, L.HEIGHT.grass + 1.1, b.z, (Math.random() - 0.5) * 3, 3 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.7);
   popText(it.kind === 'tool' ? it.name + '!' : '+1 ' + it.name, new THREE.Vector3(b.x, L.HEIGHT.grass + 2.2, b.z), true);
-  if (it.kind === 'tool') {
+  if (it.kind === 'wear') {
+    showUniWear(); uni.squash = 1;
+    if (actor.isl === 0) { sparkles(uni.pos.x, uni.pos.y + 2.2, uni.pos.z, 16); hearts(uni.pos.x, uni.pos.y + 2.2, uni.pos.z, 6); uni.hop = 0.55; Sfx.neigh(0.9, 0.3); }
+    showHint(uniName() + ' is wearing it! Go and see', 4);
+  } else if (it.kind === 'tool') {
     showTool(); bumpGear();
     if (id === 'gloves') showHint('Claw gloves are on! They come out by themselves when you bonk a crab', 4);
     else showHint(it.name + ' is on. It comes out by itself when you walk up to a ' + (L.gearOf(id) === 'pick' ? 'rock' : 'tree'), 3.5);
@@ -2099,7 +2753,7 @@ function stepBench(dt, tt) {
     b.mark.position.y = 1.75 + Math.sin(tt * 2.2) * 0.12; b.mark.rotation.y = tt * 1.5;
     b.mark.visible = !menuOpen;
   }
-  if (menuOpen && !chestOpen && !gearOpen && (actor.isl !== menuBench.isl || Math.hypot(menuBench.x - actor.pos.x, menuBench.z - actor.pos.z) > C.BENCH_REACH + 1)) closeSheet();
+  if (menuOpen && !chestOpen && !gearOpen && !nameOpen && menuBench && (actor.isl !== menuBench.isl || Math.hypot(menuBench.x - actor.pos.x, menuBench.z - actor.pos.z) > C.BENCH_REACH + 1)) closeSheet();
 }
 
 /* ---------------- the shell chest: 10 slots of storage ----------------
@@ -2274,9 +2928,10 @@ $('gearx').addEventListener('click', () => closeSheet());
 let hudKey = '';
 function stepHud() {
   const walk = actor.mode === 'walk' && !voyage;
-  const showGear = walk && !menuOpen && !sleepOn() && !koOn(), showHearts = !menuOpen && (walk || koOn());
-  const key = showGear + '|' + showHearts;
-  if (key !== hudKey) { hudKey = key; gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); }
+  const showGear = walk && !menuOpen && !sleepOn() && !koOn(), showHearts = !menuOpen && (walk || koOn() || actor.mode === 'ride');
+  const showCall = showGear && uni.met && actor.isl === 0;
+  const key = showGear + '|' + showHearts + '|' + showCall;
+  if (key !== hudKey) { hudKey = key; gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); callB.classList.toggle('hide', !showCall); }
 }
 function noTool(kind) {
   const slot = toolFor(kind), g = L.GEAR[L.gearIndex(slot)];
@@ -2426,7 +3081,7 @@ function stepBuild(dt, tt) {
   if (here) why = 'pick';
   else if (!build.sel) why = hasPlaceable() ? 'empty' : 'none';
   else if (crabs.some(cr => cr.isl === 0 && cr.s.hp > 0 && L.cellAt(g, cr.x, cr.z).c === k.c && L.cellAt(g, cr.x, cr.z).r === k.r)) why = 'crab';
-  else why = L.placeCheck(g, k.c, k.r, (L.CATALOG[build.sel] || {}).block || 1, { x: actor.pos.x, z: actor.pos.z, rr: actor.r }, I.dockCell, g.marks.D);
+  else { const mk = L.cellAt(g, actor.pos.x, actor.pos.z); why = L.placeCheck(g, k.c, k.r, (L.CATALOG[build.sel] || {}).block || 1, { x: actor.pos.x, z: actor.pos.z, rr: actor.r }, I.onFoot(mk.c, mk.r) ? I.dockCell : null, g.marks.D); }
   build.cell = k; build.why = why; build.here = here;
   const p = L.center(g, k.c, k.r), gy = L.HEIGHT[L.groundOf(g, k.c, k.r)];
   aimG.visible = true; aimG.position.set(p.x, (gy || 0.08) + 0.02, p.z);
@@ -2508,6 +3163,7 @@ function stepShadows() {
   for (const b of benches) add(b.isl, b.x, b.z, 0.95, 1.0);
   for (const q of placed) { const f = PLACED_BLOB[q.id] || [0.6, 0.9], sc = q.obj.scale.x; add(q.isl, q.obj.position.x, q.obj.position.z, f[0] * sc, f[1] * sc); }
   if (actor.mode === 'walk') add(actor.isl, actor.pos.x, actor.pos.z, 0.42, 1.4);
+  if (actor.isl === 0 && !voyage) { const gy = L.heightAt(home().g, uni.pos.x, uni.pos.z); add(0, uni.pos.x, uni.pos.z, 0.78 * (uni.leap ? 0.7 : 1), uni.leap ? 1.2 : 2.0, gy === null ? 0.06 : gy); }
   if (boat.g.visible !== false) add(boat.at, boat.g.position.x, boat.g.position.z, 1.0, 1.6, 0.06);
   blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
 }
@@ -2544,6 +3200,11 @@ function stepActor(dt) {
     doll.walk += ((inp.m > 0 && !swing.on ? 1 : 0) - doll.walk) * Math.min(1, dt * 10);
     doll.stride += dt * 11 * Math.max(0.3, inp.m);
     if (!swing.on && target && target.h) holdTool(toolFor(target.kind));
+    // pushing at the river on foot: it's too wide (that's what your unicorn is for)
+    if (inp.m > 0.6 && I.isRiver && L.leapAt(I.g, I.isRiver, actor.pos.x, actor.pos.z, Math.atan2(inp.x, inp.y), C.BODY)) {
+      uni.footPush += dt;
+      if (uni.footPush > 0.5) tellOnce(uni.met ? 'riverUni' : 'riverFoot', uni.met ? 'Too wide to cross on foot. ' + uniName() + ' can leap it!' : 'Too wide to cross on foot. Flowers twinkle on the other side', 4);
+    } else uni.footPush = 0;
   } else if (actor.mode === 'hop') {
     hop.t += dt; const k = Math.min(1, hop.t / hop.dur);
     actor.pos.lerpVectors(hop.from, hop.to, k); actor.pos.y += Math.sin(k * Math.PI) * 0.9;
@@ -2551,6 +3212,9 @@ function stepActor(dt) {
     if (k >= 1) { const f = hop.then; hop = null; f(); }
   } else if (actor.mode === 'sail') {
     stepVoyage(dt);
+    doll.walk = 0;
+  } else if (actor.mode === 'ride') {
+    stepRide(dt, inp);
     doll.walk = 0;
   }
   // boat bob, always
@@ -2563,9 +3227,9 @@ function stepActor(dt) {
 
 function poseDoll(dt) {
   doll.root.position.copy(actor.pos);
-  doll.root.rotation.y = actor.yaw;
+  doll.root.rotation.set(0, actor.yaw, 0);
   const w = doll.walk, s = Math.sin(doll.stride);
-  doll.legs[0].rotation.x = s * 0.7 * w; doll.legs[1].rotation.x = -s * 0.7 * w;
+  doll.legs[0].rotation.set(s * 0.7 * w, 0, 0); doll.legs[1].rotation.set(-s * 0.7 * w, 0, 0);
   doll.body.position.y = Math.abs(Math.cos(doll.stride)) * 0.06 * w;
   doll.body.rotation.z = s * 0.04 * w;
   if (actor.mode === 'sail') { doll.legs[0].rotation.x = doll.legs[1].rotation.x = -1.3; doll.body.position.y = -0.18; }
@@ -2659,7 +3323,7 @@ function stepDrops(dt) {
     d.t += dt;
     const g = islands[d.isl].g;
     const dx = actor.pos.x - d.x, dz = actor.pos.z - d.z, dist = Math.hypot(dx, dz);
-    if (!d.mag && d.t > 0.55 && actor.isl === d.isl && actor.mode === 'walk' && dist < 2.8) {
+    if (!d.mag && d.t > 0.55 && actor.isl === d.isl && (actor.mode === 'walk' || actor.mode === 'ride') && dist < 2.8) {
       if (L.roomFor(bar, d.item) > 0) d.mag = true;
       else if (dist < 1.4) barFull(); // it waits on the ground until you make room
     }
@@ -2705,8 +3369,19 @@ function updateButton() {
     setIcon(build.why === 'pick' ? 'pickup' : 'place', build.why === 'ok' || build.why === 'pick' ? 'ready' : 'idle');
     return;
   }
+  if (actor.mode === 'ride') {
+    target = null;
+    if (uni.leap) { setIcon('jump', 'idle'); return; }
+    const b = nearBloom();
+    if (leapHere(actor.yaw)) { setIcon('jump', 'ready'); tellOnce('leapTip', touchy ? 'Tap the rainbow, or keep riding at the water, to leap!' : 'Press Space, or keep riding at the water, to leap!', 4); }
+    else if (b) setIcon('bloom', 'ready');
+    else { setIcon('off', 'plain'); if (nearDock()) tellOnce('rideBoat', 'Hop off ' + uniName() + ' to sail. ' + uniName() + ' waits for you at home', 3.5); }
+    return;
+  }
   target = pickTarget();
   if (actor.mode !== 'walk') { setIcon('anchor', 'gone'); return; }
+  if (target && target.kind === 'uni' && !swing.on) { setIcon('uni', 'ready'); tellOnce('uniTip', (touchy ? 'Tap the button' : 'Press Space') + ' to hop on ' + uniName(), 3); return; }
+  if (target && target.kind === 'bloom' && !swing.on) { setIcon('bloom', 'ready'); return; }
   if (target && target.kind === 'bench' && !swing.on) {
     setIcon('hammer', 'ready');
     tellOnce('bench', 'Your workbench! ' + (touchy ? 'Tap the hammer' : 'Press Space') + ' to craft', 3.5);
@@ -2734,6 +3409,7 @@ function updateButton() {
 }
 
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+let rideK = 0; const camOff = new THREE.Vector3(), CAM_RIDE = new THREE.Vector3(0, 13.4, 13.6); // riding pulls the camera back a little: you see more
 const CAM_WALK = new THREE.Vector3(0, 11.5, 11.5), CAM_DOCK = new THREE.Vector3(0, 13, 14), CAM_SEA = new THREE.Vector3(6, 12, 15);
 function stepCamera(dt) {
   if (voyage && voyage.cam) {
@@ -2741,7 +3417,9 @@ function stepCamera(dt) {
   } else if (voyage) {
     camPos.copy(boat.g.position).add(CAM_SEA); camLook.copy(boat.g.position);
   } else {
-    camPos.lerp(actor.pos.clone().add(CAM_WALK), Math.min(1, dt * 5));
+    rideK += ((actor.mode === 'ride' ? 1 : 0) - rideK) * Math.min(1, dt * 2);
+    camOff.copy(CAM_WALK).lerp(CAM_RIDE, rideK);
+    camPos.lerp(actor.pos.clone().add(camOff), Math.min(1, dt * 5));
     camLook.lerp(actor.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), Math.min(1, dt * 6));
   }
   camera.position.copy(camPos);
@@ -2778,13 +3456,14 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepCamera(dt); stepShadows();
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepCamera(dt); stepShadows();
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
   renderer.render(scene, camera);
 }
 window.__ui = { actor, trees, rocks, drops, swing, islands, boat, clock, bar, kit, benches, placed, build, doAction, L, doll, crabs, health,
+  uni, blooms, streaks, callUni, mountUni, dismountUni, startMeet, nearBloom, placeUni, leapHere, get nameOpen() { return nameOpen; }, ISLAND_Z, CAM_RIDE,
   openGear, equipFromBar, unequipToBar, dropStack, wouldDrop, liftDrag, endDrag, get drag() { return drag; }, get gearOpen() { return gearOpen; }, get ko() { return koOn(); }, pinch, faint,
   openCraft, closeCraft, closeSheet, craftItem, setBuild, tapSlot, gain, openChest, moveStack, quickStackNow, pickUp, bonkCrab, renderBar, spawnDrop, placeItem,
   clearBar() { bar.fill(null); renderBar(); },

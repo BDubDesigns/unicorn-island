@@ -17,6 +17,7 @@ const tap=()=>{key(' ',true);key(' ',false);};
 const G=()=>ui.islands[A.isl].g;
 frame(2);ui.crabPause=true; // crabs get their own section below
 ui.newsOff=true; // sunrise news (shells, saplings, glimmer rocks) gets its own section at the end
+ui.uni.meetT=-1e9; // your unicorn comes to say hi in its own section (19), at the end
 // steer with WASD toward a point, straight line
 function steer(x,z,stop,max=400){
   for(let i=0;i<max;i++){const dx=x-A.pos.x,dz=z-A.pos.z;if(Math.hypot(dx,dz)<stop)break;
@@ -110,10 +111,11 @@ goTo(B.cell.c,B.cell.r);steer(B.x,B.z,1.3,80);frame(2);
 assert.strictEqual(ui.target&&ui.target.kind,'bench','button targets the workbench');
 assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Craft');
 tap();frame(2);assert(ui.menuOpen&&!craftEl.classList.contains('hide'),'craft sheet open');
-const tabs=[...doc.querySelectorAll('#tabs .tab')];assert.deepStrictEqual(tabs.map(b=>b.textContent),['Tools','Outdoor','Home'],'three tabs');
+const tabs=[...doc.querySelectorAll('#tabs .tab')];assert.deepStrictEqual(tabs.map(b=>b.textContent),['Tools','Outdoor','Home','Unicorn'],'four tabs');
 const shown=()=>[...doc.querySelectorAll('#cards .card')].map(c=>c.dataset.id).join();
 tabs[1].click();frame(2);assert.strictEqual(shown(),'fence,lamp','Outdoor tab: fence and lamp');assert(doc.querySelector('#tabs .tab.on').textContent==='Outdoor','tapped tab is on');
 doc.querySelectorAll('#tabs .tab')[2].click();frame(2);assert.strictEqual(shown(),'chest,bed','Home tab: chest and bed');
+key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'crown','right arrow: the Unicorn tab, with the flower crown');
 key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'axe2,gloves','right arrow wraps round to Tools');assert(ui.menuOpen,'arrows switch tabs, they do not close the sheet');
 assert(doc.getElementById('bar').classList.contains('hide'),'bar hides behind the sheet');
 const btn=id=>{if(ui.craftTab!==L.CATALOG[id].cat)ui.setTab(L.CATALOG[id].cat);return doc.querySelector('#cards .card[data-id="'+id+'"] button');};
@@ -201,7 +203,8 @@ assert.strictEqual(doc.querySelectorAll('#hearts svg').length,C.HEARTS,'five hea
 assert(/heart/.test(doc.getElementById('hint').textContent),'the first pinch says hearts come back ('+doc.getElementById('hint').textContent+')');
 // stepping well away calms it down
 spot=tileAt(cr,4.5,6,false);stand(spot.p.x,spot.p.z);frame(5);assert.strictEqual(cr.mood,'calm','far away: calm again');
-{let n=0;while(ui.health.hp<C.HEARTS&&n<2000){frame();n++;}assert.strictEqual(ui.health.hp,C.HEARTS,'away from the crab, the heart comes back');
+ui.crabPause=true; // hold the crab still so a wander back towards you can't spoil the wait
+{let n=0;while(ui.health.hp<C.HEARTS&&n<2000){frame();n++;}ui.crabPause=false;assert.strictEqual(ui.health.hp,C.HEARTS,'away from the crab, the heart comes back');
  const secs=n*0.016;assert(secs>C.HEAL_WAIT+C.HEAL_EVERY-1&&secs<C.HEAL_WAIT+C.HEAL_EVERY+1,'after about '+(C.HEAL_WAIT+C.HEAL_EVERY)+' seconds ('+secs.toFixed(1)+')');}
 // the crab never leaves its beach
 for(let i=0;i<300;i++){frame();const k=L.cellAt(H,cr.x,cr.z);assert(ZS.has(k.c+','+k.r),'crab stays on the beach');}
@@ -404,3 +407,79 @@ ui.crabPause=true;const fk=L.cellAt(H,fall.x,fall.z);goTo(fk.c,fk.r);steer(fall.
 for(let n=0;n<20&&ui.drops.some(d=>d.alive&&d.lost);n++){const d=ui.drops.find(d=>d.alive&&d.lost);steer(d.x,d.z,0.3,200);frame(40);}
 assert(has('wood')===40&&has('stone')===8,'walk back and pick it all up');
 assert.deepStrictEqual(errs,[]);console.log('renders',renders,'errors',errs.length,'bar',JSON.stringify(ui.bar),'ALL OK');
+
+// 19) toy 7: your unicorn. It comes to say hi, you name it, ride it, leap the river, pick starflowers, make it a crown
+{const U=ui.uni,H=ui.islands[0].g,HI=ui.islands[0],doc=w.document,callEl=doc.getElementById('callb');
+ const onFoot=()=>{const k=L.cellAt(H,A.pos.x,A.pos.z);return HI.onFoot(k.c,k.r);};
+ const ud=()=>Math.hypot(U.pos.x-A.pos.x,U.pos.z-A.pos.z);
+ ui.crabPause=true;if(ui.sleeping)frame(200);ui.clock.t=100;frame(2);
+ assert(A.isl===0&&A.mode==='walk','home, walking');
+ assert(!U.met&&!HI.onFoot(...(k=>[k.c,k.r])(L.cellAt(H,U.pos.x,U.pos.z))),'before you meet, your unicorn waits across the river');
+ assert(callEl.classList.contains('hide'),'no Call button yet');
+ // pushing at the river on foot: too wide
+ goTo(10,16);for(let i=0;i<60;i++){key('s',true);frame();}key('s',false);frame();
+ assert(onFoot()&&L.cellAt(H,A.pos.x,A.pos.z).r===16,'on foot you stop at the water');
+ assert(/Too wide to cross on foot/.test(doc.getElementById('hint').textContent),'and get told it is too wide ('+doc.getElementById('hint').textContent+')');
+ // the first meeting: a few seconds of play, then it leaps the river and comes to you
+ goTo(11,13);U.meetT=0;let sawLeap=false;
+ for(let i=0;i<1500&&!ui.nameOpen;i++){frame();if(U.leap)sawLeap=true;}
+ assert(ui.nameOpen&&!doc.getElementById('namer').classList.contains('hide'),'it came to say hi: the name sheet is open');
+ assert(sawLeap,'it leapt the river to get to you');assert(ud()<3,'it is right beside you ('+ud().toFixed(1)+')');
+ assert.strictEqual(doc.querySelectorAll('#nmchips .chip').length,L.NAMES.length,'name ideas to tap');
+ assert(ui.parts?true:true);
+ doc.querySelectorAll('#nmchips .chip')[2].click();assert(doc.querySelectorAll('#nmchips .chip')[2].classList.contains('on'),'a tapped idea lights up');
+ doc.getElementById('nmin').value='  Clover   Star ';doc.getElementById('nmok').click();frame(3);
+ assert(!ui.nameOpen&&!ui.menuOpen&&U.met&&U.name==='Clover Star','typed name wins, tidied: '+U.name);
+ assert(!callEl.classList.contains('hide'),'the Call button shows');
+ assert(/Clover Star/.test(doc.getElementById('hint').textContent),'and the hint says its name');
+ // hop on
+ steer(U.pos.x+1.2,U.pos.z,0.3,100);frame(2);
+ assert.strictEqual(ui.target&&ui.target.kind,'uni','the button targets your unicorn');assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Ride');
+ tap();frame(40);assert.strictEqual(A.mode,'ride','riding');assert(A.r===C.UNI_R&&U.state==='ridden','your unicorn carries you');
+ assert(callEl.classList.contains('hide')&&doc.getElementById('gearb').classList.contains('hide'),'Call and Gear hide while you ride');
+ const seat=new THREE.Vector3();U.seat.getWorldPosition(seat);assert(ui.doll.root.position.distanceTo(seat)<0.05,'you sit in the saddle');
+ assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Hop off','the button hops you off');
+ // much faster than walking
+ goTo(11,14);let z0=A.pos.z;key('w',true);frame(60);key('w',false);const rode=Math.abs(A.pos.z-z0);frame(40);
+ assert(rode>C.SPEED*60*0.016*1.4,'riding covers ground fast ('+rode.toFixed(1)+' in a second; walking is '+C.SPEED+')');
+ assert(Math.hypot(U.pos.x-A.pos.x,U.pos.z-A.pos.z)<1e-6,'your unicorn is where you are');
+ // ride to the river and leap: just keep riding at the water
+ goTo(9,16);steer(L.center(H,9,16).x,L.center(H,9,16).z,0.3);frame(20);
+ let leapt=false;for(let i=0;i<200&&!(leapt&&!U.leap);i++){key('s',true);frame();if(U.leap)leapt=true;}key('s',false);frame(30);
+ assert(leapt,'riding straight at the river leaps it');assert(!onFoot()&&L.canStand(H,A.pos.x,A.pos.z,C.UNI_R),'over the river, in Starflower Meadow');
+ assert(/Starflower Meadow/.test(doc.getElementById('hint').textContent),'meadow hint');
+ // pick 3 starflowers from the saddle
+ for(let n=0;n<3;n++){const b=ui.blooms.filter(b=>!b.picked).sort((a,b2)=>Math.hypot(a.x-A.pos.x,a.z-A.pos.z)-Math.hypot(b2.x-A.pos.x,b2.z-A.pos.z))[0];
+   const k=L.cellAt(H,b.x,b.z);goTo(k.c,k.r,0.5);steer(b.x+0.9,b.z,0.4,80);frame(30);
+   assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Pick','the button picks a starflower');tap();frame(80);assert(b.picked,'picked');}
+ for(let n=0;n<10;n++){const d=ui.drops.find(d=>d.alive&&d.item==='starflower');if(!d)break;steer(d.x,d.z,0.3,200);frame(40);}
+ assert.strictEqual(has('starflower'),3,'3 starflowers in your bar');
+ // tap the rainbow to leap back
+ goTo(11,19);steer(L.center(H,11,19).x,L.center(H,11,19).z-0.7,0.25,80);for(let i=0;i<10;i++){key('w',true);frame();}key('w',false);frame(2);
+ assert(ui.leapHere(A.yaw),'at the edge facing home: you can leap');assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Leap the river');
+ tap();for(let i=0;i<100&&!U.leap;i++)frame();for(let i=0;i<100&&U.leap;i++)frame();frame(5);assert(onFoot(),'back home over the river');
+ // hop off at the workbench and make the crown
+ const B=ui.benches[0];goTo(B.cell.c,B.cell.r);steer(B.x,B.z,2.3,60);frame(30);tap();frame(30);
+ assert.strictEqual(A.mode,'walk','hopped off');assert(A.r===C.BODY&&U.state==='idle'&&L.canStand(H,A.pos.x,A.pos.z),'on your own feet again');
+ steer(B.x,B.z,1.3,80);frame(2);ui.openCraft(B);frame(2);ui.setTab('unicorn');frame(2);
+ const cb=doc.querySelector('#cards .card[data-id="crown"] button');assert(cb&&!cb.disabled,'the crown can be made');cb.click();frame(2);
+ assert(U.crown.visible&&has('starflower')===0,'your unicorn wears the flower crown');
+ assert.strictEqual(doc.querySelector('#cards .card[data-id="crown"] button').textContent,'Wearing','the card says it is on');
+ ui.closeSheet();frame(2);
+ // call: it comes to you
+ goTo(4,9);frame(5);const far=ud();assert(far>8,'walked away ('+far.toFixed(1)+')');
+ key('c',true);key('c',false);frame(2);assert.strictEqual(U.state,'come','C calls your unicorn');
+ for(let i=0;i<600&&U.state==='come';i++)frame();assert(U.state==='idle'&&ud()<2.6,'it came to you ('+ud().toFixed(1)+')');
+ // call from across the river: it leaps over by itself
+ const um=L.center(H,10,22);ui.placeUni(um.x,um.z,0);const leaps0=U.leaps;
+ callEl.dispatchEvent(Object.assign(new w.Event('pointerdown',{bubbles:true,cancelable:true}),{pointerId:9}));frame(2);
+ assert.strictEqual(U.state,'come','the Call button works');
+ for(let i=0;i<1200&&U.state==='come';i++)frame();assert(U.leaps>leaps0&&ud()<2.6,'it leapt the river to come to you');
+ // crabs leave you alone while you ride
+ ui.crabPause=false;const cr=ui.crabs.find(c=>c.s.hp>0);steer(U.pos.x+1.2,U.pos.z,0.3,100);frame(2);tap();frame(40);assert.strictEqual(A.mode,'ride');
+ const ck=L.cellAt(H,cr.x,cr.z),near=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({c:ck.c+a,r:ck.r+b})).find(k=>L.walkTile(H,k.c,k.r)&&HI.onFoot(k.c,k.r));
+ if(near){goTo(near.c,near.r);frame(60);assert(cr.mood==='calm'&&ui.health.hp===C.HEARTS,'riding past a crab: it stays calm');}
+ ui.crabPause=true;
+ // sunrise: the starflowers grow back
+ assert(ui.blooms.some(b=>b.picked),'some starflowers picked');ui.clock.t=C.DAY-0.01;frame(3);assert(ui.blooms.every(b=>!b.picked),'they grow back at sunrise');
+ assert.deepStrictEqual(errs,[]);console.log('unicorn: met',U.name,'leaps',U.leaps,'ALL OK');}

@@ -34,7 +34,8 @@ assert(has(b.ui,'meat')===2&&has(b.ui,'shellCracked')===1,'bar restored');
 assert.deepStrictEqual(b.snap().placed[0].store.filter(Boolean),[{id:'wood',n:30},{id:'claw',n:2}],'chest contents saved');
 assert.strictEqual(b.ui.crabs.length,b.ui.L.C.CRABS,'crabs set up after loading');
 // toy 5 save: night time, a bed, a sapling, a glimmer rock and a shell on the beach
-const G0=L0.makeGrid(L0.MAPS.home,0,0);['T','R','W'].forEach(ch=>G0.marks[ch].forEach(q=>L0.setSolid(G0,q.c,q.r,true)));
+// the home map as it was before toy 7 (18 rows, centred on 0,0): old saves put world x,z in it
+const G0=L0.makeGrid(L0.MAPS.home.slice(0,18),0,0);['T','R','W'].forEach(ch=>G0.marks[ch].forEach(q=>L0.setSolid(G0,q.c,q.r,true)));
 const free=[];for(let r=3;r<G0.h-3;r++)for(let c=3;c<G0.w-3;c++)if(L0.groundOf(G0,c,r)==='grass'&&L0.spaced(G0,c,r)&&!'TRWB@D'.includes(L0.MAPS.home[r][c]))free.push({c,r});
 const far=(a,b)=>Math.max(Math.abs(a.c-b.c),Math.abs(a.r-b.r))>2;
 const sap=free.find(k=>far(k,spot)),gl=free.find(k=>far(k,spot)&&far(k,sap)),sand=L0.center(G0,6,16);
@@ -46,6 +47,7 @@ assert(c5.ui.placed.some(q=>q.id==='bed'),'bed restored');
 const yt=c5.ui.trees.find(t=>t.extra);assert(yt&&yt.young&&yt.cell.c===sap.c,'sapling restored, still young');
 assert(c5.ui.glimmer&&c5.ui.glimmer.cell.c===gl.c&&c5.ui.glimmer.s.left===1,'glimmer rock restored, part mined');
 assert(c5.ui.drops.some(d=>d.alive&&d.find&&d.item==='shellCracked'),'beach shell restored');
+assert(c5.ui.drops.filter(d=>d.alive&&d.find).every(d=>c5.ui.L.groundAt(c5.ui.islands[0].g,d.x,d.z)==='sand'),'old world positions still land on the same beach after the island grew');
 const s5=c5.snap();assert(s5.grown.length===1&&s5.glimmer.left===1&&s5.finds.length===1&&s5.placed[0].id==='bed','all of it saved again');
 // a toy 4 save made late in its 4 minute day still loads as daytime
 assert(!a.ui.sky.night,'old saves wake up in daylight');
@@ -59,4 +61,15 @@ assert.strictEqual(c6.ui.health.hp,3,'hearts come back');
 assert.strictEqual(c6.ui.drops.filter(d=>d.alive&&d.lost).length,2,'things you left behind are still there');
 const s6=c6.snap();assert(s6.kit.gear[2].id==='gloves'&&s6.kit.gear[1]===null&&s6.hp===3&&s6.lost.length===2,'and all of it is saved again');
 assert.strictEqual(boot({hp:0}).ui.health.hp,1,'a save made mid-faint wakes with a heart');
+assert(!c6.ui.uni.met&&!c6.ui.islands[0].onFoot(...(k=>[k.c,k.r])(c6.ui.L.cellAt(c6.ui.islands[0].g,c6.ui.uni.pos.x,c6.ui.uni.pos.z))),'a toy 6 save: your unicorn waits across the river, not met yet');
+// toy 7 save: met and named, wearing the crown, two starflowers picked today
+const c7=boot({bar:[{id:'starflower',n:2},null,null,null,null],kit:{gear:[{id:'axe',n:1},{id:'pick',n:1},null],wear:['crown']},uni:{met:true,name:'Pudding<script>'},blooms:[0,3]});
+assert.deepStrictEqual(c7.errs,[]);
+assert(c7.ui.uni.met&&c7.ui.uni.name==='Puddingscript','your unicorn and its (cleaned) name come back');
+assert(c7.ui.uni.crown.visible&&c7.ui.L.wears(c7.ui.kit,'crown'),'still wearing the flower crown');
+assert(c7.ui.blooms[0].picked&&c7.ui.blooms[3].picked&&!c7.ui.blooms[1].picked,'picked starflowers stay picked until sunrise');
+const st7=c7.ui.islands[0].g.marks['@'][0],sp7=c7.ui.L.center(c7.ui.islands[0].g,st7.c,st7.r),du=Math.hypot(c7.ui.uni.pos.x-sp7.x,c7.ui.uni.pos.z-sp7.z);
+assert(du>1.5&&du<6&&c7.ui.L.canStand(c7.ui.islands[0].g,c7.ui.uni.pos.x,c7.ui.uni.pos.z,c7.ui.L.C.UNI_R),'your unicorn waits beside the start ('+du.toFixed(1)+')');
+assert(!c7.ui.nameOpen&&c7.ui.uni.state==='idle','no naming again');
+const s7=c7.snap();assert(s7.uni.met&&s7.uni.name==='Puddingscript'&&s7.kit.wear.join()==='crown'&&s7.blooms.join()==='0,3','and saved again');
 console.log('save: old and new saves load, ALL OK');
