@@ -16,7 +16,7 @@ const frame=(n=1)=>{for(let i=0;i<n;i++){now+=16;const f=cb;cb=null;f(now);}};
 const key=(k,down)=>w.dispatchEvent(new w.KeyboardEvent(down?'keydown':'keyup',{key:k}));
 const tap=()=>{key(' ',true);key(' ',false);};
 const G=()=>ui.islands[A.isl].g;
-frame(2);ui.crabPause=true; // crabs get their own section below
+frame(2);ui.crabPause=true;ui.bogOff=true; // crabs get their own section below; Bogdogs have toy 12
 ui.newsOff=true; // sunrise news (shells, saplings, glimmer rocks) gets its own section at the end
 ui.flintOff=true; // flint (toy 10) gets its own test
 ui.uni.meetT=-1e9; // your unicorn comes to say hi in its own section (19), at the end

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unicorn Island</title>
-<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound and start over, and a cute in-game phone holds daily tasks and long goals with stamps that pay Horseshoes. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
+<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, fend off grumpy Bogdogs, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound and start over, and a cute in-game phone holds daily tasks and long goals with stamps that pay Horseshoes. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -149,6 +149,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 /* a speech bubble over your head */
 #say{position:fixed;left:0;top:0;transform:translate(-50%,-100%);background:var(--cream);border:3px solid var(--ink);border-radius:18px 22px 17px 23px/22px 17px 23px 18px;padding:6px 13px;font-weight:600;font-size:16px;box-shadow:0 4px 0 var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s;rotate:-1deg}
 #say.on{opacity:1}
+#bogsay{position:fixed;left:0;top:0;transform:translate(-50%,-100%);background:#f2ead2;border:3px solid var(--ink);border-radius:20px 16px 22px 15px/16px 21px 15px 22px;padding:5px 12px;font-weight:700;font-size:15px;color:#5a3b2e;box-shadow:0 4px 0 var(--ink);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s;rotate:1.5deg}
+#bogsay.on{opacity:1}
+#bogsay::after{content:'';position:absolute;left:50%;bottom:-10px;width:12px;height:12px;margin-left:-6px;background:#f2ead2;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg)}
 #say::after{content:'';position:absolute;left:50%;bottom:-11px;width:14px;height:14px;margin-left:-7px;background:var(--cream);border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg)}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 42%,rgba(255,79,154,.55));opacity:0}
 /* gear button: top right */
@@ -375,6 +378,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="hint" data-ui></div>
 <div id="pips" aria-hidden="true"></div>
 <div id="say" aria-live="polite"></div>
+<div id="bogsay" aria-live="polite"></div>
 <div id="talk" class="hide" aria-live="polite"><b id="talkn"></b><span id="talkt"></span><i id="talkgo" aria-hidden="true"></i></div>
 <div id="job" class="hide" role="status"><svg viewBox="0 0 54 54" aria-hidden="true" id="jobi"></svg><span>Chop down a tree</span><b id="jobn">0/1</b></div>
 <div id="hurt"></div>
@@ -447,7 +451,17 @@ var L = (function () {
     TEA_TIME: 60,    // seconds a starflower tea makes your unicorn gallop faster
     TEA_MAX: 180,    // ...a few cups add up, to this many seconds at most
     TEA_FAST: 1.35,  // how much faster it gallops
-    FUEL_LOGS: 3     // logs that keep a campfire burning for one game day
+    FUEL_LOGS: 3,    // logs that keep a campfire burning for one game day
+    BOG_DAY: 2,      // Bogdogs on Pebble Rock by day: 1 or 2, picked by the game day
+    BOG_NIGHT: 4,    // ...and this many at night (the extras come out at dusk and slink home at sunrise)
+    BOG_SEE: 4,      // a Bogdog that sees you this many tiles away (or closer) charges
+    BOG_LOSE: 7,     // ...and gives up when you get this far away
+    BOG_CALM: 3,     // Bogdogs keep this many tiles from the dock, so you always land in peace
+    BOG_HP: 7,       // bonks with your paws (claw gloves bonk for 2, so 4 of those)
+    BOG_BACK: 60,    // seconds until a beaten Bogdog is replaced by a new one
+    BITE: 1,         // hearts a Bogdog bite takes
+    FANG_CHANCE: 0.2, // a Bogdog drops its big fang about 1 time in 5
+    HEAL_BOG: 3      // hearts a bog roast gives back
   };
   C.BURN = C.DAY;        // 3 logs burn one game day (Brandon's pick)
   C.BURN_MAX = 3 * C.DAY; // tend it ahead: up to 3 days of logs at once
@@ -775,7 +789,7 @@ var L = (function () {
   var GEAR = [
     { id: 'axe', name: 'Axe', job: 'Chops trees', on: 'tree' },
     { id: 'pick', name: 'Pickaxe', job: 'Mines rocks', on: 'rock' },
-    { id: 'weapon', name: 'Weapon', job: 'Bonks crabs', on: 'crab' }];
+    { id: 'weapon', name: 'Weapon', job: 'Bonks crabs and Bogdogs', on: 'crab' }];
   var CATALOG = {
     axe2:  { name: 'Sturdy axe', kind: 'tool', cat: 'tools', cost: { wood: 6, stone: 4 }, desc: 'Fells a tree in 4 hits, not 5. Your old axe goes into it' },
     gloves: { name: 'Claw gloves', kind: 'tool', cat: 'tools', cost: { claw: 2 }, desc: 'Your first weapon. Beats a crab in 2 bonks, not 3' },
@@ -813,7 +827,11 @@ var L = (function () {
     flint: { name: 'Flint', tier: 'rare' }, campfire: { name: 'Campfire', cap: 5 },
     // food: tap it in your bar to eat or drink it. heal: hearts back. buff: a timed boost (seconds)
     crabCooked: { name: 'Cooked crab', tier: 'food', eat: { heal: 2 } },
-    tea: { name: 'Starflower tea', tier: 'food', eat: { buff: 'gallop', secs: C.TEA_TIME } }
+    tea: { name: 'Starflower tea', tier: 'food', eat: { buff: 'gallop', secs: C.TEA_TIME } },
+    // toy 12: what a Bogdog leaves. Creature drops stack to 10; leather (dried hide) too, ready for bags later
+    hide: { name: 'Raw hide', tier: 'drop' }, bogMeat: { name: 'Bog meat', tier: 'drop' }, fang: { name: 'Bogdog fang', tier: 'drop' },
+    leather: { name: 'Leather', tier: 'drop' },
+    bogCooked: { name: 'Bog roast', tier: 'food', eat: { heal: C.HEAL_BOG } }
   };
   function capOf(id) { var it = ITEMS[id]; return it ? it.cap || TIER[it.tier] : 10; }
   function nameOf(id) { return ITEMS[id] ? ITEMS[id].name : CATALOG[id] ? CATALOG[id].name : id; }
@@ -917,9 +935,11 @@ var L = (function () {
      Later rows can go here too (drying a wolf hide into leather, say: { from: { hide: 1 }, secs: 8 }). */
   var COOK = {
     crabCooked: { from: { meat: 1 }, secs: 3, desc: 'Heals ' + C.HEAL_FOOD + ' hearts. Tap it in your bar to eat' },
-    tea: { from: { starflower: 2 }, secs: 4, desc: 'Your unicorn gallops faster for a minute. Tap it in your bar' }
+    tea: { from: { starflower: 2 }, secs: 4, desc: 'Your unicorn gallops faster for a minute. Tap it in your bar' },
+    bogCooked: { from: { bogMeat: 1 }, secs: 4, desc: 'Heals ' + C.HEAL_BOG + ' hearts. Bog meat comes from Bogdogs' },
+    leather: { from: { hide: 1 }, secs: 8, desc: 'Dry a raw hide by the fire. Leather makes bags, soon' }
   };
-  var COOKS = ['crabCooked', 'tea'];
+  var COOKS = ['crabCooked', 'tea', 'bogCooked', 'leather'];
   /* A fire ring (Brandon's design): built once from 3 wood and 5 stone, with its first logs in it. Lighting it uses up
      1 flint. fuel = seconds of burning left: 3 logs burn one game day, then it goes out. Toss in 3 more logs while
      it burns and it keeps going, no new flint; flint is only for a cold start. Cooking only happens while it burns. */
@@ -1095,6 +1115,56 @@ var L = (function () {
     return out;
   }
 
+  /* ---------- toy 12: Bogdog, the grumpy swamp wolf of Pebble Rock ----------
+     One or two by day (picked by the game day, never the real one), more at night. He charges when he sees you
+     a few tiles off, bites for a heart, and huffs to a stop after a short dash (stubby legs). Bonk him 7 times with
+     your paws, or 4 with claw gloves. He can't reach you up on your unicorn, which outruns him easily. */
+  function bogCount(day, night) {
+    if (night) return C.BOG_NIGHT;
+    var r = rng(day * 4111 + 7); r(); r(); return 1 + (r() < 0.5 ? 1 : 0);
+  }
+  // 'calm' -> 'charge' when you come within BOG_SEE tiles; a charging Bogdog only gives up past BOG_LOSE
+  function bogMood(tiles, was) {
+    if (was && was !== 'calm') return tiles <= C.BOG_LOSE ? 'charge' : 'calm';
+    return tiles <= C.BOG_SEE ? 'charge' : 'calm';
+  }
+  function newBog() { return { hp: C.BOG_HP, back: 0 }; }
+  function hitBog(b, dmg) {
+    if (b.hp <= 0) return 'none';
+    b.hp = Math.max(0, b.hp - (dmg || 1));
+    if (b.hp <= 0) { b.back = C.BOG_BACK; return 'down'; }
+    return 'hit';
+  }
+  function tickBogBack(b, dt) { if (b.hp > 0) return false; b.back -= dt; if (b.back <= 0) { b.hp = C.BOG_HP; return true; } return false; }
+  // What a Bogdog leaves: raw hide every time, 1 bog meat, and its fang about 1 in 5
+  function bogDrops(rand) {
+    rand = rand || Math.random;
+    var out = [{ id: 'hide', n: 1 }, { id: 'bogMeat', n: 1 }];
+    if (rand() < C.FANG_CHANCE) out.push({ id: 'fang', n: 1 });
+    return out;
+  }
+  // Tiles a Bogdog may walk on a mining island: any land but the dock, more than `calm` tiles from the dock
+  function bogTiles(g, keep, calm) {
+    var out = [], c, r, i;
+    for (r = 0; r < g.h; r++) for (c = 0; c < g.w; c++) {
+      var t = groundOf(g, c, r); if (!t || t === 'dock') continue;
+      var far = true;
+      for (i = 0; i < (keep || []).length; i++) if (Math.abs(keep[i].c - c) + Math.abs(keep[i].r - r) <= calm) far = false;
+      if (far) out.push({ c: c, r: r });
+    }
+    return out;
+  }
+  // Grumpy things a Bogdog says (Brandon likes reference lines)
+  var BOG_SAYS = {
+    see: ['Hmph!', 'My rock!', 'Oh, it\'s YOU.', 'Grr. Rude.', 'Off my rock!', 'Not today!'],
+    pant: ['*huff* *puff*', 'Legs... too short...', 'Give me... a sec...', 'Hold on. Cramp.'],
+    lose: ['...and STAY gone!', 'Ugh. Fine.', 'I wasn\'t even trying.', 'Hmph. Fast horse.'],
+    ride: ['Too high! No fair!', 'Get DOWN here!', 'Come back here!'],
+    down: ['I\'ve made a huge mistake.', 'Worth it.', 'Tell my mom...', 'Rude!'],
+    bite: ['CHOMP!', 'Nom.', 'Gotcha!']
+  };
+  function bogSay(kind, rand) { var l = BOG_SAYS[kind] || ['Hmph.']; return l[Math.floor((rand || Math.random)() * l.length) % l.length]; }
+
   /* ---------- each sunrise, a little is new on the home island ----------
      All from the game day (the same day always gives the same picks), never the real date.
      beach / open: candidate tiles; fits(c,r): can something go there right now; o: { finds, trees } counts so far.
@@ -1169,7 +1239,7 @@ var L = (function () {
     { id: 'cook', name: 'Camp Cook', ev: 'cook', at: [1, 10, 50, 200], unit: 'things cooked' }
   ];
   var GOAL_PAY = [30, 100, 300, 1000]; // the top tier pays extra for now (later maybe pennies for a wishing well)
-  var EVENTS = ['tree', 'rock', 'crab', 'craft', 'bloom', 'jump', 'ride', 'cook'];
+  var EVENTS = ['tree', 'rock', 'crab', 'craft', 'bloom', 'jump', 'ride', 'cook', 'bog']; // 'bog': counted, no task or goal yet
   function round5(x) { return Math.max(5, Math.round(x / 5) * 5); }
   function newQuests() {
     var q = { hs: 0, day: 1, dayDone: 0, tasks: [], counts: {}, stamps: {} };
@@ -1316,6 +1386,7 @@ var L = (function () {
     TIER: TIER, ITEMS: ITEMS, capOf: capOf, nameOf: nameOf, newSlots: newSlots, cloneSlots: cloneSlots, slotsEmpty: slotsEmpty, countOf: countOf,
     roomFor: roomFor, addTo: addTo, takeFrom: takeFrom, moveSlot: moveSlot, quickStack: quickStack,
     beachTiles: beachTiles, crabMood: crabMood, newCrab: newCrab, hitCrab: hitCrab, tickCrabBack: tickCrabBack, crabDrops: crabDrops,
+    bogCount: bogCount, bogMood: bogMood, newBog: newBog, hitBog: hitBog, tickBogBack: tickBogBack, bogDrops: bogDrops, bogTiles: bogTiles, BOG_SAYS: BOG_SAYS, bogSay: bogSay,
     frontCell: frontCell, placeCheck: placeCheck, links: links,
     newRock: newRock, hitRock: hitRock, refillRock: refillRock, newClock: newClock, tickClock: tickClock, rng: rng, rockSpots: rockSpots,
     ease: ease, angTo: angTo,
@@ -1345,6 +1416,7 @@ const P = {
   crab: 0xff9478, crab2: 0xff7466, crabBelly: 0xffe1d6, crabSpot: 0xffc2ae, meat: 0xfff0e6, clasp: 0xffc93d, white: 0xffffff,
   meadow: 0xb7e69c, river: 0x96d8ee, pad: 0x8fd18a, reed: 0x86c477, cattail: 0xa8714f, starflower: 0xffe36b,
   uni: 0xfffafd, uniShade: 0xf1e6ff, hoof: 0xc9b6f2, horn: 0xffd66b, horn2: 0xfff3c4, snout: 0xffe3ef, saddle: 0xff94c2, saddleTrim: 0xfff0b3,
+  rawMeat: 0xff9ea6, roast: 0xe0954f, bog: 0xb48c6c, bog2: 0x94705a, bogBelly: 0xe8d4b4, moss: 0x9cc77c, moss2: 0x7fb267, fang: 0xfff8e4, bogEye: 0xffe14d, hide: 0xb88a66, leather: 0xd9a36e,
   flame: 0xffa94d, flame2: 0xffe36b, flame3: 0xff7fa8, ember: 0xff8a5c, fireGlow: 0xffb070, flint: 0x7d7896, kettle: 0xa8e0d6, tea: 0xffd98a
 };
 // your unicorn's mane and tail, and the sparkles it leaves behind
@@ -1750,8 +1822,15 @@ const LOOKS = {
     const sp = mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.22, 6), P.kettle, { line: 0.14 }); sp.rotation.z = -1; sp.position.set(0.21, 0.06, 0); kettle.add(sp);
     const hd = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.018, 4, 12, Math.PI), M(P.ink)); hd.position.y = 0.12; kettle.add(hd);
     const star = mesh(new THREE.OctahedronGeometry(0.05, 0), P.starflower, { cast: false }); star.position.set(0, 0.02, 0.19); kettle.add(star);
-    chunk.visible = kettle.visible = false;
-    g.userData.fire = { flames: flames.concat(side), halo, pool, fire, chunk, cm, kettle, logs, coals };
+    // toy 12: a bog meat leg turning on the rod, and a hide hung over it to dry
+    const leg = new THREE.Group(); leg.position.set(0, 1.05, 0.05); spit.add(leg);
+    const lm = mesh(new THREE.SphereGeometry(0.17, 10, 8), 0, { line: 0.1, mat: new THREE.MeshToonMaterial({ color: P.rawMeat, gradientMap: grad }) }); lm.scale.set(1.2, 0.8, 0.95); leg.add(lm);
+    const lb = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 6), P.fang, { line: 0.12 }); lb.rotation.z = Math.PI / 2; lb.position.x = 0.24; leg.add(lb);
+    const rack = new THREE.Group(); rack.position.set(0, 1.2, 0.05); spit.add(rack);
+    const hm = mesh(new THREE.BoxGeometry(0.62, 0.5, 0.035), 0, { flat: true, line: 0.06, mat: new THREE.MeshToonMaterial({ color: P.hide, gradientMap: grad }) }); hm.position.y = -0.27; rack.add(hm);
+    const hp = mesh(new THREE.SphereGeometry(0.12, 8, 6), P.moss, { cast: false }); hp.scale.set(1.3, 1, 0.2); hp.position.set(0.08, -0.22, 0.02); rack.add(hp);
+    chunk.visible = kettle.visible = leg.visible = rack.visible = false;
+    g.userData.fire = { flames: flames.concat(side), halo, pool, fire, chunk, cm, kettle, leg, lm, rack, hm, hp, logs, coals };
     return g;
   },
   crate() {
@@ -2013,6 +2092,299 @@ function stepCrabs(dt, tt) {
   }
 }
 
+/* ---------------- toy 12: Bogdog, the grumpy swamp wolf of Pebble Rock ----------------
+   A round, chubby swamp wolf on stubby legs, muddy brown with a mossy back (he napped in the bog), an underbite
+   with one big fang poking up (his rare drop) and eyes that glow yellow at night. Built from toon shapes like the owl.
+   One or two roam Pebble Rock by day, more come out at night. He sees you a few tiles off, revs his little legs,
+   charges, and bites for a heart. After a short dash he has to stop and huff (stubby legs). Bonk him 7 times with
+   your paws, 4 with claw gloves. He never comes near the dock, and he can't reach you up on your unicorn. */
+const bogs = [];
+let bogOff = false, bogRand = Math.random; // tests: bogOff hides every Bogdog; bogRand picks the drops
+const BOG = { WALK: 1.1, CHASE: 5.8, DASH: 3, PANT: 1.7, REV: 0.55, CLOSE: 1.05, BITE: 1.55, WIND: 0.38, COOL: 1.1, R: 0.42 };
+const bogEyeOff = new THREE.Color(P.white), bogEyeOn = new THREE.Color(P.bogEye);
+function makeBog(isl) {
+  const root = new THREE.Group(); scene.add(root); root.visible = false;
+  const body = new THREE.Group(); root.add(body);
+  const S = (r, c, sx, sy, sz, o) => { const m = mesh(new THREE.SphereGeometry(r, 14, 10), c, o || { line: 0.06 }); m.scale.set(sx, sy, sz); return m; };
+  const torso = S(0.42, P.bog, 1.02, 0.84, 1.16); torso.position.y = 0.46; body.add(torso);
+  const belly = S(0.34, P.bogBelly, 0.86, 0.62, 0.96, { cast: false }); belly.position.set(0, 0.36, 0.08); body.add(belly);
+  // the mossy back: a cap of moss over the top, with tufts and a little sprout, like he napped in the bog
+  const moss = mesh(new THREE.SphereGeometry(0.42, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), P.moss, { line: 0.05 }); moss.scale.set(0.98, 0.84, 1.1); moss.position.y = 0.5; moss.rotation.x = -0.12; body.add(moss);
+  [[-0.17, 0.83, -0.08, 0.09], [0.15, 0.82, 0.05, 0.08], [0.02, 0.86, -0.25, 0.07], [-0.05, 0.84, 0.16, 0.06]].forEach(([x, y, z, r]) => { const t = S(r, P.moss2, 1, 0.55, 1, { cast: false }); t.position.set(x, y, z); body.add(t); });
+  const sprout = new THREE.Group(); sprout.position.set(0.06, 0.86, -0.1); body.add(sprout);
+  const stem = mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.16, 5), P.moss2, { cast: false }); stem.position.y = 0.07; sprout.add(stem);
+  [-1, 1].forEach(sd => { const lf = S(0.055, P.leaf, 1.5, 0.35, 0.8, { line: 0.12, cast: false }); lf.position.set(sd * 0.06, 0.15, 0); lf.rotation.z = -sd * 0.5; sprout.add(lf); });
+  // mud splotches
+  [[-0.38, 0.38, 0.12, 0.07], [0.37, 0.42, -0.15, 0.08], [0.3, 0.3, 0.3, 0.05], [-0.25, 0.25, -0.35, 0.06]].forEach(([x, y, z, r]) => { const m = S(r, P.bog2, 0.5, 1, 1, { cast: false }); m.position.set(x, y, z); m.lookAt(0, y, 0); body.add(m); });
+  // the head, low and forward, with an underbite
+  const head = new THREE.Group(); head.position.set(0, 0.6, 0.44); body.add(head);
+  const skull = S(0.3, P.bog, 1.12, 0.94, 1); head.add(skull);
+  const mossHat = mesh(new THREE.SphereGeometry(0.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 3.2), P.moss, { line: 0.06, cast: false }); mossHat.scale.set(1.14, 0.9, 1.02); mossHat.position.y = 0.02; mossHat.rotation.x = -0.35; head.add(mossHat);
+  const snout = S(0.16, P.bogBelly, 1.25, 0.78, 1.1); snout.position.set(0, -0.06, 0.25); head.add(snout);
+  const nose = S(0.065, P.ink, 1.3, 0.85, 1, { line: 0.15, cast: false }); nose.position.set(0, 0.02, 0.41); head.add(nose);
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.13, 0.1); head.add(jaw);
+  const chin = S(0.15, P.bog2, 1.3, 0.62, 1.25); chin.position.set(0, -0.04, 0.2); jaw.add(chin); // juts past the snout: the underbite
+  const fang = mesh(new THREE.ConeGeometry(0.045, 0.17, 7), P.fang, { line: 0.12 }); fang.position.set(0.08, 0.08, 0.31); fang.rotation.set(0.15, 0, -0.18); jaw.add(fang);
+  const nub = mesh(new THREE.ConeGeometry(0.022, 0.06, 5), P.fang, { line: 0.15, cast: false }); nub.position.set(-0.08, 0.04, 0.32); jaw.add(nub);
+  // grumpy eyes: half shut under heavy lids, thick brows in a V. At night the whites glow yellow
+  const eyeMat = new THREE.MeshBasicMaterial({ color: P.white }), eyes = [], glows = [];
+  [-1, 1].forEach(sd => {
+    const e = new THREE.Group(); e.position.set(sd * 0.13, 0.07, 0.24); head.add(e);
+    const ball = mesh(new THREE.SphereGeometry(0.068, 10, 8), 0, { line: 0.12, mat: eyeMat, cast: false }); e.add(ball);
+    const pup = mesh(new THREE.SphereGeometry(0.032, 8, 6), P.eye, { cast: false }); pup.position.set(-sd * 0.008, -0.012, 0.055); e.add(pup);
+    const lid = mesh(new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), P.bog, { line: 0.1, cast: false }); lid.rotation.x = 0.55; e.add(lid);
+    const brow = mesh(new THREE.BoxGeometry(0.15, 0.04, 0.05), P.ink, { cast: false }); brow.position.set(sd * 0.01, 0.085, 0.04); brow.rotation.z = sd * 0.42; e.add(brow);
+    const gl = glowBall(P.bogEye, 0.34); gl.position.set(0, 0, 0.05); e.add(gl); glows.push(gl);
+    eyes.push({ e, lid, brow, sd });
+  });
+  // ears: one stands up, one flops over (he can't be bothered)
+  const ears = [-1, 1].map(sd => {
+    const pv = new THREE.Group(); pv.position.set(sd * 0.17, 0.2, -0.04); head.add(pv);
+    const ear = mesh(new THREE.ConeGeometry(0.09, 0.22, 6), P.bog, { line: 0.1 }); ear.position.y = 0.09; pv.add(ear);
+    const inner = mesh(new THREE.ConeGeometry(0.05, 0.13, 5), P.cheeks, { cast: false }); inner.position.set(0, 0.07, 0.035); pv.add(inner);
+    pv.rotation.z = sd > 0 ? -1.25 : 0.32; return { pv, sd };
+  });
+  // four stubby legs: he scurries
+  const legs = [];
+  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], i) => {
+    const pv = new THREE.Group(); pv.position.set(sx * 0.22, 0.2, sz * 0.24); body.add(pv);
+    const lg = mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.16, 7), P.bog2, { line: 0.1 }); lg.position.y = -0.07; pv.add(lg);
+    const paw = S(0.09, P.bog2, 1.1, 0.6, 1.25, { line: 0.1 }); paw.position.set(0, -0.15, 0.03); pv.add(paw);
+    legs.push({ pv, ph: i === 0 || i === 3 ? 0 : Math.PI });
+  });
+  const tail = new THREE.Group(); tail.position.set(0, 0.55, -0.46); body.add(tail);
+  const tl = S(0.1, P.bog, 0.85, 0.85, 1.5); tl.position.z = -0.08; tl.rotation.x = 0.5; tail.add(tl);
+  const tip = S(0.07, P.moss, 1, 1, 1, { line: 0.12, cast: false }); tip.position.set(0, 0.06, -0.18); tail.add(tip);
+  return { kind: 'bog', root, body, head, jaw, eyes, glows, eyeMat, ears, legs, tail, isl, x: 0, z: 0, s: L.newBog(), yaw: 0,
+    mood: 'calm', phase: 'roam', pt: 0, goal: null, rest: 1, moving: 0, squash: 0, stun: 0, cool: 0, wind: 0, kb: null, grow: 1, on: false, out: 0,
+    sayT: 0, said: '', chomp: 0, huff: 0, growlT: 0, sniff: 0 };
+}
+const bogKey = (c, r) => c + ',' + r;
+function setupBogs() {
+  const I = islands[PEBBLE];
+  I.bogZone = L.bogTiles(I.g, I.g.marks.D, C.BOG_CALM);
+  I.bogSet = new Set(I.bogZone.map(k => bogKey(k.c, k.r)));
+  for (let i = 0; i < C.BOG_NIGHT; i++) bogs.push(makeBog(PEBBLE));
+}
+function bogSpot(I, awayFrom) {
+  const open = I.bogZone.filter(k => !L.isSolid(I.g, k.c, k.r));
+  const ok = k => { const p = L.center(I.g, k.c, k.r); return (!awayFrom || Math.hypot(p.x - awayFrom.x, p.z - awayFrom.z) > 6 * T) && !bogs.some(o => o.on && o.root.visible && Math.hypot(o.x - p.x, o.z - p.z) < 3 * T); };
+  const far = open.filter(ok), list = far.length ? far : open;
+  return list[Math.floor(Math.random() * list.length)];
+}
+function putBog(b, k, pop) {
+  const g = islands[b.isl].g, p = L.center(g, k.c, k.r);
+  b.x = p.x + (Math.random() - 0.5) * 0.6; b.z = p.z + (Math.random() - 0.5) * 0.6; b.yaw = Math.random() * Math.PI * 2;
+  b.mood = 'calm'; b.phase = 'roam'; b.goal = null; b.kb = null; b.wind = 0; b.stun = 0; b.rest = 1 + Math.random() * 2;
+  b.on = true; b.out = 0; b.root.visible = true; b.grow = pop ? 0 : 1;
+  b.root.position.set(b.x, L.heightAt(g, b.x, b.z) || 0.65, b.z);
+  if (pop && actor.isl === b.isl) for (let i = 0; i < 6; i++) spawn('puff', b.x + (Math.random() - 0.5), L.HEIGHT.stone + 0.2, b.z + (Math.random() - 0.5), (Math.random() - 0.5) * 0.6, 0.7, (Math.random() - 0.5) * 0.6, 0.8);
+}
+// a Bogdog goes home to the bog: shrinks into a puff of mud (at sunrise, for the night ones)
+function bogLeave(b) { b.out = 0.001; b.mood = 'calm'; b.phase = 'roam'; }
+const inBogZone = (b, x, z) => { const I = islands[b.isl], k = L.cellAt(I.g, x, z); return I.bogSet.has(bogKey(k.c, k.r)) && !L.isSolid(I.g, k.c, k.r); };
+function bogMove(b, vx, vz, dt) {
+  const g = islands[b.isl].g, m = L.move(g, b.x, b.z, b.x + vx * dt, b.z + vz * dt, BOG.R);
+  if (inBogZone(b, m[0], m[1])) { b.x = m[0]; b.z = m[1]; return true; }
+  if (inBogZone(b, m[0], b.z)) { b.x = m[0]; return true; }
+  if (inBogZone(b, b.x, m[1])) { b.z = m[1]; return true; }
+  return false;
+}
+// when the straight line is blocked (a rock, the dock's calm zone), the next tile on the shortest way toward (x,z)
+function bogStep(b, x, z) {
+  const I = islands[b.isl], g = I.g, from = L.cellAt(g, b.x, b.z), to = L.cellAt(g, x, z);
+  const ok = k => I.bogSet.has(bogKey(k.c, k.r)) && !L.isSolid(g, k.c, k.r);
+  let goal = null, best = 1e9;
+  for (const k of I.bogZone) { if (!ok(k)) continue; const d = Math.abs(k.c - to.c) + Math.abs(k.r - to.r); if (d < best) { best = d; goal = k; } }
+  if (!goal || (goal.c === from.c && goal.r === from.r)) return null;
+  const prev = new Map([[bogKey(from.c, from.r), null]]), q = [from];
+  while (q.length) {
+    const k = q.shift();
+    if (k.c === goal.c && k.r === goal.r) {
+      let at = k, back = prev.get(bogKey(at.c, at.r));
+      while (back && !(back.c === from.c && back.r === from.r)) { at = back; back = prev.get(bogKey(at.c, at.r)); }
+      return L.center(g, at.c, at.r);
+    }
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = { c: k.c + dc, r: k.r + dr }, key = bogKey(n.c, n.r);
+      if (prev.has(key) || !ok(n)) continue; prev.set(key, k); q.push(n);
+    }
+  }
+  return null;
+}
+function bogToward(b, x, z, speed, dt) {
+  const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz) || 1;
+  if (bogMove(b, dx / d * speed, dz / d * speed, dt)) return true;
+  const n = bogStep(b, x, z); if (!n) return false;
+  const nx = n.x - b.x, nz = n.z - b.z, nd = Math.hypot(nx, nz) || 1;
+  return bogMove(b, nx / nd * speed, nz / nd * speed, dt);
+}
+function bogWander(b) {
+  const I = islands[b.isl], here = L.cellAt(I.g, b.x, b.z);
+  const near = I.bogZone.filter(k => Math.abs(k.c - here.c) + Math.abs(k.r - here.r) <= 3 && !L.isSolid(I.g, k.c, k.r) && !(k.c === here.c && k.r === here.r));
+  if (!near.length) return null;
+  const k = near[Math.floor(Math.random() * near.length)], p = L.center(I.g, k.c, k.r);
+  return { x: p.x + (Math.random() - 0.5) * T * 0.6, z: p.z + (Math.random() - 0.5) * T * 0.6 };
+}
+// a grumpy line over his head, now and then (never two at once on screen)
+// one speech bubble for all of them: the newest line wins; it follows whoever said it (even after he poofs)
+let bogSayBy = null, bogSayT = 0, bogSayAt = new THREE.Vector3();
+function bogLine(b, kind, force) {
+  if (!force && (b.sayT > 0 || bogSayT > 1.2)) return;
+  b.said = L.bogSay(kind); b.sayT = 2.6;
+  const el = document.getElementById('bogsay'); el.textContent = b.said; el.classList.add('on'); bogSayBy = b; bogSayT = kind === 'down' ? 2.6 : 2.1;
+  bogSayAt.set(b.x, b.root.position.y + 1.35, b.z);
+}
+function stepBogSay(dt) {
+  if (bogSayT <= 0) return;
+  bogSayT -= dt;
+  const el = document.getElementById('bogsay');
+  if (bogSayT <= 0 || !bogSayBy || bogSayBy.isl !== actor.isl || voyage) { bogSayT = 0; el.classList.remove('on'); return; }
+  if (bogSayBy.root.visible) bogSayAt.set(bogSayBy.x, bogSayBy.root.position.y + 1.35, bogSayBy.z);
+  const [x, y] = screenOf(bogSayAt); el.style.left = x + 'px'; el.style.top = y + 'px';
+}
+function biteYou(b, dx, dz, d) {
+  const res = L.hurt(health, C.BITE);
+  b.chomp = 0.35; Sfx.chomp();
+  if (res === 'safe') return;
+  Sfx.ouch(); buzz([30, 30, 50]); shake = Math.min(1, shake + 0.5);
+  actor.kb = { vx: dx / d * 8, vz: dz / d * 8, t: 0.25 };
+  b.squash = 0.6; hurtFlash = 1; bogLine(b, 'bite', true);
+  renderHearts(health.hp); shakeEl(heartsEl);
+  if (res === 'ko') { faint(); return; }
+  const out = uni.met ? 'Bonk him back, run for the dock, or call ' + uniName() + ' and gallop off' : 'Bonk him back, or run for the dock. He never goes near it';
+  if (!tellOnce('bite', 'Chomp! A Bogdog bite takes a heart. ' + out, 5.5) && health.hp <= 2)
+    tellOnce('bogLow', 'Low on hearts! The dock is safe: Bogdogs stay away from it', 4);
+}
+function bonkBog(b) {
+  const dmg = L.weaponDmg(kit), res = L.hitBog(b.s, dmg); if (res === 'none') { L.cancelQueue(swing); return; }
+  const dx = b.x - actor.pos.x, dz = b.z - actor.pos.z, d = Math.hypot(dx, dz) || 1, p = hitPoint(b);
+  Sfx.bonk(dmg > 1, L.hitProg(C.BOG_HP - b.s.hp, C.BOG_HP)); Sfx.yelp(L.hitProg(C.BOG_HP - b.s.hp, C.BOG_HP)); buzz(dmg > 1 ? [20, 20, 20] : 18);
+  showPips(b, Math.min(C.BOG_HP, C.BOG_HP - b.s.hp), C.BOG_HP, res === 'down'); shake = Math.min(1, shake + (dmg > 1 ? 0.35 : 0.25));
+  b.squash = 1; b.stun = 0.55; b.wind = 0; b.cool = Math.max(b.cool, 0.7); b.kb = { vx: dx / d * 5.5, vz: dz / d * 5.5, t: 0.18 };
+  if (b.mood === 'calm') { b.mood = 'charge'; b.phase = 'pant'; b.pt = 0.6; } // bonk a napping Bogdog and he's cross with you
+  for (let i = 0; i < 5 * dmg; i++) spawn('star', p.x, p.y + 0.2, p.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.5);
+  if (res === 'down') { popText('Bonk!', new THREE.Vector3(b.x, b.root.position.y + 1.2, b.z), true); L.cancelQueue(swing); bogGone(b); }
+}
+function bogGone(b) {
+  const y = b.root.position.y;
+  Sfx.poof(); buzz([12, 30, 20]);
+  for (let i = 0; i < 9; i++) spawn('puff', b.x + (Math.random() - 0.5) * 1.2, y + 0.3, b.z + (Math.random() - 0.5) * 1.2, (Math.random() - 0.5), 0.8, (Math.random() - 0.5), 0.8);
+  bogLine(b, 'down', true);
+  b.root.visible = false; b.kb = null; b.mood = 'calm'; b.phase = 'roam';
+  const dx = actor.pos.x - b.x, dz = actor.pos.z - b.z, base = Math.atan2(dz, dx);
+  L.bogDrops(bogRand).forEach((dr, i, all) => {
+    const a = base + (i - (all.length - 1) / 2) * 0.7 + (Math.random() - 0.5) * 0.3, v = 1.4 + Math.random() * 0.6;
+    for (let n = 0; n < dr.n; n++) spawnDrop(dr.id, b.x, y + 0.5, b.z, Math.cos(a) * v, 4.2 + Math.random(), Math.sin(a) * v, b.isl);
+  });
+  tellOnce('bogDown', 'Raw hide and bog meat! Dry the hide by your campfire to make leather. Cook the meat to heal', 5.5);
+  quest('bog');
+}
+function bogWant() { return L.bogCount(clock.day, L.isNight(clock)); }
+function stepBogs(dt, tt) {
+  const want = bogOff ? 0 : bogWant(), nk = 1 - skyNow.day;
+  bogs.forEach((b, i) => {
+    const I = islands[b.isl], g = I.g, here = actor.isl === b.isl && !voyage;
+    b.sayT = Math.max(0, b.sayT - dt);
+    if (b.s.hp <= 0) { // beaten: a new one turns up a while later, away from you
+      if (L.tickBogBack(b.s, dt)) { b.on = false; }
+      return;
+    }
+    if (bogOff) { b.root.visible = false; b.on = false; return; }
+    if (!b.on) { // not out yet: come out when the night (or a new day) wants one more, never in front of you
+      if (i < want) { const k = bogSpot(I, here ? actor.pos : null); if (k) putBog(b, k, here); }
+      return;
+    }
+    if (i >= want && !b.out && b.mood === 'calm') bogLeave(b); // sunrise: the night ones slink back to the bog
+    if (b.out) {
+      b.out += dt * 2.5;
+      if (b.out >= 1) { b.on = false; b.root.visible = false; if (here) for (let k = 0; k < 5; k++) spawn('puff', b.x + (Math.random() - 0.5), b.root.position.y + 0.2, b.z + (Math.random() - 0.5), 0, 0.7, 0, 0.7); return; }
+    }
+    if (!here) { b.mood = 'calm'; b.phase = 'roam'; b.kb = null; poseBog(b, dt, tt, nk); return; } // asleep while you're away
+    b.grow = Math.min(1, b.grow + dt * 2.2);
+    if (crabPause) { poseBog(b, dt, tt, nk); return; } // tests only: hold still
+    const awake = !menuOpen && !koOn() && !talkOn() && !sleepOn() && (actor.mode === 'walk' || actor.mode === 'ride');
+    const dx = actor.pos.x - b.x, dz = actor.pos.z - b.z, dist = Math.hypot(dx, dz) || 0.01;
+    const was = b.mood;
+    b.mood = awake && !b.out ? L.bogMood(dist / T, was) : 'calm';
+    b.cool = Math.max(0, b.cool - dt); b.chomp = Math.max(0, b.chomp - dt);
+    let mv = 0, speed = 0;
+    if (b.kb) { bogMove(b, b.kb.vx, b.kb.vz, dt); b.kb.t -= dt; if (b.kb.t <= 0) b.kb = null; }
+    if (b.mood === 'calm' && was !== 'calm' && awake) { bogLine(b, actor.mode === 'ride' ? 'lose' : 'lose'); Sfx.huff(0.6); b.rest = 1.5; }
+    if (b.stun > 0) { b.stun -= dt; b.wind = 0; }
+    else if (b.mood === 'calm') {
+      b.wind = 0; b.phase = 'roam';
+      if (b.rest > 0) { b.rest -= dt; b.sniff += dt; }
+      else {
+        if (!b.goal) b.goal = bogWander(b);
+        const gx = b.goal ? b.goal.x - b.x : 0, gz = b.goal ? b.goal.z - b.z : 0, gd = Math.hypot(gx, gz);
+        if (!b.goal || gd < 0.15 || !bogMove(b, gx / gd * BOG.WALK, gz / gd * BOG.WALK, dt)) { b.goal = null; b.rest = 1.5 + Math.random() * 3; }
+        else { mv = 1; speed = BOG.WALK; b.yaw = L.angTo(b.yaw, Math.atan2(gx, gz), dt * 5); }
+      }
+      b.growlT -= dt; if (b.growlT <= 0) { b.growlT = 4 + Math.random() * 6; if (dist < 14 && actor.mode === 'walk') Sfx.growl(0.35); }
+    } else { // cross with you
+      b.goal = null;
+      const face = Math.atan2(dx, dz);
+      if (was === 'calm') {
+        popText('!', new THREE.Vector3(b.x, b.root.position.y + 1.2, b.z), true); Sfx.bark();
+        b.phase = 'rev'; b.pt = BOG.REV; bogLine(b, 'see');
+        tellOnce('bog', 'A Bogdog! Grumpy, and he bites. ' + (touchy ? 'Tap' : 'Press Space') + ' to bonk him' + (uni.met ? ', or call ' + uniName() + ' and gallop off' : ', or run for the dock'), 5.5);
+      }
+      const riding = actor.mode === 'ride';
+      if (b.phase === 'rev') { // paws scrabbling, a little dust, then off he goes
+        b.yaw = L.angTo(b.yaw, face, dt * 12); b.pt -= dt; mv = 0.6;
+        if (Math.random() < dt * 14) spawn('puff', b.x - Math.sin(b.yaw) * 0.45, b.root.position.y + 0.05, b.z - Math.cos(b.yaw) * 0.45, -Math.sin(b.yaw) * 0.8, 0.4, -Math.cos(b.yaw) * 0.8, 0.45);
+        if (b.pt <= 0) { b.phase = 'dash'; b.pt = BOG.DASH; Sfx.growl(0.8); }
+      } else if (b.phase === 'dash') {
+        b.yaw = L.angTo(b.yaw, face, dt * 9); b.pt -= dt;
+        if (dist > BOG.CLOSE && b.wind <= 0) { if (bogToward(b, actor.pos.x, actor.pos.z, BOG.CHASE, dt)) { mv = 1; speed = BOG.CHASE; } }
+        if (riding) { // up on your unicorn he can't reach you: he hops and yaps
+          if (dist < 2.4) { b.wind = 0; if (b.cool <= 0) { b.cool = 0.7; b.chomp = 0.3; Sfx.yip(); bogLine(b, 'ride'); } }
+        } else if (b.wind > 0) {
+          b.wind -= dt;
+          if (b.wind <= 0) { b.cool = BOG.COOL; if (dist < BOG.BITE) biteYou(b, dx, dz, dist); else Sfx.chomp(0.5); b.phase = 'pant'; b.pt = BOG.PANT * 0.8; }
+        } else if (b.cool <= 0 && dist < BOG.BITE) { b.wind = BOG.WIND; Sfx.growl(1); }
+        if (b.pt <= 0 && b.wind <= 0) { b.phase = 'pant'; b.pt = BOG.PANT; if (Math.random() < 0.6) bogLine(b, 'pant'); }
+      } else { // pant: stubby legs need a rest. Huff, puff, glare
+        b.yaw = L.angTo(b.yaw, face, dt * 4); b.pt -= dt;
+        b.huff -= dt; if (b.huff <= 0) { b.huff = 0.45; if (dist < 16) Sfx.huff(0.5); }
+        if (b.pt <= 0) { b.phase = 'rev'; b.pt = BOG.REV * 0.6; }
+      }
+    }
+    b.moving += (mv - b.moving) * Math.min(1, dt * 10); b.speed = speed;
+    poseBog(b, dt, tt, nk);
+  });
+}
+function poseBog(b, dt, tt, nk) {
+  const I = islands[b.isl], g = I.g;
+  b.squash = Math.max(0, b.squash - dt * 3);
+  const q = Math.sin(b.squash * Math.PI * 2) * 0.2 * b.squash;
+  let sc = b.grow < 1 ? b.grow * (1 + Math.sin(b.grow * Math.PI) * 0.25) : 1;
+  if (b.out) sc *= Math.max(0, 1 - b.out);
+  sc = Math.max(0.01, sc);
+  const pant = b.phase === 'pant' ? 1 : 0, rev = b.phase === 'rev' ? 1 : 0, wind = b.wind > 0 ? 1 : 0;
+  const heave = pant ? Math.sin(tt * 13) * 0.06 : 0;
+  b.root.scale.set(sc * (1 + q + heave * 0.5), sc * (1 - q - heave * 0.3), sc * (1 + q));
+  const gy = L.heightAt(g, b.x, b.z) || L.HEIGHT.stone;
+  const fast = b.moving * (b.speed > 2 ? 1 : 0.4), stepK = b.speed > 2 ? 26 : 10;
+  b.root.position.set(b.x, gy + Math.abs(Math.sin(tt * stepK)) * 0.07 * b.moving + (b.stun > 0 ? Math.sin(b.stun / 0.55 * Math.PI) * 0.3 : 0) + (b.chomp > 0 && actor.mode === 'ride' ? Math.sin(b.chomp / 0.3 * Math.PI) * 0.35 : 0), b.z);
+  b.root.rotation.y = b.yaw;
+  b.body.rotation.x = fast * 0.12 - wind * 0.15 + rev * 0.18;
+  b.body.rotation.z = Math.sin(tt * stepK) * 0.06 * b.moving;
+  b.legs.forEach(l => { l.pv.rotation.x = Math.sin(tt * (b.speed > 2 ? 30 : 12) + l.ph) * (b.speed > 2 ? 0.9 : 0.45) * Math.max(b.moving, rev); });
+  // the head: sniffs about when calm, drops low to charge, jaw opens wide before a bite (and lolls open when he pants)
+  b.head.rotation.x = b.mood === 'calm' ? Math.sin(b.sniff * 2.2) * 0.12 + 0.08 : 0.15 + wind * 0.2;
+  b.head.rotation.y = b.mood === 'calm' ? Math.sin(b.sniff * 0.9) * 0.3 : 0;
+  b.jaw.rotation.x = Math.max(wind * 0.55, pant * (0.25 + Math.sin(tt * 13) * 0.1), b.chomp > 0 ? Math.sin(b.chomp / 0.35 * Math.PI) * 0.6 : 0);
+  b.tail.rotation.y = Math.sin(tt * (b.mood === 'calm' ? 2.2 : 9)) * (b.mood === 'calm' ? 0.25 : 0.5);
+  b.tail.rotation.x = b.mood === 'calm' ? 0.2 : -0.35;
+  b.ears.forEach(e => { e.pv.rotation.x = b.mood === 'calm' ? 0 : -0.35; });
+  // grumpy lids: half shut, and lower still when he's cross
+  b.eyes.forEach(e => { e.lid.rotation.x = b.mood === 'calm' ? 0.55 + Math.sin(tt * 0.7 + e.sd) * 0.05 : 0.85; e.brow.rotation.z = e.sd * (b.mood === 'calm' ? 0.32 : 0.55); });
+  b.eyeMat.color.copy(bogEyeOff).lerp(bogEyeOn, Math.min(1, nk * 1.3));
+  b.glows.forEach(gl => { gl.material.opacity = nk * 0.85; gl.visible = nk > 0.05; });
+}
+
 /* ---------------- boat ---------------- */
 function makeBoat() {
   const g = new THREE.Group(); scene.add(g);
@@ -2205,6 +2577,33 @@ const DROP = {
     const hd = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 4, 8), M(P.white)); hd.position.x = 0.16; m.add(hd);
     return { m, half: 0.13 };
   },
+  // toy 12: what a Bogdog leaves
+  hide: () => {
+    const m = mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.05, 9), P.hide, { flat: true, line: 0.08 }); m.scale.set(1.15, 1, 0.85);
+    const sp = mesh(new THREE.SphereGeometry(0.12, 8, 6), P.moss, { cast: false }); sp.scale.set(1.2, 0.2, 0.9); sp.position.set(0.05, 0.03, -0.02); m.add(sp);
+    return { m, half: 0.03 };
+  },
+  leather: () => {
+    const m = mesh(new THREE.BoxGeometry(0.5, 0.08, 0.38), P.leather, { flat: true, line: 0.08 });
+    const st = mesh(new THREE.BoxGeometry(0.42, 0.02, 0.02), P.fence, { cast: false }); st.position.set(0, 0.045, 0.13); m.add(st);
+    const st2 = st.clone(); st2.position.z = -0.13; m.add(st2);
+    return { m, half: 0.04 };
+  },
+  bogMeat: () => {
+    const m = new THREE.Group();
+    const mt = mesh(new THREE.SphereGeometry(0.17, 10, 8), P.rawMeat, { line: 0.1 }); mt.scale.set(1.2, 0.8, 0.95); m.add(mt);
+    const bone = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 6), P.fang, { line: 0.12 }); bone.rotation.z = Math.PI / 2; bone.position.x = 0.24; m.add(bone);
+    [0.05, -0.05].forEach(z => { const k = mesh(new THREE.SphereGeometry(0.05, 6, 5), P.fang, { line: 0.12, cast: false }); k.position.set(0.36, 0, z); m.add(k); });
+    return { m, half: 0.13 };
+  },
+  bogCooked: () => {
+    const m = new THREE.Group();
+    const mt = mesh(new THREE.SphereGeometry(0.17, 10, 8), P.roast, { line: 0.1 }); mt.scale.set(1.2, 0.8, 0.95); m.add(mt);
+    const bone = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 6), P.fang, { line: 0.12 }); bone.rotation.z = Math.PI / 2; bone.position.x = 0.24; m.add(bone);
+    [0.05, -0.05].forEach(z => { const k = mesh(new THREE.SphereGeometry(0.05, 6, 5), P.fang, { line: 0.12, cast: false }); k.position.set(0.36, 0, z); m.add(k); });
+    return { m, half: 0.13 };
+  },
+  fang: () => { const m = mesh(new THREE.ConeGeometry(0.07, 0.3, 7), P.fang, { line: 0.1 }); m.rotation.z = 0.25; return { m, half: 0.15 }; },
   shellCracked: () => {
     const m = new THREE.Group();
     [-1, 1].forEach(sd => { const h = mesh(new THREE.SphereGeometry(0.24, 10, 6, sd > 0 ? 0 : Math.PI, Math.PI, 0, Math.PI / 2), P.crabSpot, { flat: true, line: 0.08 }); h.scale.set(1.15, 0.6, 0.9); h.position.z = sd * 0.06; h.rotation.x = sd * 0.25; m.add(h); });
@@ -2266,6 +2665,19 @@ const Sfx = (() => {
     pinch() { tone('sawtooth', 640, 260, 0.13, 0.1); [0, 0.05].forEach(d => tone('square', 2500, 1800, 0.08, 0.03, d)); },
     bonk(hard, prog = 0) { tone('sine', 430 * (1 + prog * 0.3), 150, 0.75, 0.13); hiss('bandpass', 1300, 600, 1.5, 0.3, 0.002, 0.06); if (hard) [0, 0.05].forEach(d => tone('square', 2400, 1700, 0.07, 0.03, d)); },
     ouch() { tone('triangle', 620, 300, 0.3, 0.2); tone('sine', 180, 90, 0.5, 0.15); },
+    // Bogdog: a low grumble, a gruff little bark, a chomp, a yelp when bonked, huffing, and a frustrated yip
+    growl(v = 1) {
+      if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(96, t); o.frequency.linearRampToValueAtTime(78, t + 0.5);
+      lfo.frequency.value = 23; lg.gain.value = 14; lfo.connect(lg).connect(o.frequency);
+      f.type = 'lowpass'; f.frequency.value = 520; env(g, t, 0.06, 0.16 * v, 0.5);
+      o.connect(f).connect(g).connect(master); o.start(t); lfo.start(t); o.stop(t + 0.62); lfo.stop(t + 0.62);
+    },
+    bark() { tone('sawtooth', 300, 170, 0.14, 0.12); tone('triangle', 420, 240, 0.12, 0.1); hiss('bandpass', 900, 500, 1.2, 0.12, 0.004, 0.08); tone('sawtooth', 280, 160, 0.1, 0.1, 0.16); },
+    chomp(v = 1) { tone('square', 300, 110, 0.12 * v, 0.07); hiss('lowpass', 1600, 400, 1, 0.3 * v, 0.002, 0.06); tone('sine', 140, 70, 0.4 * v, 0.08, 0.05); },
+    yelp(prog = 0) { const k = 1 + prog * 0.3; tone('triangle', 760 * k, 1150 * k, 0.1, 0.09, 0.04); },
+    huff(v = 1) { hiss('lowpass', 900, 400, 0.7, 0.16 * v, 0.03, 0.14); },
+    yip() { tone('triangle', 820, 1100, 0.12, 0.07); tone('triangle', 900, 1250, 0.12, 0.08, 0.11); },
     heal() { tone('triangle', 880, 1320, 0.12, 0.18); },
     faint() { [523, 440, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.98, 0.16, 0.35, i * 0.16)); },
     poof() { hiss('lowpass', 1700, 300, 0.6, 0.45, 0.01, 0.35); chime(); },
@@ -2360,6 +2772,11 @@ const ITEM_SVG = {
   campfire: '<g transform="translate(0 -3)"><path d="M27 6 C31 15 40 18 40 30 C40 38 34 43 27 43 C20 43 14 38 14 30 C14 23 19 20 20 13 C23 17 24 20 25 22 C26 16 25 11 27 6 Z" fill="#ffa94d" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M27 22 C30 27 33 29 33 34 C33 38 30 41 27 41 C24 41 21 38 21 34 C21 30 25 28 27 22 Z" fill="#ffe36b" stroke="#4a2850" stroke-width="2.2" stroke-linejoin="round"/></g><path d="M6 47 L48 38 M6 38 L48 47" stroke="#4a2850" stroke-width="7" stroke-linecap="round"/><path d="M6 47 L48 38 M6 38 L48 47" stroke="#c98a5a" stroke-width="3.5" stroke-linecap="round"/>',
   crabCooked: '<path d="M10 30 C8 18 20 10 31 11 C44 12 49 25 43 35 C37 45 14 45 10 30 Z" fill="#ffe36b" stroke="#4a2850" stroke-width="3"/><path d="M15 21 C23 16 35 16 43 21 M11 30 C22 25 36 25 47 29" stroke="#ff8a5c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M38 38 C38 34 42 32 44 34 C46 32 50 34 49 38 C48 41 44 43 44 43 C44 43 39 41 38 38 Z" fill="#ff4f9a" stroke="#4a2850" stroke-width="1.8"/>',
   tea: '<path d="M21 12 C19 8 23 6 21 2 M31 12 C29 8 33 6 31 2" fill="none" stroke="#4a2850" stroke-width="2.2" stroke-linecap="round" opacity=".5"/><path d="M38 22 C48 21 49 34 37 35" fill="none" stroke="#4a2850" stroke-width="7"/><path d="M38 22 C48 21 49 34 37 35" fill="none" stroke="#fff" stroke-width="3"/><path d="M8 17 H42 L39 40 C38 45 33 47 25 47 C17 47 12 45 11 40 Z" fill="#fff" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M10 21 H40" stroke="#ffd98a" stroke-width="5"/><path d="' + starPath(25, 33, 8, 3.6) + '" fill="#ffe36b" stroke="#4a2850" stroke-width="2" stroke-linejoin="round"/>',
+  hide: '<path d="M9 18 C6 12 12 9 16 12 C20 7 34 7 38 12 C42 9 48 12 45 18 C49 24 47 34 43 38 C44 44 38 47 34 43 C30 47 24 47 20 43 C16 47 10 44 11 38 C7 34 5 24 9 18 Z" fill="#b88a66" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M19 20 C24 16 31 17 35 21 C33 26 26 28 20 25 Z" fill="#9cc77c" stroke="#4a2850" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="33" r="2.3" fill="#94705a"/><circle cx="33" cy="35" r="1.8" fill="#94705a"/>',
+  leather: '<path d="M8 14 H44 C46 14 47 15 47 17 V38 C47 40 46 41 44 41 H11 C9 41 8 40 8 38 Z" fill="#d9a36e" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M8 14 L14 20 L8 26" fill="#c58a52" stroke="#4a2850" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 19 H42 M17 36 H42" stroke="#fff1e0" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round"/>',
+  bogMeat: '<path d="M33 25 L45 13" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M33 25 L45 13" stroke="#fff8e4" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="10" r="4" fill="#fff8e4" stroke="#4a2850" stroke-width="2.5"/><circle cx="48" cy="14" r="4" fill="#fff8e4" stroke="#4a2850" stroke-width="2.5"/><path d="M8 33 C5 21 17 14 28 18 C38 21 40 33 34 40 C27 47 11 45 8 33 Z" fill="#ff9ea6" stroke="#4a2850" stroke-width="3"/><path d="M14 30 C19 26 26 26 31 30" stroke="#fff0e6" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  bogCooked: '<path d="M33 25 L45 13" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M33 25 L45 13" stroke="#fff8e4" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="10" r="4" fill="#fff8e4" stroke="#4a2850" stroke-width="2.5"/><circle cx="48" cy="14" r="4" fill="#fff8e4" stroke="#4a2850" stroke-width="2.5"/><path d="M8 33 C5 21 17 14 28 18 C38 21 40 33 34 40 C27 47 11 45 8 33 Z" fill="#e0954f" stroke="#4a2850" stroke-width="3"/><path d="M13 28 L18 24 M18 34 L25 28 M24 39 L31 33" stroke="#a8613a" stroke-width="3" stroke-linecap="round"/><path d="M5 13 C4 9 7 8 6 4 M12 12 C11 8 14 7 13 3" fill="none" stroke="#4a2850" stroke-width="2" stroke-linecap="round" opacity=".45"/>',
+  fang: '<path d="M18 46 C16 34 19 18 30 6 C34 18 37 32 34 46 C29 49 22 49 18 46 Z" fill="#fff8e4" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M25 40 C24 31 26 22 29 15" stroke="#e8d4b4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M40 10 L42 15 L47 16 L42 18 L40 23 L38 18 L33 16 L38 15 Z" fill="#ffe14d" stroke="#4a2850" stroke-width="1.6" stroke-linejoin="round"/>',
   axe: ICONS.axe, pick: ICONS.pick, gloves: ICONS.gloves,
   crate: '<rect x="10" y="12" width="34" height="32" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><path d="M10 28 H44 M27 12 V44" stroke="#4a2850" stroke-width="2.5"/>'
 };
@@ -2399,7 +2816,10 @@ function gain(id, n) {
   renderBar(); bumpSlots(touched);
   if (id === 'shellIntact' && n > left) tellOnce('shell', 'A whole shell! Bring it and 4 wood to the workbench to make a shell chest', 5);
   if (id === 'flint' && n > left) tellOnce('flint', 'Flint! It lights a campfire. Build the fire ring at the workbench from 3 wood and 5 stone', 5.5);
-  if (L.foodOf(id) && n > left) tellOnce(id === 'tea' ? 'teaTip' : 'eatTip', id === 'tea' ? 'Starflower tea! Tap it in your bar, and ' + uniName() + ' gallops faster while you ride' : 'Cooked crab! Tap it in your bar to eat it and get 2 hearts back', 5);
+  if (id === 'hide' && n > left) tellOnce('hideTip', 'Raw hide! Hang it by your campfire to dry it into leather', 5);
+  if (id === 'fang' && n > left) tellOnce('fangTip', 'A Bogdog fang! The rare one. Hang on to it', 4.5);
+  if (id === 'bogCooked' && n > left) tellOnce('roastTip', 'Bog roast! Tap it in your bar to eat it and get ' + C.HEAL_BOG + ' hearts back', 5);
+  else if (L.foodOf(id) && n > left) tellOnce(id === 'tea' ? 'teaTip' : 'eatTip', id === 'tea' ? 'Starflower tea! Tap it in your bar, and ' + uniName() + ' gallops faster while you ride' : 'Cooked crab! Tap it in your bar to eat it and get 2 hearts back', 5);
   return left;
 }
 let fullT = -1e9;
@@ -2553,7 +2973,7 @@ function start(d) {
   (d.finds || []).slice(0, C.FINDS_MAX).forEach(q => { if (L.ITEMS[q.id] && islands[q.isl]) { const p = spawnDrop(q.id, +q.x, L.HEIGHT.sand + 0.25, +q.z, 0, 0, 0, q.isl | 0); p.find = true; } });
   (d.lost || []).slice(0, 60).forEach(q => { if (L.ITEMS[q.id] && islands[q.isl] && L.canStand(islands[q.isl].g, +q.x, +q.z, 0.2)) { const p = spawnDrop(q.id, +q.x, (L.heightAt(islands[q.isl].g, +q.x, +q.z) || 0.6) + 0.25, +q.z, 0, 0, 0, q.isl | 0); p.lost = true; p.n = Math.max(1, Math.min(L.capOf(q.id), q.n | 0 || 1)); } });
   (d.sea || []).slice(0, 20).forEach(q => { if (L.ITEMS[q.id] && q.n > 0) seaLost.push({ id: q.id, n: Math.min(L.capOf(q.id), q.n | 0) }); });
-  setupCrabs(); renderBar(); renderHearts(health.hp);
+  setupCrabs(); setupBogs(); renderBar(); renderHearts(health.hp);
   showTool();
   if (d.day > 1 || d.t > 0) { clock.day = Math.max(1, d.day | 0); clock.t = Math.min(C.DAY - 0.01, Math.max(0, +d.t || 0)); layoutPebble(clock.day); }
   else clock.t = C.START_T;
@@ -2582,8 +3002,9 @@ function start(d) {
 }
 
 /* ---------------- actions ---------------- */
-const hittables = () => trees.concat(rocks, crabs);
-function canHit(h) { return h.kind === 'tree' ? h.s.state === 'up' && !h.young : h.kind === 'crab' ? h.s.hp > 0 && h.grow >= 1 : h.cell && h.s.left > 0; }
+const hittables = () => trees.concat(rocks, crabs, bogs);
+const isFoe = k => k === 'crab' || k === 'bog'; // things you bonk with your weapon (or paws)
+function canHit(h) { return h.kind === 'tree' ? h.s.state === 'up' && !h.young : h.kind === 'crab' ? h.s.hp > 0 && h.grow >= 1 : h.kind === 'bog' ? h.on && !h.out && h.root.visible && h.s.hp > 0 && h.grow >= 1 : h.cell && h.s.left > 0; }
 function nearestHit() {
   let best = null, bd = C.REACH;
   for (const h of hittables()) {
@@ -2630,7 +3051,7 @@ function pickTarget() {
   if (actor.mode !== 'walk') return null;
   return [nearestHit(), nearDock(), nearBench(), nearChest(), nearFire(), nearBed(), nearUni(), nearBloom(), nearGuide()].filter(Boolean).sort((p, q) => p.d - q.d)[0] || null;
 }
-const toolFor = k => L.slotFor(k) || 'axe'; // tree -> axe, rock -> pick, crab -> weapon: picked for you, no switching
+const toolFor = k => isFoe(k) ? 'weapon' : L.slotFor(k) || 'axe'; // tree -> axe, rock -> pick, crab or Bogdog -> weapon: picked for you, no switching
 function face(h) { actor.yaw = Math.atan2(h.x - actor.pos.x, h.z - actor.pos.z); }
 function doAction() {
   if (sleepOn() || koOn()) return;
@@ -2647,7 +3068,7 @@ function doAction() {
   if (!swing.on && target && target.kind === 'chest') { openChest(target.q); return; }
   if (!swing.on && target && target.kind === 'fire') { openCook(target.q); return; }
   if (!swing.on && target && target.kind === 'bed') { goSleep(); return; }
-  if (!swing.on && target && target.h && target.kind !== 'crab' && !L.equipped(kit, toolFor(target.kind))) { noTool(target.kind); return; }
+  if (!swing.on && target && target.h && !isFoe(target.kind) && !L.equipped(kit, toolFor(target.kind))) { noTool(target.kind); return; }
   const r = L.press(swing);
   if (r === 'start') {
     swingTarget = target && target.h ? target.h : null;
@@ -2657,13 +3078,14 @@ function doAction() {
 }
 function hitPoint(h) {
   const dx = actor.pos.x - h.x, dz = actor.pos.z - h.z, d = Math.hypot(dx, dz) || 1;
-  const k = h.kind === 'tree' ? 0.32 : h.kind === 'crab' ? 0.3 : 0.55;
-  return new THREE.Vector3(h.x + dx / d * k, (h.kind === 'tree' ? L.HEIGHT.grass + 0.75 : h.root.position.y + (h.kind === 'crab' ? 0.4 : 0.45)), h.z + dz / d * k);
+  const k = h.kind === 'tree' ? 0.32 : h.kind === 'crab' ? 0.3 : h.kind === 'bog' ? 0.45 : 0.55;
+  return new THREE.Vector3(h.x + dx / d * k, (h.kind === 'tree' ? L.HEIGHT.grass + 0.75 : h.root.position.y + (h.kind === 'crab' ? 0.4 : h.kind === 'bog' ? 0.55 : 0.45)), h.z + dz / d * k);
 }
 function onImpact() {
   const h = swingTarget;
   if (!h || !canHit(h) || Math.hypot(h.x - actor.pos.x, h.z - actor.pos.z) > C.REACH + 0.6) { L.cancelQueue(swing); return; }
   if (h.kind === 'crab') return bonkCrab(h);
+  if (h.kind === 'bog') return bonkBog(h);
   if (!L.equipped(kit, toolFor(h.kind))) { L.cancelQueue(swing); return; } // took it off mid-swing
   if (h.kind === 'tree') return chopTree(h);
   mineRock(h);
@@ -2718,6 +3140,7 @@ function mineRock(rk) {
 const VOY = { OUT: 3.2, SEA: 2.4, IN: 3.4, DIST: 48, FADE: 0.4 };
 function board() {
   const from = actor.isl, to = from === 0 ? PEBBLE : 0;
+  if (uni.isl === from && from !== 0) uniHome(true);
   actor.mode = 'hop'; hideHint();
   const seat = boat.g.localToWorld(boat.seat.clone());
   hop = { from: actor.pos.clone(), to: seat, t: 0, dur: 0.4, then: () => { actor.mode = 'sail'; Sfx.splash(); voyage = startLeg('out', from, to); } };
@@ -2982,19 +3405,22 @@ const uni = Object.assign(makeUnicorn(), {
   met: false, name: '', pos: new THREE.Vector3(), yaw: 0, state: 'idle', // 'idle' | 'come' | 'ridden'
   path: null, wp: 1, repath: 0, stuck: 0, leap: null, gait: 0, rv: 0, rdx: 0, rdz: 1, ph: 0, push: 0, footPush: 0,
   graze: 0, grazeT: 4, look: 0, blinkT: 2.5, earT: 3, hop: 0, squash: 0, wander: null, wanderT: 6,
-  needName: false, nameT: 0, meetT: 0, beat: 0, trail: 0, leaps: 0, firstCome: false
+  needName: false, nameT: 0, meetT: 0, beat: 0, trail: 0, leaps: 0, firstCome: false,
+  isl: 0 // which island your unicorn is on: home, or Pebble Rock when you call it there (toy 12)
 });
 const MEET_AFTER = 7; // seconds of play at home before your unicorn first comes to say hi
 const callB = $('callb'); $('cico').innerHTML = ICONS.uni; $('nmico').innerHTML = ICONS.uni;
 const home = () => islands[0];
+const uniI = () => islands[uni.isl]; // the island your unicorn is on
+const withUni = () => actor.isl === uni.isl;
 const uniName = () => uni.name || L.NAMES[0];
 function placeUni(x, z, yaw) {
-  uni.pos.set(x, hAt(home(), x, z) || L.HEIGHT.grass, z); uni.yaw = yaw || 0;
+  uni.pos.set(x, hAt(uniI(), x, z) || L.HEIGHT.grass, z); uni.yaw = yaw || 0;
   uni.state = 'idle'; uni.path = null; uni.leap = null; uni.wander = null; uni.gait = 0; uni.rv = 0;
 }
 // A spot near (x,z) where your unicorn fits, on the same side of the river as (x,z) if it can be.
 function uniSpotNear(x, z, rad) {
-  const I = home(), g = I.g, k0 = L.cellAt(g, x, z), side = I.onFoot(k0.c, k0.r);
+  const I = uniI(), g = I.g, k0 = L.cellAt(g, x, z), side = I.onFoot(k0.c, k0.r);
   for (const r of rad || [2.4, 3.2, 4.2, 5.4]) for (let i = 0; i < 12; i++) {
     const a = 0.6 + i / 12 * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, k = L.cellAt(g, px, pz);
     if (L.canStand(g, px, pz, C.UNI_R) && I.onFoot(k.c, k.r) === side) return { x: px, z: pz };
@@ -3008,7 +3434,7 @@ function happyUni(n = 6) { uni.hop = 0.55; Sfx.neigh(); Sfx.hearts(); hearts(uni
 
 // a target for the action button: your unicorn, when you're walking beside it
 function nearUni() {
-  if (!uni.met || uni.needName || actor.isl !== 0 || uni.leap || uni.state === 'ridden') return null;
+  if (!uni.met || uni.needName || !withUni() || uni.leap || uni.state === 'ridden') return null;
   const d = Math.hypot(uni.pos.x - actor.pos.x, uni.pos.z - actor.pos.z);
   return d < 2.3 ? { kind: 'uni', d: d - 0.5 } : null;
 }
@@ -3052,14 +3478,29 @@ function stepBlooms(dt, tt) {
 /* call, come, arrive */
 function callUni() {
   Sfx.init();
-  if (!uni.met || menuOpen || actor.mode !== 'walk' || actor.isl !== 0) return false;
+  if (!uni.met || menuOpen || actor.mode !== 'walk' || voyage) return false;
   Sfx.whistle(); buzz(10); callB.classList.remove('bump'); void callB.offsetWidth; callB.classList.add('bump');
   popText('\u266A', new THREE.Vector3(actor.pos.x + 0.3, actor.pos.y + 2, actor.pos.z), true);
+  if (!withUni()) { // across the sea: your unicorn sparkles over to you (unicorns are a little bit magic)
+    uni.isl = actor.isl; uni.leap = null; uni.state = 'idle';
+    const sp = uniSpotNear(actor.pos.x, actor.pos.z, [2.2, 3, 4, 5.5]); if (!sp) { uni.isl = 0; return false; }
+    placeUni(sp.x, sp.z, Math.atan2(actor.pos.x - sp.x, actor.pos.z - sp.z));
+    sparkles(sp.x, uni.pos.y + 1, sp.z, 18); Sfx.poof(); Sfx.neigh(0.8, 0.25); uniArrive();
+    tellOnce('uniOver', uniName() + ' sparkled across the sea to you! Hop on: Bogdogs can\'t reach you up there, and can\'t keep up', 5.5);
+    return true;
+  }
   const d = Math.hypot(uni.pos.x - actor.pos.x, uni.pos.z - actor.pos.z);
   if (d < 2.8 && !uni.leap) { uni.state = 'idle'; uni.yaw = Math.atan2(actor.pos.x - uni.pos.x, actor.pos.z - uni.pos.z); happyUni(4); showHint(uniName() + ' is right here!', 2); return true; }
   Sfx.neigh(0.7, 0.35);
   comeToYou();
   return true;
+}
+// your unicorn goes back home (when you sail off or faint away from home): it waits beside the start tile
+function uniHome(show) {
+  if (show && withUni()) { for (let i = 0; i < 7; i++) spawn('puff', uni.pos.x + (Math.random() - 0.5), uni.pos.y + 0.8, uni.pos.z + (Math.random() - 0.5), 0, 0.8, 0, 0.7); sparkles(uni.pos.x, uni.pos.y + 1, uni.pos.z, 12); }
+  uni.isl = 0;
+  const hg = home().g, s = hg.marks['@'][0], p = L.center(hg, s.c, s.r), sp = uniSpotNear(p.x, p.z) || p;
+  placeUni(sp.x, sp.z, Math.atan2(p.x - sp.x, p.z - sp.z));
 }
 function comeToYou() { uni.state = 'come'; uni.path = null; uni.repath = 0; uni.stuck = 0; uni.wander = null; }
 function poofToYou() {
@@ -3130,7 +3571,7 @@ function mountUni() {
 }
 function dismountUni() {
   if (actor.mode !== 'ride' || uni.leap) return false;
-  const g = home().g, sx = Math.sin(uni.yaw), sz = Math.cos(uni.yaw);
+  const g = uniI().g, sx = Math.sin(uni.yaw), sz = Math.cos(uni.yaw);
   // hop off to the side, else behind, else in front
   const tries = [[-sz * 1.15, sx * 1.15], [sz * 1.15, -sx * 1.15], [-sx * 1.5, -sz * 1.5], [sx * 1.6, sz * 1.6], [-sz * 1.6, sx * 1.6], [sz * 1.6, -sx * 1.6]];
   let spot = null;
@@ -3140,12 +3581,12 @@ function dismountUni() {
   uni.state = 'idle'; uni.rv = 0; uni.gait = 0; uni.wanderT = 8; uni.pos.copy(actor.pos);
   actor.mode = 'hop'; actor.r = C.BODY; actor.speed = C.SPEED;
   actor.pos.copy(from);
-  hop = { from, to: new THREE.Vector3(spot.x, hAt(home(), spot.x, spot.z) || L.HEIGHT.grass, spot.z), t: 0, dur: 0.38, then: () => { actor.mode = 'walk'; holdTool('axe'); Sfx.place(); } };
+  hop = { from, to: new THREE.Vector3(spot.x, hAt(uniI(), spot.x, spot.z) || L.HEIGHT.grass, spot.z), t: 0, dur: 0.38, then: () => { actor.mode = 'walk'; holdTool('axe'); Sfx.place(); } };
   return true;
 }
 // leap: the same for riding and for your unicorn coming to you on its own
 function leapTo(to, ridden) {
-  const fy = uni.pos.y, ty = hAt(home(), to.x, to.z) || L.HEIGHT.grass, d = Math.hypot(to.x - uni.pos.x, to.z - uni.pos.z);
+  const fy = uni.pos.y, ty = hAt(uniI(), to.x, to.z) || L.HEIGHT.grass, d = Math.hypot(to.x - uni.pos.x, to.z - uni.pos.z);
   if (ridden) told.leapt = true;
   uni.leap = { fx: uni.pos.x, fz: uni.pos.z, fy, tx: to.x, tz: to.z, ty, t: 0, dur: C.LEAP_TIME * (0.85 + d * 0.025), h: 1.2 + d * 0.13, ridden };
   uni.yaw = Math.atan2(to.x - uni.pos.x, to.z - uni.pos.z); if (ridden) actor.yaw = uni.yaw;
@@ -3168,7 +3609,7 @@ function stepLeap(dt) {
     buzz([20, 30, 25]); shake = Math.min(1, shake + 0.4);
     if (!told.wheee) { told.wheee = true; popText('Wheee!', new THREE.Vector3(uni.pos.x, uni.pos.y + 3, uni.pos.z), true); }
     const k2 = L.cellAt(home().g, uni.pos.x, uni.pos.z);
-    if (!home().onFoot(k2.c, k2.r)) tellOnce('meadow', 'Starflower Meadow! Starflowers only grow here, and they glow at night. Pick 3 for a flower crown for ' + uniName(), 6);
+    if (uni.isl === 0 && !home().onFoot(k2.c, k2.r)) tellOnce('meadow', 'Starflower Meadow! Starflowers only grow here, and they glow at night. Pick 3 for a flower crown for ' + uniName(), 6);
   }
   return true;
 }
@@ -3183,7 +3624,7 @@ function rideAct() {
 }
 // riding: the same stick, much faster, with a little speed-up and slow-down so it feels like a gallop
 function stepRide(dt, inp) {
-  const I = home();
+  const I = uniI();
   if (uni.leap) { stepLeap(dt); actor.pos.copy(uni.pos); }
   else {
     uni.rv += (inp.m - uni.rv) * Math.min(1, dt * (inp.m > uni.rv ? 6 : 5));
@@ -3201,24 +3642,24 @@ function stepRide(dt, inp) {
 
 /* your unicorn on its own: coming to you, idling, grazing, wandering a little */
 function uniMove(tx, tz, speed, dt) {
-  const g = home().g, dx = tx - uni.pos.x, dz = tz - uni.pos.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, speed * dt);
+  const g = uniI().g, dx = tx - uni.pos.x, dz = tz - uni.pos.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, speed * dt);
   const m = L.move(g, uni.pos.x, uni.pos.z, uni.pos.x + dx / d * s, uni.pos.z + dz / d * s, C.UNI_R);
   const moved = Math.hypot(m[0] - uni.pos.x, m[1] - uni.pos.z);
   uni.pos.x = m[0]; uni.pos.z = m[1];
-  const gy = hAt(home(), uni.pos.x, uni.pos.z); if (gy !== null) uni.pos.y += (gy - uni.pos.y) * Math.min(1, dt * 12);
+  const gy = hAt(uniI(), uni.pos.x, uni.pos.z); if (gy !== null) uni.pos.y += (gy - uni.pos.y) * Math.min(1, dt * 12);
   uni.yaw = L.angTo(uni.yaw, Math.atan2(dx, dz), dt * 8);
   return moved;
 }
 function stepUni(dt, tt) {
-  const I = home(), g = I.g;
+  const I = uniI(), g = I.g;
   // the first meeting: a little while after you start playing at home
-  if (!uni.met && !uni.needName && uni.state === 'idle' && actor.isl === 0 && actor.mode === 'walk' && !menuOpen && !sleepOn() && !koOn() && intro.step === 'done' && !talkOn()) { uni.meetT += dt; if (uni.meetT >= MEET_AFTER) startMeet(); }
+  if (!uni.met && !uni.needName && uni.state === 'idle' && actor.isl === 0 && uni.isl === 0 && actor.mode === 'walk' && !menuOpen && !sleepOn() && !koOn() && intro.step === 'done' && !talkOn()) { uni.meetT += dt; if (uni.meetT >= MEET_AFTER) startMeet(); }
   if (uni.needName && (uni.nameT -= dt) <= 0 && actor.mode === 'walk' && !menuOpen && !sleepOn() && !koOn()) openNamer();
   if (uni.state !== 'ridden') {
     let gait = 0;
     if (uni.leap) { stepLeap(dt); gait = 0.6; }
     else if (uni.state === 'come') {
-      if (actor.isl !== 0 || (actor.mode !== 'walk' && actor.mode !== 'ride') || koOn() || sleepOn()) { uni.state = 'idle'; uni.meetT = 0; }
+      if (!withUni() || (actor.mode !== 'walk' && actor.mode !== 'ride') || koOn() || sleepOn()) { uni.state = 'idle'; uni.meetT = 0; }
       else {
         const d = Math.hypot(actor.pos.x - uni.pos.x, actor.pos.z - uni.pos.z);
         if (d < 2.1) uniArrive();
@@ -3240,7 +3681,7 @@ function stepUni(dt, tt) {
         }
       }
     } else { // idle
-      const d = Math.hypot(actor.pos.x - uni.pos.x, actor.pos.z - uni.pos.z), near = actor.isl === 0 && d < 7;
+      const d = Math.hypot(actor.pos.x - uni.pos.x, actor.pos.z - uni.pos.z), near = withUni() && d < 7;
       uni.grazeT -= dt; if (uni.grazeT <= 0) { uni.grazeT = 3 + Math.random() * 5; uni.grazing = !uni.grazing && !near; }
       if (near && d < 4) uni.grazing = false;
       uni.wanderT -= dt;
@@ -3258,7 +3699,7 @@ function poseUni(dt, tt) {
   const u = uni, G = u.gait;
   u.ph += dt * (3 + 10 * G);
   // hoofbeats: da-da-dum, quieter the further away
-  if (!u.leap && G > 0.15 && actor.isl === 0) {
+  if (!u.leap && G > 0.15 && withUni()) {
     const b = Math.floor(u.ph / 1.6);
     if (b !== u.lastBeat) { u.lastBeat = b; const vol = u.state === 'ridden' ? 1 : Math.max(0, 1 - Math.hypot(u.pos.x - actor.pos.x, u.pos.z - actor.pos.z) / 22); if (vol > 0.05 && b % 4 !== 3) Sfx.clop(vol * (0.4 + 0.6 * G)); }
   }
@@ -3274,7 +3715,7 @@ function poseUni(dt, tt) {
   // head: grazing tips it down; otherwise it looks at you when you're close
   u.graze += ((u.grazing && u.state === 'idle' && !u.leap ? 1 : 0) - u.graze) * Math.min(1, dt * 3);
   let look = 0;
-  if (u.state === 'idle' && actor.isl === 0 && !u.grazing) { const dx = actor.pos.x - u.pos.x, dz = actor.pos.z - u.pos.z; if (Math.hypot(dx, dz) < 7) look = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(Math.atan2(dx, dz) - u.yaw), Math.cos(Math.atan2(dx, dz) - u.yaw)))); }
+  if (u.state === 'idle' && withUni() && !u.grazing) { const dx = actor.pos.x - u.pos.x, dz = actor.pos.z - u.pos.z; if (Math.hypot(dx, dz) < 7) look = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(Math.atan2(dx, dz) - u.yaw), Math.cos(Math.atan2(dx, dz) - u.yaw)))); }
   u.look += (look - u.look) * Math.min(1, dt * 4);
   u.neck.rotation.set(u.graze * 1.05 + Math.sin(u.ph * 2) * 0.06 * G + Math.sin(tt * 2.1) * 0.02 - (u.leap ? 0.25 * tuck : 0), u.look, 0);
   u.head.rotation.x = u.graze * 0.35 + Math.sin(tt * 3.2) * 0.04 * u.graze;
@@ -3429,13 +3870,13 @@ function renderCook() {
     btn.addEventListener('click', () => cookItem(id));
     card.appendChild(btn); cookCards.appendChild(card);
   });
-  cookFoot.textContent = touchy ? 'Tap Cook more than once to cook a few' : 'L lights it, F adds logs, 1 or 2 cooks. Esc to close';
+  cookFoot.textContent = touchy ? 'Tap Cook more than once to cook a few' : 'L lights it, F adds logs, 1 to ' + L.COOKS.length + ' cooks. Esc to close';
 }
 function cookItem(id) {
   const q = fireOpen; if (!q) return 'none';
   const r = L.startCook(bar, q.cook, id);
   if (r !== 'ok') { Sfx.nope(); buzz(10); if (r === 'busy') showHint('The fire is full. Let some finish first', 2.4); if (r === 'cold') showHint('Light the fire first', 2.2); return r; }
-  renderBar(); Sfx.sizzle(id === 'tea'); buzz(12);
+  renderBar(); Sfx.sizzle(id === 'tea' || id === 'leather'); buzz(12);
   const p = q.obj.position; for (let i = 0; i < 5; i++) spawn('spark', p.x, p.y + 0.6, p.z, (Math.random() - 0.5) * 1.6, 2 + Math.random() * 1.5, (Math.random() - 0.5) * 1.6, 0.6, i % 2 ? P.flame2 : P.ember);
   renderCook(); const c = cookCards.querySelector(`[data-id="${id}"]`); if (c) c.classList.add('bump');
   return r;
@@ -3481,7 +3922,7 @@ function cookedOut(q, id) {
   if (fireOpen === q) renderCook();
 }
 let crackleT = 1, sizzleT = 0;
-const rawCol = new THREE.Color(P.meat), doneCol = new THREE.Color(P.flame2);
+const rawCol = new THREE.Color(P.meat), doneCol = new THREE.Color(P.flame2), rawLeg = new THREE.Color(P.rawMeat), roastCol = new THREE.Color(P.roast), hideCol = new THREE.Color(P.hide), leatherCol = new THREE.Color(P.leather);
 function stepFires(dt, tt) {
   const nk = 1 - skyNow.day;
   let nearest = 1e9;
@@ -3501,13 +3942,15 @@ function stepFires(dt, tt) {
       nearest = Math.min(nearest, dist);
     }
     const head = q.cook.list[0];
-    F.chunk.visible = !!head && head !== 'tea'; F.kettle.visible = head === 'tea';
+    F.chunk.visible = head === 'crabCooked'; F.kettle.visible = head === 'tea'; F.leg.visible = head === 'bogCooked'; F.rack.visible = head === 'leather';
     if (head && lit) {
       const k = L.cookProg(q.cook);
       if (F.chunk.visible) { F.cm.material.color.copy(rawCol).lerp(doneCol, k); F.chunk.rotation.x += dt * 2.5; }
+      else if (F.leg.visible) { F.lm.material.color.copy(rawLeg).lerp(roastCol, k); F.leg.rotation.x += dt * 2.2; }
+      else if (F.rack.visible) { F.hm.material.color.copy(hideCol).lerp(leatherCol, k); F.hp.visible = k < 0.6; F.rack.rotation.x = Math.sin(tt * 1.7) * 0.08; }
       else { F.kettle.rotation.z = Math.sin(tt * 22) * 0.05 * k; F.kettle.position.y = 0.95 + Math.abs(Math.sin(tt * 11)) * 0.03 * k; }
       if (here && dist < 24 && Math.random() < dt * 4) spawn('puff', p.x + (Math.random() - 0.5) * 0.3, p.y + 1.25, p.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, 1 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 1);
-      if (here && dist < 7) { sizzleT -= dt; if (sizzleT <= 0) { Sfx.sizzle(head === 'tea'); sizzleT = 0.5 + Math.random() * 0.35; } }
+      if (here && dist < 7) { sizzleT -= dt; if (sizzleT <= 0) { Sfx.sizzle(head === 'tea' || head === 'leather'); sizzleT = 0.5 + Math.random() * 0.35; } }
       if (fireOpen === q) { const el = $('cookp'); if (el) el.style.width = Math.round(k * 100) + '%'; }
     }
     const br = L.burnFire(q.cook, dt);
@@ -3633,7 +4076,7 @@ function renderHearts(hp, popI) {
   if (popI >= 0) { const el = heartsEl.children[popI]; if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
 }
 function stepHealth(dt) {
-  const threat = actor.mode === 'walk' && crabs.some(cr => cr.isl === actor.isl && cr.s.hp > 0 && cr.root.visible && cr.mood !== 'calm');
+  const threat = actor.mode === 'walk' && (crabs.some(cr => cr.isl === actor.isl && cr.s.hp > 0 && cr.root.visible && cr.mood !== 'calm') || bogs.some(b => b.isl === actor.isl && b.on && b.s.hp > 0 && b.root.visible && b.mood !== 'calm'));
   if (!koOn() && L.tickHealth(health, dt, threat)) {
     renderHearts(health.hp, health.hp - 1); Sfx.heal();
     if (health.hp === health.max) tellOnce('healed', 'Hearts all back', 2);
@@ -3662,6 +4105,7 @@ function wakeAtHome() {
   if (bed) for (const [dc, dr] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const c = bed.c + dc, r = bed.r + dr, p = L.center(g, c, r); if (L.walkTile(g, c, r) && L.canStand(g, p.x, p.z)) { spot = p; break; } }
   if (!spot) { const s = g.marks['@'][0]; spot = L.center(g, s.c, s.r); }
   if (isl !== 0) { placeBoat(0); if (pebbleStale) { pebbleStale = false; layoutPebble(clock.day); } }
+  if (uni.isl !== 0) uniHome(false);
   standAt(0, spot.x, spot.z); actor.yaw = 0; actor.mode = 'walk';
   camPos.copy(actor.pos).add(CAM_WALK); camLook.copy(actor.pos);
   L.healAll(health); renderHearts(health.hp);
@@ -3901,6 +4345,7 @@ phoneEl.querySelectorAll('.app').forEach(a => a.addEventListener('click', () => 
    Each shows once (saved), waits for a quiet moment, and a tap on the bubble hides it. */
 let tipT = 0, rideT = 0;
 const TIPS = [
+  { k: 'bogMeatTip', when: () => L.countOf(bar, 'bogMeat') > 0 && placed.some(q => q.id === 'campfire') && actor.isl === 0, t: () => 'Bring bog meat to your campfire to roast it. A bog roast gives ' + C.HEAL_BOG + ' hearts back', s: 5 },
   { k: 'meatTip', when: () => !told.cooked && L.countOf(bar, 'meat') > 0 && placed.some(q => q.id === 'campfire'), t: () => 'Bring crab meat to your campfire to cook it. Cooked crab gives hearts back', s: 5 },
   { k: 'phoneTip', when: () => hasPhone() && L.readyCount(quests) > 0, t: () => 'Task done! Open your Phone, top right, and tap the task to collect Horseshoes', s: 6 },
   { k: 'gearTip', when: () => told.felled, t: () => 'Your axe and pickaxe live in Gear, top right. They come out by themselves', s: 5 },
@@ -3928,7 +4373,7 @@ function stepPips(dt) {
   if (!pip) return;
   pip.t -= dt; const h = pip.h;
   if (pip.t <= 0) { pip = null; pipsEl.classList.remove('on'); return; }
-  const y = h.kind === 'tree' ? L.HEIGHT.grass + (h.h || 1.7) + 1.5 : h.root.position.y + (h.kind === 'crab' ? 1.3 : 1.5);
+  const y = h.kind === 'tree' ? L.HEIGHT.grass + (h.h || 1.7) + 1.5 : h.root.position.y + (h.kind === 'crab' ? 1.3 : h.kind === 'bog' ? 1.35 : 1.5);
   const [x, sy] = screenOf(new THREE.Vector3(h.x, y, h.z));
   pipsEl.style.left = x + 'px'; pipsEl.style.top = sy + 'px'; pipsEl.style.opacity = Math.min(1, pip.t / 0.3);
 }
@@ -3955,8 +4400,9 @@ function fadeTargets() {
   const out = [{ x: ax, y: actor.pos.y + (actor.mode === 'ride' ? 1.7 : 0.9), z: az, r: 0.55 }];
   for (const d of drops) if (d.alive && d.isl === actor.isl && near(d.x, d.z)) out.push({ x: d.x, y: d.y, z: d.z, r: 0.3 });
   for (const cr of crabs) if (cr.isl === actor.isl && cr.root.visible && near(cr.x, cr.z)) out.push({ x: cr.x, y: cr.root.position.y + 0.3, z: cr.z, r: 0.4 });
+  for (const b of bogs) if (b.isl === actor.isl && b.root.visible && near(b.x, b.z)) out.push({ x: b.x, y: b.root.position.y + 0.5, z: b.z, r: 0.5 });
   for (const b of blooms) if (!b.picked && b.isl === actor.isl && near(b.x, b.z)) out.push({ x: b.x, y: L.HEIGHT.grass + 0.3, z: b.z, r: 0.3 });
-  if (uni.met && actor.mode !== 'ride' && actor.isl === 0 && near(uni.pos.x, uni.pos.z)) out.push({ x: uni.pos.x, y: uni.pos.y + 1, z: uni.pos.z, r: 0.7 });
+  if (uni.met && actor.mode !== 'ride' && withUni() && near(uni.pos.x, uni.pos.z)) out.push({ x: uni.pos.x, y: uni.pos.y + 1, z: uni.pos.z, r: 0.7 });
   return out.map(o => { const [sx, sy] = scr(o.x, o.y, o.z), [ex] = scr(o.x + o.r, o.y, o.z); return { sx, sy, sr: Math.abs(ex - sx), d: camera.position.distanceTo(fv.set(o.x, o.y, o.z)) }; });
 }
 function stepFade(dt) {
@@ -3983,7 +4429,7 @@ let hudKey = '';
 function stepHud() {
   const walk = actor.mode === 'walk' && !voyage;
   const showGear = walk && !menuOpen && !sleepOn() && !koOn() && !introBusy(), showHearts = !menuOpen && (walk || koOn() || actor.mode === 'ride');
-  const showCall = showGear && uni.met && actor.isl === 0;
+  const showCall = showGear && uni.met; // on Pebble Rock too: your unicorn sparkles over the sea
   const showMenu = !menuOpen && !voyage && !sleepOn() && !koOn(), showPhone = showMenu && hasPhone();
   const key = showGear + '|' + showHearts + '|' + showCall + '|' + showMenu + '|' + showPhone;
   if (key !== hudKey) { hudKey = key; menuB.classList.toggle('hide', !showMenu); phoneB.classList.toggle('hide', !showPhone); hspEl.classList.toggle('hide', !showPhone); gearB.classList.toggle('hide', !showGear); heartsEl.classList.toggle('hide', !showHearts); callB.classList.toggle('hide', !showCall); }
@@ -4306,10 +4752,11 @@ function stepShadows() {
   }
   for (const rk of rocks) if (rk.cell && rk.root.visible) add(rk.isl, rk.x, rk.z, 0.75 * rk.show, (rk.s.kind === 'crystal' ? 1.4 : 0.9) * rk.show);
   for (const cr of crabs) if (cr.root.visible) add(cr.isl, cr.x, cr.z, 0.42 * cr.root.scale.x, 0.4);
+  for (const b of bogs) if (b.root.visible) add(b.isl, b.x, b.z, 0.55 * b.root.scale.x, 0.6);
   for (const b of benches) add(b.isl, b.x, b.z, 0.95, 1.0);
   for (const q of placed) { const f = PLACED_BLOB[q.id] || [0.6, 0.9], sc = q.obj.scale.x; add(q.isl, q.obj.position.x, q.obj.position.z, f[0] * sc, f[1] * sc); }
   if (actor.mode === 'walk') add(actor.isl, actor.pos.x, actor.pos.z, 0.42, 1.4);
-  if (actor.isl === 0 && !voyage) { const gy = L.heightAt(home().g, uni.pos.x, uni.pos.z); add(0, uni.pos.x, uni.pos.z, 0.78 * (uni.leap ? 0.7 : 1), uni.leap ? 1.2 : 2.0, gy === null ? 0.06 : gy); }
+  if (withUni() && !voyage) { const gy = L.heightAt(uniI().g, uni.pos.x, uni.pos.z); add(uni.isl, uni.pos.x, uni.pos.z, 0.78 * (uni.leap ? 0.7 : 1), uni.leap ? 1.2 : 2.0, gy === null ? 0.06 : gy); }
   if (gd.on && gd.look && gd.look.root.visible) add(0, gd.pos.x, gd.pos.z, 0.42, gd.fly ? 0.6 : 1.1, guideGround(gd.pos.x, gd.pos.z));
   if (boat.g.visible !== false) add(boat.at, boat.g.position.x, boat.g.position.z, 1.0, 1.6, 0.06);
   blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
@@ -4531,7 +4978,7 @@ function updateButton() {
     const b = nearBloom();
     if (leapHere(actor.yaw)) { setIcon('jump', 'ready'); tellOnce('leapTip', touchy ? 'Tap the rainbow, or keep riding at the water, to leap!' : 'Press Space, or keep riding at the water, to leap!', 4); }
     else if (b) setIcon('bloom', 'ready');
-    else { setIcon('off', 'plain'); if (nearDock()) tellOnce('rideBoat', 'Hop off ' + uniName() + ' to sail. ' + uniName() + ' waits for you at home', 3.5); }
+    else { setIcon('off', 'plain'); if (nearDock()) tellOnce(actor.isl === 0 ? 'rideBoat' : 'rideBoat2', 'Hop off ' + uniName() + ' to sail. ' + uniName() + (actor.isl === 0 ? ' waits for you at home' : ' meets you back home'), 3.5); }
     return;
   }
   target = pickTarget();
@@ -4564,8 +5011,8 @@ function updateButton() {
     tellOnce('boat', (touchy ? 'Tap the anchor' : 'Press Space') + ' to sail to ' + islands[actor.isl === 0 ? PEBBLE : 0].name, 3.5);
   } else {
     const k = swing.on && swingTarget ? swingTarget.kind : target && target.h ? target.kind : 'tree';
-    const has = k === 'crab' || !!L.equipped(kit, toolFor(k));
-    setIcon(k === 'crab' ? (L.equipped(kit, 'weapon') === 'gloves' ? 'gloves' : 'bonk') : toolFor(k) === 'pick' ? 'pick' : 'axe', (target && target.h || swing.on) && has ? 'ready' : 'idle');
+    const has = isFoe(k) || !!L.equipped(kit, toolFor(k));
+    setIcon(isFoe(k) ? (L.equipped(kit, 'weapon') === 'gloves' ? 'gloves' : 'bonk') : toolFor(k) === 'pick' ? 'pick' : 'axe', (target && target.h || swing.on) && has ? 'ready' : 'idle');
     if (target && target.kind === 'rock' && !swing.on) tellOnce('rock', 'Rocks give stone. Tap to mine', 3);
   }
 }
@@ -4932,7 +5379,7 @@ function stepLights(tt) {
       if (q.id === 'lamp') src.push({ x: o.x, y: o.y + 1.75, z: o.z, c: P.glow, i: 2.2, d: 7.5 });
       else if (q.id === 'campfire' && q.cook && q.cook.lit) { const w = 0.85 + 0.1 * Math.sin(tt * 9.3 + q.c) + 0.06 * Math.sin(tt * 23 + q.r); src.push({ x: o.x, y: o.y + 0.9, z: o.z, c: P.fireGlow, i: 2.8 * w, d: 9 }); }
     }
-    if (actor.isl === 0 && uni.root.visible) { uni.horn.getWorldPosition(hornAt); src.push({ x: hornAt.x, y: hornAt.y + 0.2, z: hornAt.z, c: 0xfff0a8, i: 1.1, d: 5 }); }
+    if (withUni() && uni.root.visible) { uni.horn.getWorldPosition(hornAt); src.push({ x: hornAt.x, y: hornAt.y + 0.2, z: hornAt.z, c: 0xfff0a8, i: 1.1, d: 5 }); }
     src.forEach(s => { s.k = Math.hypot(s.x - actor.pos.x, s.z - actor.pos.z); }); src.sort((a, b) => a.k - b.k);
   }
   lightSrc = src;
@@ -4961,7 +5408,7 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows(); stepLights(now / 1000);
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepBogs(dt, now / 1000); stepBogSay(dt); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows(); stepLights(now / 1000);
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
@@ -4976,6 +5423,7 @@ window.__ui = { PLIGHTS, get lightSrc() { return lightSrc; }, stepLights, intro,
   clearBar() { bar.fill(null); renderBar(); },
   get sel() { return sel; }, get chestOpen() { return chestOpen; }, get menuOpen() { return menuOpen; }, get voyage() { return voyage; }, get target() { return target; },
   set crabPause(v) { crabPause = v; }, set crabRand(f) { crabRand = f; }, newDay, layoutPebble,
+  bogs, get bogSaid() { return document.getElementById('bogsay').textContent; }, set bogOff(v) { bogOff = v; }, set bogRand(f) { bogRand = f; }, bonkBog, biteYou, bogWant, BOG, uniI: () => islands[uni.isl], board, get hop() { return hop; },
   openPause, startOver, setSound, Sfx, TIPS, get quests() { return quests; }, openPhone, showView, collect, stampGoal, quest, questAvail, get phoneOpen() { return phoneOpen; }, get phoneView() { return phoneView; }, get paused() { return paused; }, get wiping() { return wiping; }, told, get pip() { return pip; },
   set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree, blobs, clouds, cloudMat };
 

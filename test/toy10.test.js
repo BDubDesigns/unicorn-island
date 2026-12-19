@@ -101,7 +101,7 @@ assert(/Not lit/.test(doc.getElementById('firetx').textContent)&&doc.querySelect
 doc.getElementById('lightb').click();assert(fire.cook.lit&&L.countOf(ui.bar,'flint')===1,'lit with one flint');
 frame(2);assert(fire.obj.userData.fire.fire.visible&&doc.getElementById('lightb').classList.contains('hide')&&/Burning · about 15 min/.test(doc.getElementById('firetx').textContent),'flames, and the sheet says how long it burns ('+doc.getElementById('firetx').textContent+')');
 ui.closeSheet();frame(2);assert.strictEqual(doc.getElementById('act').getAttribute('aria-label'),'Cook');ui.doAction();
-const cards=[...doc.querySelectorAll('#cookcards .card')];assert.strictEqual(cards.map(c=>c.dataset.id).join(),'crabCooked,tea');
+const cards=[...doc.querySelectorAll('#cookcards .card')];assert.strictEqual(cards.map(c=>c.dataset.id).join(),'crabCooked,tea,bogCooked,leather');
 cards[0].querySelector('button').click();g.key('1',true);g.key('1',false);g.key('2',true);g.key('2',false);
 assert.strictEqual(fire.cook.list.join(),'crabCooked,crabCooked,tea','two crabs and a tea on the fire');
 assert(!ui.bar.some(x=>x&&(x.id==='meat'||x.id==='starflower')),'the meat and starflowers went on the fire');
