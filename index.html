@@ -2109,7 +2109,14 @@ function popText(txt, wp, gold) {
 }
 const told = {};
 let hintTimer = 0;
-function showHint(t, secs) { hint.textContent = t; hint.classList.remove('off'); clearTimeout(hintTimer); if (secs) hintTimer = setTimeout(hideHint, secs * 1000); }
+// tips sit just under the whole top row (place and day pills, Horseshoes, Phone, Menu, Gear), never over it
+function placeHint() {
+  let b = 0;
+  ['.hud', '#hsp', '#phoneb', '#menub', '#gearb'].forEach(q => { const el = document.querySelector(q); if (!el || el.classList.contains('hide')) return; const r = el.getBoundingClientRect(); if (r.height > 0) b = Math.max(b, r.bottom); });
+  if (b > 0) hint.style.top = Math.round(b + 12) + 'px';
+}
+window.addEventListener('resize', () => placeHint());
+function showHint(t, secs) { placeHint(); hint.textContent = t; hint.classList.remove('off'); clearTimeout(hintTimer); if (secs) hintTimer = setTimeout(hideHint, secs * 1000); }
 function hideHint() { hint.classList.add('off'); }
 hint.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(hintTimer); hideHint(); });
 function tellOnce(k, t, secs) { if (told[k]) return false; told[k] = true; showHint(t, secs); return true; }

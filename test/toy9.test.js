@@ -128,6 +128,12 @@ g3.key('p',true);g3.key('p',false);g3.doc.getElementById('pnew').click();g3.doc.
  // a drop behind a tree fades it too
  A4.pos.x=b.x+5;A4.pos.z=t.z+4;fr(5);const d=ui4.spawnDrop('wood',b.x,0.9,b.z-0.3,0,0,0,0);d.hold=true;fr(60);
  assert(t.alpha<0.4,'a log behind it shows through ('+t.alpha+')');}
+// tips sit below the whole top row, never over the day pill, Horseshoes or the buttons
+{const d=g2.doc,R=(b)=>()=>({top:b-40,bottom:b,left:0,right:50,width:50,height:40});
+ d.querySelector('.hud').getBoundingClientRect=R(104);d.getElementById('hsp').getBoundingClientRect=R(96);d.getElementById('gearb').getBoundingClientRect=R(62);
+ g2.ui.closeSheet();g2.frame(2);d.getElementById('hint').classList.add('off');g2.ui.Sfx.init();
+ g2.w.dispatchEvent(new g2.w.KeyboardEvent('keydown',{key:'t'}));g2.w.dispatchEvent(new g2.w.KeyboardEvent('keyup',{key:'t'}));d.querySelector('#phone .app.soon').click();
+ assert.strictEqual(d.getElementById('hint').style.top,'116px','tip sits under the lowest top element ('+d.getElementById('hint').style.top+')');}
 [g,g2,g3].forEach(x=>assert.deepStrictEqual(x.errs,[]));
 console.log('toy 9: phone, tasks, doubles, goals, stamps, Horseshoes, saves ALL OK');
 process.exit(0);
