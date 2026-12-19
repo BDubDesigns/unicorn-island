@@ -3749,7 +3749,7 @@ function jellyPhase(el) { el.dataset.jp = (Math.random() * 100).toFixed(2); }
 /* Jelly wobble, driven from here rather than a CSS animation: the CSS version (px corners + the `scale` property)
    sat still in the Android viewer. Each of the 8 corner radii (4 corners, across and down) drifts on its own
    speed and phase, 18px give or take 9 (about half again of their size), so corners and sides bulge unevenly like jelly and never become a pill. */
-const JELLY_BASE = [18, 21, 17, 22, 21, 17, 22, 18], JELLY_W = [2.3, 3.1, 2.7, 3.5, 2.9, 2.2, 3.3, 2.6];
+const JELLY_BASE = [18, 21, 17, 22, 21, 17, 22, 18], JELLY_W = [4.8, 6.4, 5.5, 7.1, 6.0, 4.6, 6.8, 5.3]; // about once a second each (Brandon: "wiggle faster")
 const calmMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function stepJelly(tt) {
   if (!phoneOpen || calmMotion) return;
