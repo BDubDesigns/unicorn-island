@@ -292,14 +292,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .pay .hs svg{width:20px;height:20px}
 .x2{display:inline-block;padding:0 5px;border-radius:8px;border:2px solid var(--ink);background:var(--accent);color:#fff;font-size:12px;line-height:15px;rotate:-6deg}
 .x2.dim{background:#fff;color:var(--ink);opacity:.55}
-.task.done,.goal.ready{background:var(--mint);cursor:pointer;animation:wobjelly var(--jt,2.2s) ease-in-out var(--jd,0s) infinite}
-/* neocutealism "jelly" (Brandon, Dec 19): never one uniform morph. Each corner wanders on its own by a few px, and
-   the sides breathe a hair (scale under 1%), so it reads as soft jelly, not a card turning into a pill */
-@keyframes wobjelly{
-0%,100%{border-radius:18px 21px 17px 22px/21px 17px 22px 18px;scale:1 1}
-23%{border-radius:22px 17px 20px 19px/17px 22px 19px 23px;scale:1.007 .992}
-51%{border-radius:16px 23px 18px 25px/23px 18px 21px 16px;scale:.996 1.008}
-77%{border-radius:21px 19px 23px 17px/19px 24px 17px 21px;scale:1.004 .996}}
+.task.done,.goal.ready{background:var(--mint);cursor:pointer}
+/* neocutealism "jelly" (Brandon, Dec 19): never one uniform morph. Each corner wanders on its own (stepJelly in
+   the main script sets the 8 corner radii every frame), so it reads as soft jelly, not a card turning into a pill */
 .task.done .ic{background:var(--butter)}
 .task.done:active,.goal.ready:active{transform:translateY(3px) scale(1.03,.92);box-shadow:0 1px 0 var(--ink)}
 .tapme{font-size:13px;font-weight:700;color:var(--accent)}
@@ -3750,7 +3745,19 @@ function flyCoins(from, pay) {
   setTimeout(() => bumpEl($('phhs').parentElement), 600);
 }
 // each jelly card wobbles on its own clock, so no two move in step
-function jellyPhase(el) { el.style.setProperty('--jt', (1.9 + Math.random() * 0.8).toFixed(2) + 's'); el.style.setProperty('--jd', (-Math.random() * 2.5).toFixed(2) + 's'); }
+function jellyPhase(el) { el.dataset.jp = (Math.random() * 100).toFixed(2); }
+/* Jelly wobble, driven from here rather than a CSS animation: the CSS version (px corners + the `scale` property)
+   sat still in the Android viewer. Each of the 8 corner radii (4 corners, across and down) drifts on its own
+   speed and phase, 18px give or take 9 (about half again of their size), so corners and sides bulge unevenly like jelly and never become a pill. */
+const JELLY_BASE = [18, 21, 17, 22, 21, 17, 22, 18], JELLY_W = [2.3, 3.1, 2.7, 3.5, 2.9, 2.2, 3.3, 2.6];
+const calmMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function stepJelly(tt) {
+  if (!phoneOpen || calmMotion) return;
+  phoneEl.querySelectorAll('.task.done, .goal.ready').forEach(el => {
+    const ph = +el.dataset.jp || 0, r = JELLY_BASE.map((b, i) => (b + 9 * Math.sin(tt * JELLY_W[i] + ph + i * 1.9)).toFixed(1) + 'px');
+    el.style.borderRadius = r.slice(0, 4).join(' ') + ' / ' + r.slice(4).join(' ');
+  });
+}
 function renderGoals(got) {
   const list = $('pgoalsl'); list.innerHTML = '';
   L.GOALS.forEach(g => {
@@ -4502,7 +4509,7 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepCamera(dt); stepFade(dt); stepShadows();
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows();
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });

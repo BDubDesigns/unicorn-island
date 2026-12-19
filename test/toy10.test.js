@@ -146,5 +146,10 @@ assert(f2&&f2.cook.list[0]==='tea'&&f2.cook.lit,'the tea is still brewing after 
 assert(g2.ui.quests.counts.cook===sv.quests.counts.cook);
 // the workbench sheet no longer closes the phone when you're far from the bench
 g2.ui.openCraft(g2.ui.benches[0]);g2.ui.closeSheet();g2.ui.actor.pos.x+=30;g2.frame(2);g2.ui.openPhone();g2.frame(5);assert(g2.ui.phoneOpen,'phone stays open far from the bench');
+// a done task wobbles like jelly: its corner radii keep changing, each on its own
+{ const u=g2.ui;u.closeSheet();u.actor.pos.x-=30;g2.frame(3);u.quests.tasks[0]={k:'tree',need:1,have:1,pay:10,done:true,x2:false};u.openPhone('tasks');g2.frame(2);
+  const el=g2.doc.querySelector('#ptasks .task.done');assert(el,'a done card');const r1=el.style.borderRadius;g2.frame(20);const r2=el.style.borderRadius;
+  assert(r1&&r2&&r1!==r2,'corners move: '+r1+' -> '+r2);const v=r2.replace('/','').trim().split(/\s+/).map(parseFloat);
+  assert(v.length===8&&new Set(v.map(Math.round)).size>3&&v.every(x=>x>=10&&x<=30),'8 different small radii, never a pill: '+r2); u.closeSheet(); }
 assert.strictEqual(g.errs.length+g2.errs.length,0,'no errors: '+g.errs.concat(g2.errs).join(' | '));
 console.log('toy 10: flint, campfire, cooking, eating, tea, saves ALL OK');
