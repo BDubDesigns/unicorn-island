@@ -151,6 +151,7 @@ var L = (function () {
     DAY: 900,        // one game day in seconds: 10 minutes of sun, then 5 of night. A day starts at sunrise
     SUN: 600,        // ...seconds of sunlight (the rest is night)
     FADE: 45,        // seconds the light takes to come up at dawn and go down at dusk
+    START_T: 75,     // a brand new game starts a little after sunrise, in full light
     ROCK_HITS: 4,    // stone from a rock each day
     CRYSTAL_HITS: 3, // crystal from a pink rock each day
     PEBBLE_ROCKS: 9, // rocks on Pebble Rock each day
@@ -363,16 +364,17 @@ var L = (function () {
   function sleep(k) { if (!isNight(k)) return false; k.t = 0; k.day++; return true; }
   /* The sky, all on the game clock (never the real one).
      night: is it night; u: 0..1 across the sun's (or the moon's) trip; up: 0..1 how high it is;
-     day: 0..1 daylight (fades over C.FADE at dawn and dusk); moon: 0..1 moonlight (fades in and out the same way);
-     warm: 0..1 how golden the sunlight is (low sun is warm). */
+     day: 0..1 daylight in the air: half-light right at sunrise and sunset, easing over C.FADE either side,
+       so a game that starts at dawn isn't pitch dark; sun: 0..1 strength of the sunbeam (0 with the sun on the horizon);
+     moon: 0..1 moonlight (fades in and out the same way); warm: 0..1 how golden the sunlight is (low sun is warm). */
   function sky(k) {
     var t = k.t, sm = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
     if (t < C.SUN) {
-      var u = t / C.SUN, up = Math.sin(Math.PI * u);
-      return { night: false, u: u, up: up, day: sm(Math.min(t, C.SUN - t) / C.FADE), moon: 0, warm: 1 - sm((up - 0.12) / 0.4) };
+      var u = t / C.SUN, up = Math.sin(Math.PI * u), edge = Math.min(t, C.SUN - t);
+      return { night: false, u: u, up: up, day: sm(0.5 + edge / C.FADE), sun: sm(edge / C.FADE), moon: 0, warm: 1 - sm((up - 0.12) / 0.4) };
     }
-    var n = C.DAY - C.SUN, v = (t - C.SUN) / n;
-    return { night: true, u: v, up: Math.sin(Math.PI * v), day: 0, moon: sm(Math.min(t - C.SUN, C.DAY - t) / (C.FADE * 0.7)), warm: 0 };
+    var n = C.DAY - C.SUN, v = (t - C.SUN) / n, e2 = Math.min(t - C.SUN, C.DAY - t);
+    return { night: true, u: v, up: Math.sin(Math.PI * v), day: sm(0.5 - e2 / C.FADE), sun: 0, moon: sm(e2 / (C.FADE * 0.7)), warm: 0 };
   }
   // Where the light comes from: rises in the east (+x), crosses the south (+z, behind the camera, so the
   // side of things you see is lit), sets in the west (-x). Shadows fall the other way and swing round with it.
@@ -620,8 +622,7 @@ const P = {
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = false; // shadows are soft blobs on the ground instead (see blob shadows): cheap and sure to show on phones
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(P.sky);
 scene.fog = new THREE.Fog(P.sky, 50, 130);
@@ -630,10 +631,6 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x9ab7a0, 0.6);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2dd, 0.85);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 70 });
-sun.shadow.bias = -0.0015; sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
 
 const grad = (() => {
@@ -1505,13 +1502,13 @@ const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 
 // clouds ride along with the camera, drifting slowly
 const cloudG = new THREE.Group(); scene.add(cloudG);
-const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false });
 const clouds = [];
 for (let i = 0; i < 8; i++) {
   const g = new THREE.Group();
   for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2 + Math.random(), 1), cloudMat); m.position.set(k * 1.5 - 2, Math.random() * 0.6, Math.random() - 0.5); g.add(m); }
-  const a = Math.random() * Math.PI * 2, d = 36 + Math.random() * 22;
-  g.position.set(Math.cos(a) * d, 7 + Math.random() * 3, -30 + Math.sin(a) * d * 1.2); cloudG.add(g); clouds.push(g);
+  // clouds drift far out over the sea at the top of the view, never between the camera and you
+  g.position.set(-60 + i * 15 + Math.random() * 8, 5 + Math.random() * 1.5, -13 - Math.random() * 11); cloudG.add(g); clouds.push(g);
 }
 
 function placeBoat(i) { const I = islands[i]; boat.at = i; boat.g.position.set(I.moor.x, 0, I.moor.z); boat.yaw = I.moorYaw; boat.g.rotation.y = boat.yaw; }
@@ -1533,6 +1530,7 @@ function start(d) {
   setupCrabs(); renderBar();
   showTool();
   if (d.day > 1 || d.t > 0) { clock.day = Math.max(1, d.day | 0); clock.t = Math.min(C.DAY - 0.01, Math.max(0, +d.t || 0)); layoutPebble(clock.day); }
+  else clock.t = C.START_T;
   if (d.isl === PEBBLE) { const I = islands[PEBBLE]; standAt(PEBBLE, I.dockEnd.x - I.out.x * T, I.dockEnd.z - I.out.z * T * 1.5); placeBoat(PEBBLE); }
   else { const s = islands[0].g.marks['@'][0], p = L.center(islands[0].g, s.c, s.r); standAt(0, p.x, p.z); placeBoat(0); }
   camPos.copy(actor.pos).add(CAM_WALK); camLook.copy(actor.pos);
@@ -1734,7 +1732,7 @@ const skyCol = new THREE.Color(), COL = {
 function applySky() {
   const k = skyNow = L.sky(clock), D = k.day;
   hemi.color.copy(COL.hemiN).lerp(COL.hemi, D); hemi.groundColor.copy(COL.gndN).lerp(COL.gnd, D); hemi.intensity = 0.5 + 0.1 * D;
-  if (!k.night) { sun.color.copy(COL.noon).lerp(COL.gold, k.warm); sun.intensity = 0.85 * D; }
+  if (!k.night) { sun.color.copy(COL.noon).lerp(COL.gold, k.warm); sun.intensity = 0.85 * k.sun; }
   else { sun.color.copy(COL.moon); sun.intensity = 0.4 * k.moon; }
   lightNow = L.lightDir(k.u);
   skyCol.copy(COL.skyN).lerp(COL.sky, D); if (!k.night) skyCol.lerp(COL.dusk, k.warm * 0.4 * D);
@@ -2097,6 +2095,43 @@ function pickUp(q) {
 }
 function relink(isl) { const f = fenceAt(isl); placed.forEach(q => { if (q.isl === isl && q.obj.userData.rails) setLinks(q.obj, L.links(q.c, q.r, f)); }); }
 
+/* ---------------- blob shadows ----------------
+   A soft dark blob on the ground under everything, stretched away from the sun (or moon) and sliding
+   round with it: long at dawn and dusk, short at noon, faint by moonlight. One instanced draw, so it is
+   cheap on phones and doesn't depend on shadow maps. */
+const BLOB_MAX = 256;
+const blobMat = new THREE.MeshBasicMaterial({ color: 0x3a2350, transparent: true, opacity: 0.26, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const blobGeo = new THREE.CircleGeometry(1, 20); blobGeo.rotateX(-Math.PI / 2);
+const blobs = new THREE.InstancedMesh(blobGeo, blobMat, BLOB_MAX);
+blobs.frustumCulled = false; blobs.renderOrder = 1; blobs.count = 0; scene.add(blobs);
+const PLACED_BLOB = { fence: [0.38, 1.1], lamp: [0.4, 1.9], chest: [0.68, 0.8], bed: [0.85, 0.8] };
+const bq = new THREE.Quaternion(), bs = new THREE.Vector3(), bp = new THREE.Vector3(), yUp = new THREE.Vector3(0, 1, 0);
+function stepShadows() {
+  const k = skyNow, L0 = lightNow, str = Math.max(k.sun, k.moon);
+  const hl = Math.hypot(L0.x, L0.z) || 1, sx = -L0.x / hl, sz = -L0.z / hl, slope = hl / Math.max(0.2, L0.y);
+  blobMat.opacity = 0.1 + 0.2 * k.sun + 0.1 * k.moon;
+  bq.setFromAxisAngle(yUp, Math.atan2(sx, sz));
+  let n = 0;
+  const add = (isl, x, z, r, h, y) => {
+    if (n >= BLOB_MAX || r <= 0.02) return;
+    if (y === undefined) { if (isl !== actor.isl && !voyage) return; y = L.heightAt(islands[isl].g, x, z); if (y === null) return; }
+    const len = Math.min(3.5, h * slope) * str;
+    bp.set(x + sx * len * 0.5, y + 0.015, z + sz * len * 0.5); bs.set(r, 1, r + len * 0.5);
+    tmpM.compose(bp, bq, bs); blobs.setMatrixAt(n++, tmpM);
+  };
+  for (const t of trees) {
+    if (t.s.state === 'up') { const sc = t.pivot.scale.x; add(t.isl, t.x, t.z, 1.05 * sc, (t.h + 1.6) * sc); }
+    else if (t.s.state === 'down') add(t.isl, t.x, t.z, 0.38, 0.3);
+  }
+  for (const rk of rocks) if (rk.cell && rk.root.visible) add(rk.isl, rk.x, rk.z, 0.75 * rk.show, (rk.s.kind === 'crystal' ? 1.4 : 0.9) * rk.show);
+  for (const cr of crabs) if (cr.root.visible) add(cr.isl, cr.x, cr.z, 0.42 * cr.root.scale.x, 0.4);
+  for (const b of benches) add(b.isl, b.x, b.z, 0.95, 1.0);
+  for (const q of placed) { const f = PLACED_BLOB[q.id] || [0.6, 0.9], sc = q.obj.scale.x; add(q.isl, q.obj.position.x, q.obj.position.z, f[0] * sc, f[1] * sc); }
+  if (actor.mode === 'walk') add(actor.isl, actor.pos.x, actor.pos.z, 0.42, 1.4);
+  if (boat.g.visible !== false) add(boat.at, boat.g.position.x, boat.g.position.z, 1.0, 1.6, 0.06);
+  blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
+}
+
 /* ---------------- per-frame updates ---------------- */
 function stepActor(dt) {
   const inp = moveInput(), I = islands[actor.isl];
@@ -2361,7 +2396,7 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepCamera(dt);
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepBench(dt, now / 1000); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepCamera(dt); stepShadows();
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
@@ -2372,7 +2407,7 @@ window.__ui = { actor, trees, rocks, drops, swing, islands, boat, clock, bar, ki
   clearBar() { bar.fill(null); renderBar(); },
   get sel() { return sel; }, get chestOpen() { return chestOpen; }, get menuOpen() { return menuOpen; }, get voyage() { return voyage; }, get target() { return target; },
   set crabPause(v) { crabPause = v; }, set crabRand(f) { crabRand = f; }, newDay, layoutPebble,
-  set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree };
+  set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree, blobs, clouds, cloudMat };
 
 const hot = window.claude && window.claude.hot;
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);

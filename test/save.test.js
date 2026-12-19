@@ -48,4 +48,5 @@ assert(c5.ui.drops.some(d=>d.alive&&d.find&&d.item==='shellCracked'),'beach shel
 const s5=c5.snap();assert(s5.grown.length===1&&s5.glimmer.left===1&&s5.finds.length===1&&s5.placed[0].id==='bed','all of it saved again');
 // a toy 4 save made late in its 4 minute day still loads as daytime
 assert(!a.ui.sky.night,'old saves wake up in daylight');
+const fresh=boot({}).ui;assert(fresh.clock.day===1&&fresh.clock.t>=fresh.L.C.START_T&&fresh.sky.day===1&&fresh.sky.sun>0.9,'a brand new game starts in morning light, not at dark dawn');
 console.log('save: old and new saves load, ALL OK');

@@ -271,6 +271,15 @@ ui.clock.t=60;frame(3);const morn=lightDir();ui.clock.t=300;frame(3);const noon=
 assert(ui.sky.day===1&&!ui.sky.night,'noon is full day');assert(Math.abs(ui.sun.intensity-0.85)<0.01,'sun at full strength');
 assert(morn.x>0.4&&Math.abs(noon.x)<0.05&&noon.y>morn.y,'the sun moves from east to overhead, so shadows swing round and shorten');
 assert(doc.getElementById('moonorb').style.display==='none'&&doc.getElementById('sunorb').style.display==='','the sun rides in the sky badge');
+// blob shadows: one per thing on the island, stretched away from the light, sliding round with it
+const blobAt=i=>{const m=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();ui.blobs.getMatrixAt(i,m);m.decompose(p,q,sc);return {p,sc};};
+const meBlob=()=>{let best=null;for(let i=0;i<ui.blobs.count;i++){const b=blobAt(i);if(Math.abs(b.sc.x-0.42)<1e-6){const d=Math.hypot(b.p.x-A.pos.x,b.p.z-A.pos.z);if(!best||d<best.d)best={...b,d};}}return best;};
+ui.clock.t=60;frame(3);const bM=meBlob();ui.clock.t=300;frame(3);const bN=meBlob();ui.clock.t=540;frame(3);const bE=meBlob();
+assert(ui.blobs.count>ui.trees.filter(t=>t.isl===0).length,'a blob shadow under every tree and more ('+ui.blobs.count+')');
+assert(bM.p.x<A.pos.x-0.3&&bE.p.x>A.pos.x+0.3,'your shadow points west in the morning and east in the evening');
+assert(bN.sc.z<bM.sc.z&&bN.sc.z<bE.sc.z,'shortest at noon');assert(Math.abs(bN.p.y-(A.pos.y+0.015))<0.05,'it lies on the ground under you');
+assert(ui.cloudMat.transparent&&ui.cloudMat.opacity<0.5,'clouds are see-through');
+assert(ui.clouds.every(c=>c.position.z<-10),'clouds keep to the far edge of the view, never over you');
 ui.clock.t=C.SUN+150;frame(3);
 assert(ui.sky.night&&Math.abs(ui.sun.intensity-0.4)<0.01,'night: moonlight');assert(ui.hemi.color.b>ui.hemi.color.r,'night light is blue');
 assert(doc.getElementById('moonorb').style.display===''&&doc.getElementById('dayp').classList.contains('night'),'the moon is up in the sky badge');

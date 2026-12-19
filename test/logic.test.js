@@ -71,11 +71,15 @@ rk=L.newRock('crystal');ok(L.hitRock(rk).item==='crystal'&&rk.left===C.CRYSTAL_H
 // day and night on the game clock: 10 minutes of sun, 5 of night, a day starts at sunrise
 ok(C.DAY===900&&C.SUN===600,'15 minute day: 10 of sun, 5 of night');
 {const k=L.newClock();ok(!L.isNight(k),'starts at sunrise');
- let sk=L.sky(k);ok(!sk.night&&sk.u===0&&sk.day===0&&sk.warm>0.9,'first light: dark, then it comes up, golden');
- k.t=300;sk=L.sky(k);ok(!sk.night&&Math.abs(sk.u-0.5)<1e-9&&sk.day===1&&sk.up>0.99&&sk.warm<0.01,'noon: full daylight, high, white');
- k.t=C.FADE/2;ok(L.sky(k).day>0.3&&L.sky(k).day<0.7,'dawn fades in');
- k.t=C.SUN-1;sk=L.sky(k);ok(!sk.night&&sk.day<0.05&&sk.warm>0.9,'sunset: nearly gone, golden');
- k.t=C.SUN+1;sk=L.sky(k);ok(sk.night&&L.isNight(k)&&sk.day===0&&sk.moon<0.1,'night begins, the moon comes up slowly');
+ let sk=L.sky(k);ok(!sk.night&&sk.u===0&&Math.abs(sk.day-0.5)<1e-9&&sk.sun===0&&sk.warm>0.9,'sunrise: half light, no sunbeam yet, golden');
+ ok(C.START_T>=C.FADE/2&&(k.t=C.START_T,L.sky(k).day===1&&L.sky(k).sun>0.9),'a new game starts in full morning light');k.t=0;
+ k.t=300;sk=L.sky(k);ok(!sk.night&&Math.abs(sk.u-0.5)<1e-9&&sk.day===1&&sk.sun===1&&sk.up>0.99&&sk.warm<0.01,'noon: full daylight, high, white');
+ k.t=C.FADE/2;ok(L.sky(k).day===1&&L.sky(k).sun>0.3&&L.sky(k).sun<0.7,'dawn: the sunbeam fades in');
+ k.t=C.DAY-C.FADE/4;ok(L.sky(k).night&&L.sky(k).day>0.1&&L.sky(k).day<0.5,'just before dawn the sky starts to lighten');
+ {let prev=null,jump=0;for(let t=0;t<C.DAY;t+=0.5){k.t=t;const d=L.sky(k).day;if(prev!==null)jump=Math.max(jump,Math.abs(d-prev));prev=d;}k.t=0;jump=Math.max(jump,Math.abs(L.sky(k).day-prev));ok(jump<0.02,'daylight never jumps, round the whole day');}
+ k.t=C.SUN-1;sk=L.sky(k);ok(!sk.night&&sk.sun<0.05&&sk.day>0.45&&sk.day<0.6&&sk.warm>0.9,'sunset: the sunbeam is nearly gone, half light, golden');
+ k.t=C.SUN+1;sk=L.sky(k);ok(sk.night&&L.isNight(k)&&sk.day<0.5&&sk.sun===0&&sk.moon<0.1,'night begins, the moon comes up slowly');
+ k.t=C.SUN+60;ok(L.sky(k).day===0,'full dark a minute after sunset');
  k.t=C.SUN+150;sk=L.sky(k);ok(sk.night&&sk.moon===1&&Math.abs(sk.u-0.5)<1e-9,'midnight: the moon is high');
  // light swings from east to west, always from the camera side, always above the ground
  const e=L.lightDir(0),m=L.lightDir(0.5),w=L.lightDir(1);
