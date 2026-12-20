@@ -146,7 +146,7 @@ ok(L.recipesIn('home').includes('mystery'),'an item with no tab lands in the Hom
 ok(L.CATALOG.bed.cost.wood===8&&L.CATALOG.bed.cost.shellCracked===2&&L.placeable('bed')&&L.capOf('bed')===1,'bed: 8 wood and 2 cracked shells, placed, one per slot');
 {const bb=L.newSlots(5);L.addTo(bb,'wood',8);L.addTo(bb,'shellCracked',1);ok(L.craftCheck(bb,L.newKit(),'bed')==='short','one cracked shell is not enough');
  L.addTo(bb,'shellCracked',1);ok(L.craft(bb,L.newKit(),'bed')==='ok'&&L.countOf(bb,'bed')===1&&L.slotsEmpty(bb.filter(q=>q&&q.id!=='bed')),'bed made, cost paid');}
-for(const id in L.CATALOG){const it=L.CATALOG[id];ok(it.name&&it.desc&&it.cost&&Object.keys(it.cost).every(k=>L.ITEMS[k]&&it.cost[k]>0),id+' row is complete');ok(it.kind==='tool'?!!L.gearOf(id):it.kind==='wear'?!it.block&&L.capOf(id)===1:it.block===1||it.block===2,id+' kind fields');}
+for(const id in L.CATALOG){const it=L.CATALOG[id];ok(it.name&&it.desc&&it.cost&&Object.keys(it.cost).every(k=>L.ITEMS[k]&&it.cost[k]>0),id+' row is complete');ok(it.kind==='tool'?!!L.gearOf(id):it.kind==='wear'||it.kind==='gift'?!it.block&&L.capOf(id)===1:it.block===1||it.block===2,id+' kind fields');}
 ok(L.CATALOG.chest.cost.shellIntact===1&&L.CATALOG.chest.cost.wood>0&&L.placeable('chest')&&!L.placeable('axe2')&&!L.placeable('wood'),'shell chest: a whole shell plus wood, and you place it');
 let inv2=L.newSlots(5);
 ok(L.craftCheck(inv2,kit,'axe2')==='short'&&L.craft(inv2,kit,'axe2')==='short'&&L.equipped(kit,'axe')==='axe','cannot craft with nothing');

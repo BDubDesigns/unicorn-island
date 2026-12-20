@@ -853,14 +853,18 @@ var L = (function () {
     chest: { name: 'Shell chest', kind: 'place', cat: 'home', block: 1, cost: { shellIntact: 1, wood: 4 }, desc: 'Holds 10 stacks. Made from a whole crab shell' },
     bed:   { name: 'Bed', kind: 'place', cat: 'home', block: 1, cost: { wood: 8, shellCracked: 2 }, desc: 'Sleep through the night. Cracked shells make the headboard' },
     // kind 'wear': your unicorn puts it on as soon as it's made; it takes no slot
-    crown: { name: 'Flower crown', kind: 'wear', cat: 'unicorn', cost: { starflower: 3 }, desc: 'For your unicorn. Starflowers grow across the river' }
+    crown: { name: 'Flower crown', kind: 'wear', cat: 'unicorn', cost: { starflower: 3 }, desc: 'For your unicorn. Starflowers grow across the river' },
+    // toy 15: kind 'gift': made for a castaway, carried in your bar and handed over by talking to them. Not in
+    // RECIPES: it shows at the workbench only while its quest is open (L.questRecipes)
+    throne: { name: 'Throne', kind: 'gift', cat: 'home', cost: { wood: 6, stone: 3, shellCracked: 2 }, desc: 'For Emperor Payne Gwenn. He won\'t move in without a proper one' }
   };
   var RECIPES = ['axe2', 'gloves', 'shellArmor', 'fence', 'lamp', 'campfire', 'chest', 'bed', 'crown']; // the order they show at the workbench
   // Workbench tabs. An item shows under the tab named by its `cat` (no cat, or one with no tab: the Home tab).
   var CATS = [{ id: 'tools', name: 'Tools' }, { id: 'outdoor', name: 'Outdoor' }, { id: 'home', name: 'Home' }, { id: 'unicorn', name: 'Unicorn' }];
-  function recipesIn(cat) {
+  // open: quest recipes showing right now (toy 15: the Emperor's throne shows while he's asking for it)
+  function recipesIn(cat, open) {
     var last = 'home';
-    return RECIPES.filter(function (id) { var c = CATALOG[id].cat; if (!CATS.some(function (k) { return k.id === c; })) c = last; return c === cat; });
+    return RECIPES.concat((open || []).filter(function (id) { return CATALOG[id] && RECIPES.indexOf(id) < 0; })).filter(function (id) { var c = CATALOG[id].cat; if (!CATS.some(function (k) { return k.id === c; })) c = last; return c === cat; });
   }
 
   /* ---------- items, stacks and slots ----------
@@ -888,7 +892,8 @@ var L = (function () {
     // toy 12: what a Bogdog leaves. Creature drops stack to 10; leather (dried hide) too, ready for bags later
     hide: { name: 'Raw hide', tier: 'drop' }, bogMeat: { name: 'Bog meat', tier: 'drop' }, fang: { name: 'Bogdog fang', tier: 'drop' },
     leather: { name: 'Leather', tier: 'drop' },
-    bogCooked: { name: 'Bog roast', tier: 'food', eat: { heal: C.HEAL_BOG } }
+    bogCooked: { name: 'Bog roast', tier: 'food', eat: { heal: C.HEAL_BOG } },
+    throne: { name: 'Throne', tier: 'one' }
   };
   function capOf(id) { var it = ITEMS[id]; return it ? it.cap || TIER[it.tier] : 10; }
   function nameOf(id) { return ITEMS[id] ? ITEMS[id].name : CATALOG[id] ? CATALOG[id].name : id; }
@@ -969,6 +974,7 @@ var L = (function () {
   function craftCheck(sl, kit, id) {
     var it = CATALOG[id]; if (!it) return 'unknown';
     if ((it.kind === 'tool' || it.kind === 'wear') && owns(sl, kit, id)) return 'owned';
+    if (it.kind === 'gift' && countOf(sl, id) > 0) return 'owned';
     if (shortOf(sl, it.cost)) return 'short';
     if (it.kind !== 'tool' && it.kind !== 'wear') { var t = cloneSlots(sl); for (var k in it.cost) takeFrom(t, k, it.cost[k]); if (addTo(t, id, 1)) return 'full'; }
     return 'ok';
@@ -1625,6 +1631,155 @@ var L = (function () {
   }
   function introSave(s) { return { step: s.step, guide: s.guide, done: s.step === 'done' }; }
 
+  // ---- toy 15: castaways, and the people (and birds) who'll live on your island ----
+  // Each castaway is one data entry: who they are (lines), what they look like and how they move (`body`), when
+  // they can turn up (`gate`), and their friendship track (`friend`). The main script has one shared brain for
+  // all of them (where to go, how fast) and a builder per body kind; the body's gait does the moving look.
+  // Owliver is always first (`first`): he's your guide and is here from the start. The rest wash up one at a
+  // time, in random order, and only once their gate is open, so whoever turns up always has a quest you can do.
+  // Crossover lines (`cross.other`) only play once that other castaway has arrived; each backstory stands alone.
+  // `{act}` becomes "tap the axe" or "press Space"; `{dir}` becomes a beach (north, south, east, west).
+  var GAITS = {
+    hop: { bob: 0.6, rate: 2.6, tilt: 0 },         // quick little bounces (Owliver on the ground; later Toad Rogan's big squishy leap)
+    waddle: { bob: 0.08, rate: 1.7, tilt: 0.17 },  // side to side, a step each tilt (penguins)
+    walk: { bob: 0.06, rate: 2.0, tilt: 0.03 },
+    fly: { bob: 0, rate: 7, tilt: 0 }              // wings flapping, for long trips
+  };
+  var CASTAWAYS = {
+    owliver: GUIDES.owliver,
+    payne: {
+      name: 'Emperor Payne Gwenn', short: 'the Emperor', look: 'penguin',
+      body: { kind: 'penguin', r: 0.4, walk: 'waddle', speed: 1.2, fly: false, talkY: 4.05, voice: 'honk' },
+      // turns up once you have the phone and have bonked a crab (so you know where shells come from)
+      gate: { phone: true, counts: { crab: 1 } },
+      hello: [
+        'Ah. A peasant. Good. Bow if you must, but quickly. I am very busy being shipwrecked.',
+        'I am Emperor Payne Gwenn. Sovereign of the Southern Ice Shelf, Keeper of the Royal Fish, owner of one wet cape.',
+        'Back home I have a palace. Made of ice, obviously. Very cool. Here I have sand. In everything.',
+        'I booked the Royal Suite on that cruise. The Royal Suite is now a reef.'
+      ],
+      ask: [
+        'Now. I will not live on this island in a hole, like some sort of puffin.',
+        'An emperor needs a throne. Make me one at that workbench of yours. Wood, stone, and a few shells for sparkle.',
+        'Bring it to me and I shall consider moving in. Consider. That\'s an emperor thing.'
+      ],
+      nudge: [
+        'Still no throne? I have been standing for hours. Royalty does not stand. Royalty is stood for.',
+        'Wood, stone and cracked shells, at the workbench. The plans are in the Home tab. I drew them. In the sand. With my face.',
+        'I\'m not saying I\'m tired. I\'m saying my feet have filed a formal complaint.'
+      ],
+      thanks: [
+        'Oh. Oh, this is... adequate. Very adequate. Practically a throne.',
+        'Fine. I shall grace your little island with my presence. I\'ll build the hut myself, so it\'s done properly.'
+      ],
+      movedIn: [
+        'There. Payne Gwenn Palace. Smaller than the last one. Warmer, which I hate.'
+      ],
+      idle: [
+        'I ruled eleven thousand penguins. Now I rule one crab. He doesn\'t listen either.',
+        'Royal decree: no fun within ten waddles of my hut. Effective whenever I notice.',
+        'The sun here is ridiculous. Back home it had the decency to leave for half the year.',
+        'I don\'t do quests. I issue them. There\'s a difference, and it\'s a crown.',
+        'My crown shrank in the salt water. Don\'t look at it. Look at my face. My regal face.',
+        'You may approach the throne. Not that close.',
+        'Cozy. That\'s what you call a kingdom when it\'s small.',
+        'I\'m not cold. I\'m just ice-olated from my people.',
+        'Anyone can walk. It takes centuries of breeding to waddle like this.'
+      ],
+      cross: { owliver: { idle: [
+        'That owl reads me the news every morning. I asked him to bow first. He says owls don\'t bend that way.',
+        'The owl says he\'s a journalist. I say he\'s a bird in glasses. We are both right, and I am more right.'
+      ] } },
+      // what he asks for when you meet. `give`: bring him this; `recipe` opens at the workbench while it's open;
+      // `then`: what happens when it's done ('hut': he moves in and builds his hut)
+      quests: { throne: { give: 'throne', recipe: 'throne', then: 'hut', pill: 'A throne for the Emperor', icon: 'throne' } },
+      // the friendship track. Each tier is reached in order; only the first (moving in) has content so far.
+      // Later: a favorite treat each day raises friendship, backstory quests, and a secret at max level.
+      friend: { tiers: [
+        { id: 'unlock', quest: 'throne' },
+        { id: 'treat', treat: null },
+        { id: 'story1', quest: null },
+        { id: 'story2', quest: null },
+        { id: 'secret', quest: null }
+      ] }
+    }
+  };
+  // Owliver: the first castaway and the guide. He hops for short moves and flies anywhere further.
+  GUIDES.owliver.body = { kind: 'owl', r: 0.36, walk: 'hop', speed: 2.4, fly: true, flyAt: 3.2, talkY: 3.3, voice: 'hoot' };
+  GUIDES.owliver.first = true;
+  GUIDES.owliver.cross = { payne: {
+    news: [
+      'Breaking news: another castaway washed up on the {dir} beach. A penguin. He says he\'s an emperor.',
+      'He asked me to bow. I nodded. That\'s the most an owl can do. Go say hi before he declares war on the tide.'
+    ],
+    idle: [
+      'The Emperor asked what my kingdom is. I said the news. He said that\'s not a kingdom. He\'s never read the comments.',
+      'Payne Gwenn wants a royal newspaper. Front page every day: him. Sports section: also him.'
+    ]
+  } };
+  var CAST_IDS = Object.keys(CASTAWAYS);
+  function castLine(s, v) {
+    v = v || {}; s = String(s).replace('{act}', v.touch ? 'tap the axe' : 'press Space');
+    return s.replace('{dir}', v.dir || 'east');
+  }
+  // can this castaway turn up now? st: { phone, counts, here: [ids already on your island] }
+  function castGate(id, st) {
+    var c = CASTAWAYS[id]; if (!c) return false;
+    if (c.first) return true;
+    var g = c.gate || {}; st = st || {};
+    if (g.phone && !st.phone) return false;
+    for (var k in g.counts || {}) if (((st.counts || {})[k] || 0) < g.counts[k]) return false;
+    var here = st.here || [];
+    for (var i = 0; i < (g.after || []).length; i++) if (here.indexOf(g.after[i]) < 0) return false;
+    return true;
+  }
+  // which castaway washes up next, if any: one at a time (the last one has to have moved in), random among
+  // those whose gate is open. cast: the saved castaway states.
+  function castNext(cast, st, rand) {
+    cast = cast || {};
+    for (var id in cast) if (cast[id] && cast[id].at !== 'home') return null;
+    var open = CAST_IDS.filter(function (k) { return !CASTAWAYS[k].first && !cast[k] && castGate(k, st); });
+    if (!open.length) return null;
+    var i = Math.floor((rand || Math.random)() * open.length);
+    return open[Math.max(0, Math.min(open.length - 1, i))];
+  }
+  // a castaway's lines of one kind, plus crossover lines about others who have arrived
+  function castLines(id, kind, here) {
+    var c = CASTAWAYS[id]; if (!c) return [];
+    var out = (c[kind] || []).slice();
+    for (var o in c.cross || {}) if ((here || []).indexOf(o) >= 0 && c.cross[o][kind]) out = out.concat(c.cross[o][kind]);
+    return out;
+  }
+  function castQuest(id) { var c = CASTAWAYS[id], t = c && c.friend && c.friend.tiers[0]; return t && t.quest && c.quests[t.quest] ? c.quests[t.quest] : null; }
+  // where each castaway stands: 'beach' (just washed up, not met), 'quest' (met; their unlock quest is open),
+  // 'home' (moved in: a hut on your island). fs: friendship tiers reached. spot: where they washed up.
+  // hut: the tile their hut stands on.
+  function castFrom(d) {
+    var out = {}; d = d && typeof d === 'object' ? d : {};
+    for (var id in d) {
+      var o = d[id]; if (!CASTAWAYS[id] || CASTAWAYS[id].first || !o || typeof o !== 'object') continue;
+      var at = o.at === 'quest' || o.at === 'home' ? o.at : 'beach';
+      var s = { at: at, fs: Math.max(0, Math.min(CASTAWAYS[id].friend.tiers.length, o.fs | 0)) };
+      if (o.spot && isFinite(o.spot.c) && isFinite(o.spot.r)) s.spot = { c: o.spot.c | 0, r: o.spot.r | 0 };
+      if (o.hut && isFinite(o.hut.c) && isFinite(o.hut.r)) s.hut = { c: o.hut.c | 0, r: o.hut.r | 0 };
+      if (at === 'home') s.fs = Math.max(1, s.fs);
+      out[id] = s;
+    }
+    return out;
+  }
+  function castSave(cast) {
+    var o = {};
+    for (var id in cast) { var s = cast[id]; o[id] = { at: s.at, fs: s.fs }; if (s.spot) o[id].spot = { c: s.spot.c, r: s.spot.r }; if (s.hut) o[id].hut = { c: s.hut.c, r: s.hut.r }; }
+    return o;
+  }
+  function castHere(cast) { var out = CAST_IDS.filter(function (k) { return CASTAWAYS[k].first; }); for (var id in cast || {}) out.push(id); return out; }
+  // quest recipes that are open right now (they show at the workbench only while someone's asking)
+  function questRecipes(cast) {
+    var out = [];
+    for (var id in cast || {}) if (cast[id].at === 'quest') { var q = castQuest(id); if (q && q.recipe && out.indexOf(q.recipe) < 0) out.push(q.recipe); }
+    return out;
+  }
+
   return { C: C, MAPS: MAPS, HEIGHT: HEIGHT, joyVec: joyVec, hitProg: hitProg,
     makeGrid: makeGrid, groundOf: groundOf, isSolid: isSolid, setSolid: setSolid, cellAt: cellAt, center: center,
     groundAt: groundAt, heightAt: heightAt, canStand: canStand, move: move, walkTile: walkTile, path: path,
@@ -1650,7 +1805,9 @@ var L = (function () {
     flintRoll: flintRoll, COOK: COOK, COOKS: COOKS, newFire: newFire, cookCheck: cookCheck, startCook: startCook, tickFire: tickFire, cookProg: cookProg, fireFrom: fireFrom, fireSave: fireSave, lightFire: lightFire, fuelFire: fuelFire, burnFire: burnFire,
     foodOf: foodOf, eat: eat, tickBuffs: tickBuffs, rideSpeed: rideSpeed,
     bonusLeft: bonusLeft, goalTier: goalTier, questEvent: questEvent, collectTask: collectTask, claimGoal: claimGoal, readyCount: readyCount, questsFrom: questsFrom, cloneQuests: cloneQuests,
-    GUIDES: GUIDES, GUIDE_IDS: GUIDE_IDS, pickGuide: pickGuide, guideLine: guideLine, introFrom: introFrom, introSave: introSave };
+    GUIDES: GUIDES, GUIDE_IDS: GUIDE_IDS, pickGuide: pickGuide, guideLine: guideLine, introFrom: introFrom, introSave: introSave,
+    GAITS: GAITS, CASTAWAYS: CASTAWAYS, CAST_IDS: CAST_IDS, castLine: castLine, castGate: castGate, castNext: castNext, castLines: castLines, castQuest: castQuest,
+    castFrom: castFrom, castSave: castSave, castHere: castHere, questRecipes: questRecipes };
 })();
 if (typeof module !== 'undefined') module.exports = L;
 </script>
@@ -3031,6 +3188,8 @@ const Sfx = (() => {
     sip() { tone('sine', 420, 980, 0.14, 0.32); hiss('bandpass', 1800, 3200, 2, 0.07, 0.05, 0.25); [1319, 1760].forEach((f, i) => tone('triangle', f, f, 0.1, 0.25, 0.4 + i * 0.1)); },
     // your guide: a soft two-note hoot, and tiny blips as the words type out
     hoot() { tone('sine', 520, 470, 0.16, 0.22); tone('sine', 470, 400, 0.16, 0.3, 0.24); },
+    // the Emperor: two short, unimpressed honks
+    honk() { tone('square', 340, 290, 0.06, 0.12); hiss('bandpass', 900, 700, 6, 0.08, 0.005, 0.1); tone('square', 300, 240, 0.06, 0.18, 0.17); hiss('bandpass', 800, 600, 6, 0.08, 0.005, 0.14, 0.17); },
     blip() { tone('triangle', 560 + Math.random() * 160, 520, 0.05, 0.05); },
     stamp() { tone('sine', 150, 60, 0.9, 0.15); hiss('lowpass', 1200, 300, 0.8, 0.4, 0.003, 0.1); tone('triangle', 988, 988, 0.12, 0.25, 0.14); tone('triangle', 1319, 1319, 0.12, 0.3, 0.22); }
   };
@@ -3069,6 +3228,8 @@ const LABEL = { talk: 'Talk', light: 'Campfire', cook: 'Cook', axe: 'Chop', pick
 // pictures of items, for the bar, the chest and the workbench
 const big = inner => '<g transform="translate(2 2) scale(1.47)">' + inner + '</g>';
 const ITEM_SVG = {
+  // toy 15: the Emperor's throne (a gift: carried in your bar, handed over by talking to him)
+  throne: big('<path d="M8 30 V8 C8 3 26 3 26 8 V30" fill="#e2b07e" stroke="#4a2850" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 10 C11 6 23 6 23 10" fill="none" stroke="#f2b93b" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="12" r="2.6" fill="#ffb8d6" stroke="#4a2850" stroke-width="1.6"/><rect x="5" y="18" width="24" height="7" rx="2.5" fill="#c8324a" stroke="#4a2850" stroke-width="2.5"/><path d="M8 25 V31 M26 25 V31" stroke="#4a2850" stroke-width="3" stroke-linecap="round"/><path d="M4 31 H30" stroke="#4a2850" stroke-width="2.5" stroke-linecap="round"/>'),
   wood: big('<rect x="3" y="11" width="26" height="12" rx="6" fill="#c98a5a" stroke="#4a2850" stroke-width="2.5"/><ellipse cx="27" cy="17" rx="4" ry="6" fill="#f3d3a4" stroke="#4a2850" stroke-width="2.5"/><circle cx="27" cy="17" r="1.6" fill="#c98a5a"/>'),
   stone: big('<path d="M7 24 L5 16 L11 9 L21 8 L28 14 L29 23 L21 27 L12 27 Z" fill="#c3bfd6" stroke="#4a2850" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 13 L16 12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>'),
   crystal: big('<path d="M17 3 L27 14 L17 31 L7 14 Z" fill="#ff9cd0" stroke="#4a2850" stroke-width="2.5" stroke-linejoin="round"/><path d="M7 14 H27 M17 3 V31" stroke="#4a2850" stroke-width="1.6"/>'),
@@ -3229,7 +3390,7 @@ window.addEventListener('keydown', e => {
     else if (phoneOpen) { if (k === 'backspace' && !e.repeat) showView('home'); }
     else if (paused) { if (dexOpen && !e.repeat && (k === 'arrowleft' || k === 'arrowright')) stepDexSel(k === 'arrowleft' ? -1 : 1); else if (dexOpen && k === 'backspace' && !e.repeat) showDex(false); }
     else if (fireOpen) { if (e.repeat) { } else if (/^[1-9]$/.test(k) && L.COOKS[+k - 1]) cookItem(L.COOKS[+k - 1]); else if (k === 'l') lightFireNow(); else if (k === 'f') logsNow(); }
-    else if (/^[1-9]$/.test(k)) { const id = L.recipesIn(craftTab)[+k - 1]; if (id) craftItem(id); }
+    else if (/^[1-9]$/.test(k)) { const id = L.recipesIn(craftTab, L.questRecipes(cast))[+k - 1]; if (id) craftItem(id); }
     else if ((k === 'arrowleft' || k === 'arrowright' || k === 'tab') && !e.repeat) { e.preventDefault(); stepTab(k === 'arrowleft' || e.shiftKey ? -1 : 1); }
     if (k === 'escape' || ['w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k) || ((chestOpen || gearOpen) && (k === 'arrowleft' || k === 'arrowright')) || (gearOpen && (k === 'g' || k === 'i') && !e.repeat) || (phoneOpen && k === 't' && !e.repeat)) closeSheet();
   } else if ((k === 'g' || k === 'i') && !e.repeat) openGear();
@@ -3319,7 +3480,8 @@ function start(d) {
   $('jobi').innerHTML = ICONS.axe;
   if (!introStart(d)) showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
   else camPos.copy(actor.pos).add(CAM_WALK), camLook.copy(actor.pos);
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), tips: Object.keys(told), quests: L.cloneQuests(quests), dex: L.dexSave(dex), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice(), dur: Object.assign({}, kit.dur) }, hp: health.hp,
+  castStart(d);
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), cast: L.castSave(cast), tips: Object.keys(told), quests: L.cloneQuests(quests), dex: L.dexSave(dex), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice(), dur: Object.assign({}, kit.dur) }, hp: health.hp,
     uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined, cook: q.cook ? L.fireSave(q.cook) : undefined })),
     buffs: { gallop: Math.round(buffs.gallop * 10) / 10 }, flintDry, isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
@@ -4095,7 +4257,7 @@ function closeSheet() {
 const closeCraft = closeSheet;
 const tabsEl = $('tabs');
 let craftTab = L.CATS[0].id;
-const tabReady = cat => L.recipesIn(cat).some(id => L.craftCheck(bar, kit, id) === 'ok' || L.fixCheck(bar, kit, id) === 'ok');
+const tabReady = cat => L.recipesIn(cat, L.questRecipes(cast)).some(id => L.craftCheck(bar, kit, id) === 'ok' || L.fixCheck(bar, kit, id) === 'ok');
 function openCraft(b) {
   menuBench = b || benches[0];
   // open on the tab you used last if you can make something there, else the first tab where you can
@@ -4119,7 +4281,7 @@ function renderCraft() {
     tabsEl.appendChild(b);
   });
   cardsEl.innerHTML = '';
-  const list = L.recipesIn(craftTab);
+  const list = L.recipesIn(craftTab, L.questRecipes(cast));
   list.forEach(id => {
     const it = L.CATALOG[id], why = L.craftCheck(bar, kit, id), card = document.createElement('div');
     // toy 14: armor you own that's worn down turns its card into a Fix card, with the fix cost
@@ -4169,6 +4331,9 @@ function craftItem(id) {
     if (id === 'gloves') showHint('Claw gloves are on! They come out by themselves when you bonk a crab', 4);
     else if (L.gearOf(id) === 'armor') { renderArmor(); showHint(it.name + ' is on! It takes ' + L.heartsText(L.ITEMS[id].block) + ' off every hit, and wears down. Fix it here with ' + C.SHELL_FIX + ' cracked shells', 5.5); }
     else showHint(it.name + ' is on. It comes out by itself when you walk up to a ' + (L.gearOf(id) === 'pick' ? 'rock' : 'tree'), 3.5);
+  } else if (it.kind === 'gift') {
+    const who = Object.keys(cast).find(k => cast[k].at === 'quest' && (L.castQuest(k) || {}).give === id);
+    showHint('Bring the ' + it.name.toLowerCase() + ' to ' + (who ? L.CASTAWAYS[who].name : 'its owner') + ', then walk up and talk', 4.5);
   } else { sel = bar.findIndex(q => q && q.id === id); bumpBuild = true; }
   if (menuOpen) { renderCraft(); const c = cardsEl.querySelector(`[data-id="${id}"]`); if (c) c.classList.add('bump'); }
   return r;
@@ -5216,7 +5381,8 @@ function stepShadows() {
   for (const q of placed) { const f = PLACED_BLOB[q.id] || [0.6, 0.9], sc = q.obj.scale.x; add(q.isl, q.obj.position.x, q.obj.position.z, f[0] * sc, f[1] * sc); }
   if (actor.mode === 'walk') add(actor.isl, actor.pos.x, actor.pos.z, 0.42, 1.4);
   if (withUni() && !voyage) { const gy = L.heightAt(uniI().g, uni.pos.x, uni.pos.z); add(uni.isl, uni.pos.x, uni.pos.z, 0.78 * (uni.leap ? 0.7 : 1), uni.leap ? 1.2 : 2.0, gy === null ? 0.06 : gy); }
-  if (gd.on && gd.look && gd.look.root.visible) add(0, gd.pos.x, gd.pos.z, 0.42, gd.fly ? 0.6 : 1.1, guideGround(gd.pos.x, gd.pos.z));
+  for (const n of npcs) if (n.on && n.look && n.look.root.visible) add(0, n.pos.x, n.pos.z, n.B.r * (n.B.kind === 'owl' ? 1.17 : 1.5), n.fly ? 0.6 : 1.1, n.sit ? n.sit.y : guideGround(n.pos.x, n.pos.z));
+  for (const h of huts) if (h.root.visible && h.build > 0.3) add(0, h.x, h.z - 0.2, 1.05 * h.root.scale.x, 1.9 * h.root.scale.y);
   if (boat.g.visible !== false) add(boat.at, boat.g.position.x, boat.g.position.z, 1.0, 1.6, 0.06);
   blobs.count = n; blobs.instanceMatrix.needsUpdate = true;
 }
@@ -5583,25 +5749,123 @@ function makeOwl(r) {
   });
   return { root, body, head, bill, jaw, wings, r };
 }
-const OWL_R = 0.36;
+// toy 15: Emperor Payne Gwenn, an emperor penguin, built from toon shapes like the owl: an egg that waddles.
+// Storybook royalty (a playing-card king, no real country): a gold crown a size too small, a red velvet cape
+// with white spotted fur trim, a scepter he leans on like a walking stick, and his gold neck patch worn as a
+// collar. Heavy lids: he can't be bothered. Same parts as the owl (body, head, bill, jaw, wings) so the shared
+// brain can nod his head and move his beak; `feet` lets the waddle gait swing them.
+const capeMat = new THREE.MeshToonMaterial({ color: 0xc8324a, gradientMap: grad, side: THREE.DoubleSide });
+function makePenguin(r) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const O = { back: 0x3b3f5e, belly: 0xfdf6ee, gold: 0xf2b93b, gold2: 0xffd96a, beak: 0x2f2b3e, stripe: 0xff9478, eye: 0xffffff, pupil: 0x2b2238, feet: 0x5b4a6b, fur: 0xfffaf2, spot: 0x2b2238, gem: 0xe2454f, mouth: 0x7a3340 };
+  const sph = (d = 16) => new THREE.SphereGeometry(1, d, Math.round(d * 0.75));
+  const part = (to, geo, c, at, rot, sc, line, mat) => {
+    const m = mesh(geo, c, mat ? { mat, cast: false } : line ? { line } : { cast: false });
+    m.position.set(at[0] * r, at[1] * r, at[2] * r); if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+    if (sc) m.scale.set(sc[0] * r, sc[1] * r, sc[2] * r); to.add(m); return m;
+  };
+  const egg = (to, c, at, radii, d, line) => part(to, sph(d), c, at, null, radii, line);
+  const front = (e, x, y) => e.at[2] + e.radii[2] * Math.sqrt(Math.max(0, 1 - ((x - e.at[0]) / e.radii[0]) ** 2 - ((y - e.at[1]) / e.radii[1]) ** 2));
+  // the body: a tall egg, dark back, a big white front
+  const torso = { at: [0, 1.25, 0], radii: [0.84, 1.22, 0.78] }, belly = { at: [0, 1.1, 0.22], radii: [0.66, 1.02, 0.62] };
+  egg(body, O.back, torso.at, torso.radii, 22, 0.045); egg(body, O.belly, belly.at, belly.radii, 20);
+  // feet: flat paddles that the waddle swings
+  const feet = [-1, 1].map(side => {
+    const g = new THREE.Group(); g.position.set(side * 0.3 * r, 0, 0.32 * r); body.add(g);
+    part(g, sph(10), O.feet, [0, 0.06, 0.08], null, [0.2, 0.08, 0.3], 0.08);
+    return { g, side };
+  });
+  // the cape: half a cone of red velvet round his back, with white spotted fur at the shoulders and the hem
+  const cape = part(body, new THREE.CylinderGeometry(0.74, 1.06, 1.75, 22, 1, true, Math.PI * 0.42, Math.PI * 1.16), 0xc8324a, [0, 1.12, -0.04], null, [1, 1, 1], 0, capeMat);
+  const trim = (rad, tube, y, n) => {
+    const t = part(body, new THREE.TorusGeometry(rad, tube, 8, 24, Math.PI * 1.16), O.fur, [0, y, -0.04], [-Math.PI / 2, 0, -Math.PI * 0.08], [1, 1, 1], 0.06);
+    for (let i = 0; i < n; i++) { // the little black spots on the fur
+      const a = Math.PI * (0.92 + 0.95 * i / (n - 1)), ra = rad + tube * 0.75;
+      egg(body, O.spot, [Math.cos(a) * ra, y + tube * 0.4, -0.04 + Math.sin(a) * ra], [0.045, 0.06, 0.045], 6);
+    }
+    return t;
+  };
+  trim(0.76, 0.12, 2.0, 5); trim(1.06, 0.08, 0.26, 7);
+  // the gold collar (his real neck patch) with a red gem at the front
+  part(body, new THREE.TorusGeometry(0.52, 0.11, 8, 24), O.gold, [0, 2.06, 0.03], [Math.PI / 2 + 0.12, 0, 0], [1, 1, 1], 0.06);
+  egg(body, O.gem, [0, 1.98, front(torso, 0, 1.98) + 0.07], [0.09, 0.09, 0.07], 10);
+  // flippers, each turning at the shoulder
+  const wings = [-1, 1].map(side => {
+    const pv = new THREE.Group(); pv.position.set(side * r * 0.76, r * 1.8, 0.02 * r); body.add(pv);
+    part(pv, sph(14), O.back, [side * 0.12, -0.56, 0], [0, 0, side * 0.22], [0.12, 0.62, 0.32], 0.06);
+    return { pv, side };
+  });
+  // his scepter, planted on the ground like a walking stick by his right flipper
+  const sc = new THREE.Group(); sc.position.set(-1.0 * r, 0, 0.32 * r); sc.rotation.z = -0.08; body.add(sc);
+  part(sc, new THREE.CylinderGeometry(0.045, 0.055, 2.0, 8), O.gold, [0, 1.0, 0], null, [1, 1, 1], 0.08);
+  egg(sc, O.gold2, [0, 2.08, 0], [0.16, 0.16, 0.16], 12, 0.08); egg(sc, O.gem, [0, 2.22, 0], [0.07, 0.09, 0.07], 8);
+  // the head: round, on its own so it can nod
+  const head = new THREE.Group(); head.position.y = r * 2.62; body.add(head);
+  const skull = { at: [0, 0, 0], radii: [0.62, 0.58, 0.6] };
+  egg(head, O.back, skull.at, skull.radii, 20, 0.045);
+  // gold ear patches
+  [-1, 1].forEach(side => part(head, sph(12), O.gold, [side * 0.5, -0.16, 0.1], [0, 0, side * 0.5], [0.16, 0.28, 0.16]));
+  // eyes under heavy lids: he can't be bothered
+  [-1, 1].forEach(side => {
+    const x = side * 0.24, y = 0.07, ez = front(skull, x, y);
+    egg(head, O.eye, [x, y, ez - 0.04], [0.15, 0.15, 0.07], 12);
+    egg(head, O.pupil, [x - side * 0.02, y - 0.03, ez], [0.085, 0.085, 0.05], 10);
+    const lid = mesh(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), O.back, { cast: false });
+    lid.position.set(x * r, (y - 0.005) * r, (ez - 0.035) * r); lid.scale.set(0.17 * r, 0.17 * r, 0.09 * r); lid.rotation.x = 0.32; head.add(lid);
+    // a flat, unimpressed brow
+    part(head, new THREE.BoxGeometry(0.22, 0.04, 0.05), O.pupil, [x, y + 0.17, ez + 0.005], [0, 0, side * -0.12], [1, 1, 1]);
+  });
+  // the beak: long and thin, the bottom half with a coral stripe; it drops as he talks
+  const hinge = new THREE.Vector3(0, -0.13 * r, front(skull, 0, -0.13) * r - 0.04 * r);
+  const bill = new THREE.Group(), jaw = new THREE.Group(); bill.position.copy(hinge); jaw.position.copy(hinge); jaw.position.y -= r * 0.04; head.add(bill, jaw);
+  part(bill, new THREE.ConeGeometry(0.1, 0.56, 10), O.beak, [0, -0.04, 0.26], [Math.PI / 2 + 0.18, 0, 0], [1, 1, 1], 0.08);
+  part(jaw, new THREE.ConeGeometry(0.08, 0.44, 10), O.stripe, [0, -0.06, 0.2], [Math.PI / 2 + 0.3, 0, 0], [1, 1, 1], 0.08);
+  part(jaw, sph(8), O.mouth, [0, -0.01, 0.04], null, [0.07, 0.05, 0.07]);
+  // the crown: a size too small, perched at a tilt
+  const crown = new THREE.Group(); crown.position.set(0.06 * r, 0.5 * r, -0.02 * r); crown.rotation.set(-0.1, 0, -0.22); head.add(crown);
+  part(crown, new THREE.CylinderGeometry(0.2, 0.18, 0.13, 14), O.gold, [0, 0, 0], null, [1, 1, 1], 0.08);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2 + 0.3;
+    part(crown, new THREE.ConeGeometry(0.05, 0.14, 6), O.gold, [Math.sin(a) * 0.18, 0.12, Math.cos(a) * 0.18], null, [1, 1, 1]);
+    egg(crown, O.gold2, [Math.sin(a) * 0.18, 0.2, Math.cos(a) * 0.18], [0.03, 0.03, 0.03], 6);
+  }
+  egg(crown, O.gem, [0, 0.01, 0.19], [0.04, 0.04, 0.025], 8);
+  return { root, body, head, bill, jaw, wings, feet, cape, crown, r };
+}
+
+/* ---------------- toy 15: castaways share one brain ----------------
+   Every castaway (your guide John Owliver included) is a data entry in L.CASTAWAYS plus a body builder here
+   (BODIES). The brain is shared: placeNpc puts one somewhere, npcGo walks it there along a tile path at its
+   body's speed (or flies, if its body flies and the trip is long), npcFly flies it, and stepNpc moves and
+   animates every one. The brain only says "moving at this speed"; the body's gait (L.GAITS: hop, waddle, walk,
+   fly) decides what that looks like. A new castaway is one data entry, and a builder only if it's a new kind
+   of body. */
+const BODIES = { owl: makeOwl, penguin: makePenguin };
+function makeNpc(id) {
+  const def = L.CASTAWAYS[id];
+  return { id, def, B: def.body, look: null, on: false, isl: 0, pos: new THREE.Vector3(), yaw: 0, fly: null, walk: null, slide: null, sit: null,
+    speaking: false, spoken: 0, t: Math.random() * 6, talkT: 0, flap: 0, squash: 0, idleI: 0, home: null, gait: 0, moving: 0, mark: null, life: null };
+}
+const npcs = [];
+const npcOf = id => npcs.find(n => n.id === id);
+function addNpc(id) { let n = npcOf(id); if (!n) { n = makeNpc(id); npcs.push(n); } return n; }
+const OWL_R = L.GUIDES.owliver.body.r;
 const intro = { step: 'done', guide: 'owliver', phone: true };
-const gd = { // your guide in the world
-  look: null, on: false, isl: 0, pos: new THREE.Vector3(), yaw: 0, fly: null, speaking: false, spoken: 0,
-  t: 0, talkT: 0, flap: 0, squash: 0, idleI: 0, home: null
-};
+const gd = addNpc('owliver'); // your guide in the world
 let wakeHinted = false, wakeT = -1, upT = -1, introT = 0, jobFelled = false, wakeSpot = null;
 const talkEl = $('talk'), talkN = $('talkn'), talkTx = $('talkt'), jobEl = $('job');
-let talk = null; // { lines, i, shown, end, gift }
+let talk = null; // { lines, i, shown, end, gift, who }
 const talkOn = () => !!talk;
 const hasPhone = () => intro.phone || intro.step === 'done';
 const introBusy = () => intro.step === 'wake' || intro.step === 'meet' || talkOn(); // you can't walk yet
 const guideData = () => L.GUIDES[intro.guide] || L.GUIDES.owliver;
-const gline = s => L.guideLine(s, touchy);
+const gline = s => L.castLine(s, { touch: touchy, dir: castDir });
 function guideGround(x, z) { const y = L.heightAt(home().g, x, z); return y === null ? L.HEIGHT.grass : y; }
-function ensureGuide() {
-  if (gd.look) return;
-  gd.look = makeOwl(OWL_R); scene.add(gd.look.root); gd.look.root.visible = false;
+function ensureLook(n) {
+  if (n.look) return;
+  n.look = BODIES[n.B.kind](n.B.r); scene.add(n.look.root); n.look.root.visible = false;
 }
+function ensureGuide() { ensureLook(gd); }
 // the sand tile nearest your start that isn't by the dock: where you wash up
 function findWakeSpot() {
   const g = home().g, s = g.marks['@'][0], dock = g.marks.D || [];
@@ -5623,21 +5887,45 @@ function findGuideHome() {
   }
   return L.center(g, s.c - 1, s.r + 1);
 }
-function placeGuide(x, z, yaw) {
-  ensureGuide(); gd.on = true; gd.isl = 0; gd.fly = null; gd.pos.set(x, guideGround(x, z), z); if (yaw !== undefined) gd.yaw = yaw;
-  gd.look.root.visible = actor.isl === 0;
+function placeNpc(n, x, z, yaw) {
+  ensureLook(n); n.on = true; n.isl = 0; n.fly = null; n.walk = null; n.slide = null; n.sit = null;
+  n.pos.set(x, guideGround(x, z), z); if (yaw !== undefined) n.yaw = yaw;
+  n.look.root.visible = actor.isl === 0;
 }
-// fly from wherever the guide is (or from off screen) to land at (x, z)
-function flyGuide(x, z, cb, fromSky) {
-  ensureGuide();
+function placeGuide(x, z, yaw) { placeNpc(gd, x, z, yaw); }
+// fly from wherever they are (or from off screen) to land at (x, z)
+function npcFly(n, x, z, cb, fromSky) {
+  ensureLook(n);
   const to = new THREE.Vector3(x, guideGround(x, z), z);
-  const from = fromSky || !gd.on ? new THREE.Vector3(x - 9, to.y + 7, z + 3) : gd.pos.clone();
-  gd.on = true; gd.look.root.visible = actor.isl === 0;
+  const from = fromSky || !n.on ? new THREE.Vector3(x - 9, to.y + 7, z + 3) : n.pos.clone();
+  n.on = true; n.walk = null; n.sit = null; n.look.root.visible = actor.isl === 0;
   const dist = from.distanceTo(to);
-  gd.fly = { from, to, t: 0, dur: Math.max(0.9, Math.min(2.4, dist / 7)), cb };
-  gd.pos.copy(from); gd.yaw = Math.atan2(to.x - from.x, to.z - from.z);
+  n.fly = { from, to, t: 0, dur: Math.max(0.9, Math.min(2.4, dist / 7)), cb };
+  n.pos.copy(from); n.yaw = Math.atan2(to.x - from.x, to.z - from.z);
   Sfx.whoosh();
 }
+// the tile path from where they stand to (x, z), as points to walk through (null if there's no way on foot)
+function groundRoute(g, from, x, z) {
+  const a = L.cellAt(g, from.x, from.z), b = L.cellAt(g, x, z);
+  if (a.c === b.c && a.r === b.r) return [{ x, z }];
+  const p = L.path(g, a, b); if (!p) return null;
+  const pts = p.slice(1, -1).map(k => L.center(g, k.c, k.r)); pts.push({ x, z }); return pts;
+}
+// go to (x, z): walk (hop, waddle...) along the ground, or fly if they can and it's far or there's no way on foot
+function npcGo(n, x, z, cb) {
+  ensureLook(n); n.walk = null; n.sit = null;
+  const d = Math.hypot(x - n.pos.x, z - n.pos.z);
+  if (!n.on || (n.B.fly && d > n.B.flyAt)) {
+    if (n.B.fly) return npcFly(n, x, z, cb, !n.on);
+    placeNpc(n, x, z); if (cb) cb(); return;
+  }
+  const pts = d < 0.05 ? [] : groundRoute(home().g, n.pos, x, z);
+  if (!pts) { if (n.B.fly) return npcFly(n, x, z, cb); placeNpc(n, x, z); if (cb) cb(); return; }
+  if (!pts.length) { if (cb) cb(); return; }
+  n.walk = { pts, i: 0, cb };
+}
+function flyGuide(x, z, cb, fromSky) { if (fromSky) npcFly(gd, x, z, cb, true); else npcGo(gd, x, z, cb); }
+const npcBusy = n => !!(n.fly || n.walk || n.slide);
 // a spot near you where the guide can land with their face to the camera: north of you (up the screen),
 // northwest or northeast first, then straight north, then left or right, never in front of you
 function besideYou() {
@@ -5649,43 +5937,45 @@ function besideYou() {
   }
   return { x: actor.pos.x - 1.6, z: actor.pos.z - 1.6 };
 }
-// you turn to the guide; the guide turns toward you but never further than a little off the camera,
+// you turn to whoever you're talking to; they turn toward you but never further than a little off the camera,
 // so you always see their face
 const GUIDE_TURN = 0.75;
-function faceEachOther() {
-  const toYou = Math.atan2(actor.pos.x - gd.pos.x, actor.pos.z - gd.pos.z);
-  gd.yaw = Math.max(-GUIDE_TURN, Math.min(GUIDE_TURN, toYou));
-  actor.yaw = Math.atan2(gd.pos.x - actor.pos.x, gd.pos.z - actor.pos.z);
+function faceEachOther(n = gd) {
+  const toYou = Math.atan2(actor.pos.x - n.pos.x, actor.pos.z - n.pos.z);
+  if (!n.sit) n.yaw = Math.max(-GUIDE_TURN, Math.min(GUIDE_TURN, toYou));
+  actor.yaw = Math.atan2(n.pos.x - actor.pos.x, n.pos.z - actor.pos.z);
 }
 // ---- speech bubbles: short lines that type themselves; tap to finish a line, tap again for the next ----
 function startTalk(lines, opts = {}) {
-  talk = { lines: lines.map(gline), i: 0, shown: 0, end: opts.end || null, gift: opts.gift, blip: 0 };
-  talkN.textContent = guideData().name; talkEl.classList.remove('hide', 'ready'); bumpEl(talkEl);
+  const who = opts.who || gd;
+  talk = { lines: lines.map(gline), i: 0, shown: 0, end: opts.end || null, gift: opts.gift, blip: 0, who };
+  talkN.textContent = who.def.name; talkEl.classList.remove('hide', 'ready'); bumpEl(talkEl);
   talkTx.textContent = ''; joyEnd({ pointerId: joy.id }); hideHint();
   if (talk.gift === 0) givePhone();
-  Sfx.hoot();
+  (Sfx[who.B.voice] || Sfx.hoot)();
 }
 function nextTalk() {
   if (!talk) return;
   const line = talk.lines[talk.i];
   if (talk.shown < line.length) { talk.shown = line.length; talkTx.textContent = line; return; }
   talk.i++; talk.shown = 0; Sfx.pop(3);
-  if (talk.i >= talk.lines.length) { const end = talk.end; talk = null; talkEl.classList.add('hide'); gd.speaking = false; if (end) end(); return; }
+  if (talk.i >= talk.lines.length) { const end = talk.end; talk.who.speaking = false; talk = null; talkEl.classList.add('hide'); if (end) end(); return; }
   talkTx.textContent = ''; talkEl.classList.remove('ready'); bumpEl(talkEl);
   if (talk.i === talk.gift) givePhone();
 }
 let talkBox = '';
 function stepTalk(dt) {
-  if (!talk) { gd.speaking = false; return; }
-  const line = talk.lines[talk.i];
+  npcs.forEach(n => { if (!talk || talk.who !== n) n.speaking = false; });
+  if (!talk) return;
+  const line = talk.lines[talk.i], who = talk.who;
   if (talk.shown < line.length) {
     const was = Math.floor(talk.shown); talk.shown = Math.min(line.length, talk.shown + dt * 42);
     const n = Math.floor(talk.shown); if (n !== was) { talkTx.textContent = line.slice(0, n); if ((talk.blip += n - was) >= 4) { talk.blip = 0; Sfx.blip(); } }
   }
-  gd.speaking = talk.shown < line.length;
-  talkEl.classList.toggle('ready', !gd.speaking);
-  // over the guide's head, kept clear of the buttons at the top and the bar at the bottom
-  const head = gd.on && gd.look.root.visible ? new THREE.Vector3(gd.pos.x, gd.pos.y + OWL_R * 3.3, gd.pos.z) : new THREE.Vector3(actor.pos.x, actor.pos.y + 2.2, actor.pos.z);
+  who.speaking = talk.shown < line.length;
+  talkEl.classList.toggle('ready', !who.speaking);
+  // over their head, kept clear of the buttons at the top and the bar at the bottom
+  const head = who.on && who.look.root.visible ? new THREE.Vector3(who.pos.x, who.look.root.position.y + who.B.r * who.B.talkY, who.pos.z) : new THREE.Vector3(actor.pos.x, actor.pos.y + 2.2, actor.pos.z);
   const [hx, hy] = screenOf(head);
   const w = talkEl.offsetWidth || 260, h = talkEl.offsetHeight || 90;
   let top = 12; ['.hud', '#hsp', '#phoneb', '#menub', '#gearb', '#job', '#hint'].forEach(q => { const el = document.querySelector(q); if (!el || el.classList.contains('hide') || el.classList.contains('off')) return; const rc = el.getBoundingClientRect(); if (rc.height > 0) top = Math.max(top, rc.bottom + 22); });
@@ -5722,7 +6012,15 @@ function startJob() {
   intro.step = 'job'; jobFelled = false; showJob(true);
   showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk', 4);
 }
-function showJob(on) { jobEl.classList.toggle('hide', !on); if (on) { $('jobn').textContent = '0/1'; bumpEl(jobEl); } }
+// the quest pill top left: the opening's first job, then whatever a castaway is asking for
+let pillKey = '';
+function setPill(icon, text, count) {
+  const key = icon + '|' + text + '|' + count; if (key === pillKey) return; pillKey = key;
+  $('jobi').innerHTML = ICONS[icon] || ITEM_SVG[icon] || ''; jobEl.querySelector('span').textContent = text; $('jobn').textContent = count;
+  jobEl.classList.remove('hide'); bumpEl(jobEl);
+}
+function hidePill() { pillKey = ''; jobEl.classList.add('hide'); }
+function showJob(on) { if (on) { setPill('axe', 'Chop down a tree', '0/1'); $('jobn').textContent = '0/1'; } else hidePill(); }
 function introEvent(ev) {
   if (intro.step !== 'job' || ev !== 'tree') return;
   jobFelled = true; $('jobn').textContent = '1/1'; bumpEl(jobEl); Sfx.ding();
@@ -5739,22 +6037,28 @@ function finishIntro() {
   uni.meetT = 0; // your unicorn comes to say hi a few seconds later
   showHint('Your Phone is top right. Tasks and Goals pay Horseshoes', 5); told.phoneHello = true;
 }
-// walk up to your guide later and tap to chat
+// walk up to a castaway and tap to chat (target kind 'guide', for any of them)
 function nearGuide() {
-  if (!gd.on || gd.fly || actor.isl !== 0 || talkOn() || intro.step === 'wake' || intro.step === 'reward') return null;
-  const d = Math.hypot(gd.pos.x - actor.pos.x, gd.pos.z - actor.pos.z);
-  return d < C.BENCH_REACH + 0.2 ? { kind: 'guide', d } : null;
+  if (actor.isl !== 0 || talkOn() || intro.step === 'wake' || intro.step === 'reward') return null;
+  let best = null;
+  for (const n of npcs) {
+    if (!n.on || n.fly || n.slide || (n.walk && n !== gd) || (n !== gd && (intro.step !== 'done' || !cast[n.id])) || (n === gd && n.walk)) continue;
+    const d = Math.hypot(n.pos.x - actor.pos.x, n.pos.z - actor.pos.z);
+    if (d < C.BENCH_REACH + 0.2 && (!best || d < best.d)) best = { kind: 'guide', d, who: n };
+  }
+  return best;
 }
-function chatGuide() {
-  faceEachOther();
+function chatGuide(n = gd) {
+  if (n !== gd) return chatCast(n);
+  faceEachOther(gd);
   if (intro.step === 'job') { startTalk([guideData().nudge[gd.idleI++ % guideData().nudge.length]]); return; }
-  const idle = guideData().idle; startTalk([idle[gd.idleI++ % idle.length]]);
+  const idle = L.castLines('owliver', 'idle', L.castHere(cast)); startTalk([idle[gd.idleI++ % idle.length]]);
 }
-// returns true when the opening used the tap or key
+// returns true when the opening (or a chat) used the tap or key
 function introAct() {
   if (intro.step === 'wake') { wakeUp(); return true; }
   if (talkOn()) { nextTalk(); return true; }
-  if (target && target.kind === 'guide' && !swing.on && actor.mode === 'walk' && !build.on) { chatGuide(); return true; }
+  if (target && target.kind === 'guide' && !swing.on && actor.mode === 'walk' && !build.on) { chatGuide(target.who); return true; }
   return false;
 }
 let jobPlaceT = 0;
@@ -5776,32 +6080,279 @@ function stepIntro(dt, tt) {
   if (!jobEl.classList.contains('hide') && (jobPlaceT -= dt) <= 0) {
     jobPlaceT = 0.5; const hb = document.querySelector('.hud').getBoundingClientRect(); jobEl.style.top = Math.round(hb.bottom + 8) + 'px';
   }
-  // the guide: flying, bobbing, nodding as they talk, beak going with the words
-  if (!gd.look) return;
-  const o = gd.look; o.root.visible = gd.on && actor.isl === 0 && !voyage;
-  if (!gd.on) return;
-  gd.t += dt;
-  let flapK = 0;
-  if (gd.fly) {
-    const f = gd.fly; f.t += dt; const k = Math.min(1, f.t / f.dur), e = 1 - Math.pow(1 - k, 2);
-    gd.pos.lerpVectors(f.from, f.to, e); gd.pos.y += Math.sin(k * Math.PI) * Math.min(2.2, f.from.distanceTo(f.to) * 0.18);
-    flapK = 1;
-    if (k >= 1) { gd.fly = null; gd.squash = 1; gd.yaw = 0; Sfx.land(); const cb = f.cb; if (cb) cb(); }
-  }
-  gd.flap = Math.max(gd.flap - dt * 3, flapK);
-  gd.squash = Math.max(0, gd.squash - dt * 3.5);
-  o.root.position.copy(gd.pos);
-  let dy = gd.yaw - o.root.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; o.root.rotation.y += dy * Math.min(1, dt * 8);
-  const s = gd.squash; o.body.scale.set(1 + 0.12 * s, 1 - 0.16 * s, 1 + 0.12 * s);
-  o.body.position.y = gd.fly ? 0 : OWL_R * 0.035 * (1 + Math.sin(gd.t * Math.PI * 1.2));
-  o.head.rotation.x = gd.speaking ? 0.12 * Math.max(0, Math.sin(gd.t * Math.PI * 5.2)) : 0;
-  o.head.rotation.z = gd.fly ? 0 : 0.08 * Math.sin(gd.t * 0.7);
-  const beat = Math.abs(Math.sin(gd.t * Math.PI * 7));
-  o.wings.forEach(({ pv, side }) => { pv.rotation.z = side * gd.flap * 1.25 * beat; });
-  if (gd.speaking) { gd.spoken += dt; const open = 0.5 - 0.5 * Math.cos(gd.spoken * Math.PI * 2 * 4.2), wide = 1 - 0.55 * (0.5 + 0.5 * Math.sin(gd.spoken * Math.PI * 2 * 1.3)); o.jaw.rotation.x = 0.8 * open * wide; }
-  else { gd.spoken = 0; o.jaw.rotation.x = Math.max(0, o.jaw.rotation.x - dt * 6.5); }
-  o.bill.rotation.x = -0.45 * o.jaw.rotation.x;
+  npcs.forEach(n => stepNpc(n, dt));
 }
+// one castaway's frame: move (fly, walk, belly-slide), then pose the body: its gait while moving, a little idle
+// sway when not, a nod and a moving beak while talking, a squash on landing
+function stepNpc(n, dt) {
+  if (!n.look) return;
+  const o = n.look; o.root.visible = n.on && actor.isl === n.isl && !voyage;
+  if (!n.on) return;
+  n.t += dt;
+  let flapK = 0, moving = 0, lie = 0, lift = 0;
+  if (n.fly) {
+    const f = n.fly; f.t += dt; const k = Math.min(1, f.t / f.dur), e = 1 - Math.pow(1 - k, 2);
+    n.pos.lerpVectors(f.from, f.to, e); n.pos.y += Math.sin(k * Math.PI) * Math.min(2.2, f.from.distanceTo(f.to) * 0.18);
+    flapK = 1;
+    if (k >= 1) { n.fly = null; n.squash = 1; n.yaw = 0; Sfx.land(); const cb = f.cb; if (cb) cb(); }
+  } else if (n.walk) {
+    const w = n.walk, tg = w.pts[w.i], dx = tg.x - n.pos.x, dz = tg.z - n.pos.z, d = Math.hypot(dx, dz), st = n.B.speed * dt;
+    moving = 1;
+    if (d <= st) { n.pos.x = tg.x; n.pos.z = tg.z; if (++w.i >= w.pts.length) { n.walk = null; const cb = w.cb; if (cb) cb(); } }
+    else { n.pos.x += dx / d * st; n.pos.z += dz / d * st; n.yaw = Math.atan2(dx, dz); }
+    n.pos.y = guideGround(n.pos.x, n.pos.z);
+  } else if (n.slide) { // washing up: a belly slide out of the sea onto the sand, then up onto his feet
+    const s = n.slide; s.t += dt;
+    if (s.t < s.dur) { const k = s.t / s.dur, e = 1 - Math.pow(1 - k, 2); n.pos.lerpVectors(s.from, s.to, e); lie = 1; if (Math.random() < dt * 18) spawn('puff', n.pos.x, n.pos.y + 0.1, n.pos.z, (Math.random() - 0.5), 0.5, (Math.random() - 0.5), 0.5); }
+    else { const k = Math.min(1, (s.t - s.dur) / 0.5); lie = 1 - k; lift = Math.sin(k * Math.PI) * 0.25; if (k >= 1) { n.slide = null; n.squash = 1; Sfx.land(); const cb = s.cb; if (cb) cb(); } }
+  }
+  n.moving += ((moving ? 1 : 0) - n.moving) * Math.min(1, dt * 10);
+  const G = L.GAITS[n.B.walk] || L.GAITS.walk, m = n.moving;
+  if (m > 0.01) n.gait += dt * G.rate * Math.PI * 2 * m;
+  n.flap = Math.max(n.flap - dt * 3, flapK);
+  n.squash = Math.max(0, n.squash - dt * 3.5);
+  o.root.position.copy(n.pos);
+  if (n.sit) o.root.position.set(n.sit.x, n.sit.y, n.sit.z);
+  if (lie > 0) o.root.position.y += n.B.r * 0.85 * lie;
+  let dy = n.yaw - o.root.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; o.root.rotation.y += dy * Math.min(1, dt * 8);
+  const s = n.squash; o.body.scale.set(1 + 0.12 * s, 1 - 0.16 * s, 1 + 0.12 * s);
+  // the gait: the brain only says how fast; the body's gait says what that looks like
+  const ph = n.gait, idleBob = n.B.r * 0.035 * (1 + Math.sin(n.t * Math.PI * 1.2));
+  let by = n.fly ? 0 : idleBob * (1 - m), rz = 0;
+  if (n.B.walk === 'hop') by += m * n.B.r * G.bob * Math.abs(Math.sin(ph));
+  else { by += m * n.B.r * G.bob * Math.abs(Math.sin(ph)); rz = m * G.tilt * Math.sin(ph); }
+  if (n.B.walk === 'waddle' && !n.fly) rz += (1 - m) * 0.03 * Math.sin(n.t * 0.9); // a slow royal sway, standing still
+  o.body.position.y = by + lift;
+  o.body.rotation.z = rz;
+  o.body.rotation.x = lie * 1.42;
+  if (o.feet) o.feet.forEach(({ g, side }) => { const sw = m * Math.sin(ph) * side; g.position.z = (0.32 + 0.12 * sw) * n.B.r; g.position.y = Math.max(0, sw) * 0.08 * n.B.r; });
+  o.head.rotation.x = n.speaking ? 0.12 * Math.max(0, Math.sin(n.t * Math.PI * 5.2)) : lie * -0.9;
+  o.head.rotation.z = n.fly ? 0 : 0.08 * Math.sin(n.t * 0.7);
+  const beat = Math.abs(Math.sin(n.t * Math.PI * 7));
+  o.wings.forEach(({ pv, side }) => { pv.rotation.z = side * (n.flap * 1.25 * beat + lie * 1.1 + (n.B.walk === 'waddle' ? m * 0.25 * (0.5 + 0.5 * Math.sin(ph * 2)) : 0)); });
+  if (n.speaking) { n.spoken += dt; const open = 0.5 - 0.5 * Math.cos(n.spoken * Math.PI * 2 * 4.2), wide = 1 - 0.55 * (0.5 + 0.5 * Math.sin(n.spoken * Math.PI * 2 * 1.3)); o.jaw.rotation.x = 0.8 * open * wide; }
+  else { n.spoken = 0; o.jaw.rotation.x = Math.max(0, o.jaw.rotation.x - dt * 6.5); }
+  o.bill.rotation.x = -0.45 * o.jaw.rotation.x * (n.B.kind === 'owl' ? 1 : 0.3);
+  if (n.mark) { n.mark.visible = o.root.visible && !n.speaking && !(talk && talk.who === n); n.mark.position.set(o.root.position.x, o.root.position.y + n.B.r * n.B.talkY + 0.15 + Math.sin(n.t * 3) * 0.08, o.root.position.z); n.mark.rotation.y = n.t * 1.5; }
+}
+/* ---------------- toy 15: castaways washing up and moving in ----------------
+   Once a castaway's gate is open (L.castGate; the Emperor's: you have the phone and have bonked a crab) and
+   you've had a few calm seconds at home, they belly-slide out of the sea onto a beach. John Owliver flies over
+   with the news. Walk up and talk: they say hello and ask for their unlock quest (the Emperor: a throne, which
+   shows at the workbench's Home tab while he's asking). Bring it, talk again, and they move in: they walk to a
+   free spot, build a hut there, and live on your island from then on (the Emperor sits on his throne in front
+   of his hut and gets up for a stroll now and then). One castaway at a time; the quest pill shows the ask. */
+const CAST_WAIT = 8; // calm seconds at home before someone washes up
+let cast = {}, castWait = 0, castNews = null, castDir = 'east', castOff = false, castRand = Math.random;
+const huts = []; // { id, c, r, root, build, x, z, seat }
+const homeLand = (() => { let x = 0, z = 0, n = 0; return () => { if (n) return { x: x / n, z: z / n }; const g = home().g; for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) if (L.groundOf(g, c, r) && home().onFoot(c, r)) { const p = L.center(g, c, r); x += p.x; z += p.z; n++; } return { x: x / n, z: z / n }; }; })();
+function compassOf(x, z) { const m = homeLand(), dx = x - m.x, dz = z - m.z; return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : (dz > 0 ? 'south' : 'north'); }
+// where a castaway washes up: open beach sand you can walk to, clear of the dock, not on top of you, not too far
+function findArriveSpot() {
+  const I = home(), g = I.g, dock = g.marks.D || [], me = L.cellAt(g, actor.pos.x, actor.pos.z);
+  const crabOn = (c, r) => crabs.some(cr => cr.isl === 0 && cr.s.hp > 0 && (k => k.c === c && k.r === r)(L.cellAt(g, cr.x, cr.z)));
+  const list = L.beachTiles(g, 1, dock, 4).filter(k => L.groundOf(g, k.c, k.r) === 'sand' && I.onFoot(k.c, k.r) && L.walkTile(g, k.c, k.r) && !crabOn(k.c, k.r));
+  let best = null, bs = 1e9;
+  for (const k of list) {
+    const d = Math.hypot(k.c - me.c, k.r - me.r); if (d < 3) continue;
+    const sc = Math.abs(d - 5) + castRand() * 1.5; if (sc < bs) { bs = sc; best = k; }
+  }
+  return best || list[0] || null;
+}
+// where a hut goes: open grass you can walk to, a few tiles from the start, with an open tile in front (south,
+// toward the camera) for the throne's view, never walling anything off or cutting the way to the dock
+function findHutSpot() {
+  const I = home(), g = I.g, s = g.marks['@'][0], dock = g.marks.D || [], start = s, before = L.reachCount(g, start.c, start.r);
+  const me = L.cellAt(g, actor.pos.x, actor.pos.z), gh = gd.home ? L.cellAt(g, gd.home.x, gd.home.z) : null;
+  let best = null, bs = 1e9;
+  for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
+    if (L.groundOf(g, c, r) !== 'grass' || !I.onFoot(c, r) || L.isSolid(g, c, r) || placedAt(0, c, r) || !L.spaced(g, c, r) || isStart(g, c, r)) continue;
+    if (!L.walkTile(g, c, r + 1) || L.groundOf(g, c, r + 1) !== 'grass' || placedAt(0, c, r + 1) || !I.onFoot(c, r + 1)) continue;
+    if (dock.some(k => Math.abs(k.c - c) + Math.abs(k.r - r) < 4)) continue;
+    if (Math.abs(me.c - c) <= 1 && Math.abs(me.r - r) <= 1) continue;
+    if (gh && Math.abs(gh.c - c) <= 1 && Math.abs(gh.r - r) <= 2) continue;
+    if (huts.some(h => Math.abs(h.c - c) <= 2 && Math.abs(h.r - r) <= 2)) continue;
+    const sc = Math.abs(Math.hypot(c - s.c, r - s.r) - 4.5) + ((c * 7 + r * 13) % 5) * 0.05; if (sc >= bs) continue;
+    L.setSolid(g, c, r, true);
+    const ok = L.reachCount(g, start.c, start.r) === before - 1 && !!L.path(g, start, I.dockCell) && L.canStand(g, actor.pos.x, actor.pos.z, actor.r);
+    L.setSolid(g, c, r, false);
+    if (ok) { bs = sc; best = { c, r }; }
+  }
+  return best;
+}
+// a castaway's hut: round plank walls, a straw roof with a little royal pennant, a door facing the camera, and
+// (for the Emperor) his throne out front: wood, a stone base, a red cushion and a shell on top for sparkle
+function makeHut(withThrone) {
+  const root = new THREE.Group(), house = new THREE.Group(); root.add(house); house.position.z = -0.35;
+  const wall = mesh(new THREE.CylinderGeometry(0.78, 0.84, 0.95, 16), P.plank, { line: 0.04 }); wall.position.y = 0.48; house.add(wall);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, b = mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), P.post, { cast: false }); b.position.set(Math.sin(a) * 0.82, 0.47, Math.cos(a) * 0.82); house.add(b); }
+  const roof = mesh(new THREE.ConeGeometry(1.08, 0.95, 16), 0xf0cf7a, { line: 0.04 }); roof.position.y = 1.36; house.add(roof);
+  const rim = mesh(new THREE.TorusGeometry(1.0, 0.07, 6, 18), 0xe2b85e, { cast: false }); rim.rotation.x = Math.PI / 2; rim.position.y = 0.92; house.add(rim);
+  const door = mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 14, 1, false, 0, Math.PI), P.ink, { cast: false }); door.rotation.set(Math.PI / 2, 0, Math.PI / 2); door.position.set(0, 0.36, 0.83); door.scale.set(1, 1, 1.6); house.add(door);
+  const pole = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), P.post, { cast: false }); pole.position.y = 2.05; house.add(pole);
+  const flag = mesh(new THREE.ConeGeometry(0.13, 0.36, 3), 0xc8324a, { cast: false }); flag.rotation.z = -Math.PI / 2; flag.position.set(0.18, 2.22, 0); house.add(flag);
+  const knob = mesh(new THREE.SphereGeometry(0.06, 8, 6), 0xf2b93b, { cast: false }); knob.position.y = 2.34; house.add(knob);
+  let throne = null;
+  if (withThrone) {
+    throne = new THREE.Group(); throne.position.set(0, 0, 0.62); root.add(throne);
+    const base = mesh(new THREE.BoxGeometry(0.7, 0.14, 0.56), P.rock, { line: 0.05 }); base.position.y = 0.07; throne.add(base);
+    const seat = mesh(new THREE.BoxGeometry(0.6, 0.24, 0.5), P.plank, { line: 0.05 }); seat.position.y = 0.26; throne.add(seat);
+    const cush = mesh(new THREE.BoxGeometry(0.5, 0.08, 0.42), 0xc8324a, { cast: false }); cush.position.y = 0.42; throne.add(cush);
+    const back = mesh(new THREE.BoxGeometry(0.6, 0.85, 0.1), P.plank, { line: 0.05 }); back.position.set(0, 0.8, -0.22); throne.add(back);
+    const top = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 14, 1, false, 0, Math.PI), 0xf2b93b, { line: 0.05 }); top.rotation.set(Math.PI / 2, 0, Math.PI / 2); top.position.set(0, 1.22, -0.22); throne.add(top);
+    const shell = mesh(new THREE.SphereGeometry(0.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xffb8d6, { line: 0.08 }); shell.rotation.x = Math.PI / 2; shell.position.set(0, 1.0, -0.16); throne.add(shell);
+    [-1, 1].forEach(sd => { const arm = mesh(new THREE.BoxGeometry(0.08, 0.24, 0.46), 0xf2b93b, { cast: false }); arm.position.set(sd * 0.3, 0.5, 0); throne.add(arm); });
+  }
+  return { root, house, throne };
+}
+function addHut(id, k, build) {
+  const g = home().g, p = L.center(g, k.c, k.r), y = L.HEIGHT.grass, hut = makeHut(id === 'payne');
+  L.setSolid(g, k.c, k.r, true);
+  hut.root.position.set(p.x, y, p.z); scene.add(hut.root);
+  const h = { id, c: k.c, r: k.r, x: p.x, z: p.z, root: hut.root, house: hut.house, throne: hut.throne, build: build ? 0 : 1, seat: { x: p.x, y: y + 0.42, z: p.z + 0.62 } };
+  hut.root.scale.setScalar(build ? 0.01 : 1); hut.root.visible = actor.isl === 0;
+  huts.push(h); return h;
+}
+const hutOf = id => huts.find(h => h.id === id);
+function castMark() { // a bouncing "!" over a castaway who wants to talk (just washed up, or you have what they asked for)
+  const g = new THREE.Group(), bar = mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.3, 8), 0xffe58a, { line: 0.12 }), dot = mesh(new THREE.SphereGeometry(0.065, 8, 6), 0xffe58a, { line: 0.12 });
+  bar.position.y = 0.2; g.add(bar, dot); g.visible = false; scene.add(g); return g;
+}
+// a castaway arrives: they slide in on their belly from the sea
+function castArrive(id, k) {
+  k = k || findArriveSpot(); if (!k) return null;
+  const g = home().g, p = L.center(g, k.c, k.r), n = addNpc(id), m = homeLand();
+  cast[id] = { at: 'beach', fs: 0, spot: { c: k.c, r: k.r } };
+  let ox = p.x - m.x, oz = p.z - m.z; const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol;
+  placeNpc(n, p.x, p.z); n.yaw = Math.atan2(-ox, -oz);
+  const to = n.pos.clone(), from = new THREE.Vector3(p.x + ox * 5, to.y - 0.35, p.z + oz * 5);
+  n.pos.copy(from); n.slide = { from, to, t: 0, dur: 1.7, cb: () => { n.yaw = 0; } };
+  if (!n.mark) n.mark = castMark();
+  if (actor.isl === 0) Sfx.splash();
+  castDir = compassOf(p.x, p.z); castNews = { id };
+  n.life = { t: 3 + Math.random() * 3 };
+  return n;
+}
+// Owliver flies over to tell you (only once both are here, so his lines can name the newcomer)
+function tellNews() {
+  const id = castNews.id; castNews = null;
+  if (!cast[id] || cast[id].at !== 'beach') return;
+  const lines = ((L.GUIDES.owliver.cross || {})[id] || {}).news; if (!lines) return;
+  const p = besideYou();
+  npcGo(gd, p.x, p.z, () => { if (talkOn() || !cast[id] || cast[id].at !== 'beach') { if (talkOn() && cast[id] && cast[id].at === 'beach') castNews = { id }; return; } faceEachOther(gd); startTalk(lines, { who: gd, end: () => { if (gd.home) npcGo(gd, gd.home.x, gd.home.z, () => { gd.yaw = 0; }); } }); });
+}
+function chatCast(n) {
+  const s = cast[n.id], d = n.def, q = L.castQuest(n.id);
+  if (!s) return;
+  faceEachOther(n);
+  if (s.at === 'beach') {
+    startTalk(d.hello.concat(d.ask), { who: n, end: () => {
+      s.at = 'quest'; castNews = null; Sfx.ding(); buzz([10, 40, 10]);
+      showHint(q && q.recipe ? 'New at the workbench: ' + L.nameOf(q.recipe) + ' (Home tab)' : 'Check the pill top left', 5);
+    } });
+    return;
+  }
+  if (s.at === 'quest') {
+    if (q && q.give && L.countOf(bar, q.give) > 0) {
+      L.takeFrom(bar, q.give, 1); renderBar(); Sfx.stamp(); buzz([14, 40, 14]);
+      popText(L.nameOf(q.give) + ' given!', new THREE.Vector3(n.pos.x, n.pos.y + n.B.r * n.B.talkY + 0.4, n.pos.z), true);
+      moveIn(n);
+      startTalk(d.thanks, { who: n, end: () => walkHome(n) });
+      return;
+    }
+    startTalk([d.nudge[n.idleI++ % d.nudge.length]], { who: n }); return;
+  }
+  if (s.fresh && d.movedIn) { s.fresh = false; startTalk(d.movedIn, { who: n }); return; }
+  const idle = L.castLines(n.id, 'idle', L.castHere(cast)); startTalk([idle[n.idleI++ % idle.length]], { who: n });
+}
+// the unlock quest is done: they're moving in. Saved straight away; the hut goes up when they get there
+function moveIn(n) {
+  const s = cast[n.id], k = findHutSpot() || s.spot;
+  s.at = 'home'; s.fs = Math.max(1, s.fs); s.hut = { c: k.c, r: k.r }; s.fresh = true;
+  if (!hutOf(n.id)) addHut(n.id, k, true);
+}
+function walkHome(n) {
+  const h = hutOf(n.id); if (!h) return;
+  const g = home().g, porch = L.center(g, h.c, h.r + 1);
+  npcGo(n, porch.x, porch.z + 0.1, () => { n.yaw = Math.PI; buildHut(n, h); });
+}
+function buildHut(n, h) { h.building = n; h.build = Math.max(h.build, 0.001); }
+function sitDown(n) { const h = hutOf(n.id); if (!h || !h.throne) return; ensureLook(n); n.on = true; n.isl = 0; n.fly = n.walk = n.slide = null; n.sit = { x: h.seat.x, y: h.seat.y, z: h.seat.z }; n.pos.set(h.seat.x, h.seat.y, h.seat.z); n.yaw = 0; n.squash = 1; n.life = { t: 12 + Math.random() * 8, mode: 'sit' }; }
+function standUp(n) { const h = hutOf(n.id); n.sit = null; if (h) n.pos.set(h.seat.x, guideGround(h.x, h.z + 1.4), h.z + 1.4); }
+function stepHuts(dt) {
+  for (const h of huts) {
+    h.root.visible = actor.isl === 0 && !voyage;
+    if (h.build > 0 && h.build < 1) {
+      const was = h.build; h.build = Math.min(1, h.build + dt / 2.4); const k = h.build;
+      h.root.scale.set(Math.min(1, k * 1.4), Math.max(0.01, k * (1 + Math.sin(k * Math.PI * 3) * 0.15 * (1 - k))), Math.min(1, k * 1.4));
+      if (Math.floor(was * 6) !== Math.floor(k * 6) && actor.isl === 0) { Sfx.craft(); for (let i = 0; i < 5; i++) spawn('puff', h.x + (Math.random() - 0.5) * 1.6, L.HEIGHT.grass + 0.2, h.z + (Math.random() - 0.5) * 1.6, (Math.random() - 0.5), 0.8, (Math.random() - 0.5), 0.8); }
+      if (k >= 1) {
+        h.root.scale.setScalar(1); Sfx.ding(); shake = Math.min(1, shake + 0.15);
+        for (let i = 0; i < 10; i++) spawn('star', h.x, L.HEIGHT.grass + 1.5, h.z, (Math.random() - 0.5) * 3, 3 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.8);
+        const n = h.building; h.building = null;
+        if (n) { sitDown(n); popText(n.def.short ? cap1(n.def.short) + ' moved in!' : 'Moved in!', new THREE.Vector3(h.x, L.HEIGHT.grass + 2.6, h.z), true); showHint(n.def.name + ' moved in! Walk up and chat any time', 5); }
+      }
+    }
+  }
+}
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+// what each castaway does by themselves: on the beach they shuffle about; at home they sit on the throne and
+// now and then get up for a little stroll round the hut
+function stepCastLife(n, dt) {
+  const s = cast[n.id]; if (!s || !n.on || npcBusy(n) || (talk && talk.who === n)) return;
+  const L0 = n.life || (n.life = { t: 4 }); L0.t -= dt; if (L0.t > 0) return;
+  const g = home().g;
+  if (s.at === 'home') {
+    const h = hutOf(n.id); if (!h || h.build < 1) { L0.t = 1; return; }
+    if (n.sit) { standUp(n); const ang = Math.random() * Math.PI - Math.PI, rr = 1.6 + Math.random() * 1.6; const x = h.x + Math.cos(ang) * rr * 0.6, z = h.z + 2 + Math.abs(Math.sin(ang)) * rr;
+      if (L.canStand(g, x, z, 0.3)) npcGo(n, x, z, () => { n.yaw = 0; n.life = { t: 3 + Math.random() * 3, mode: 'back' }; }); else n.life = { t: 1, mode: 'back' }; return; }
+    npcGo(n, h.seat.x, h.z + 1.45, () => sitDown(n)); return;
+  }
+  // beach (or asking): a step or two about where they landed
+  const k = s.spot, p = L.center(g, k.c, k.r), x = p.x + (Math.random() - 0.5) * 1.4, z = p.z + (Math.random() - 0.5) * 1.4;
+  if (L.canStand(g, x, z, 0.25)) npcGo(n, x, z, () => { n.yaw = (Math.random() - 0.5) * 0.8; });
+  n.life = { t: 5 + Math.random() * 5 };
+}
+// the quest pill: what the castaway on your island is asking for (the opening's job comes first)
+function castPill() {
+  if (intro.step !== 'done') return;
+  const id = Object.keys(cast).find(k => cast[k].at !== 'home');
+  if (!id) { if (pillKey) hidePill(); return; }
+  const s = cast[id], q = L.castQuest(id);
+  if (s.at === 'beach') setPill('talk', 'Meet the new castaway', '');
+  else if (q) setPill(q.icon, q.pill, (L.countOf(bar, q.give) > 0 ? 1 : 0) + '/1');
+}
+function castCalm() { return intro.step === 'done' && actor.isl === 0 && (actor.mode === 'walk' || actor.mode === 'ride') && !menuOpen && !voyage && !sleepOn() && !koOn() && !talkOn() && !build.on && !swing.on; }
+function stepCast(dt) {
+  const calm = castCalm();
+  if (calm && !castNews && !castOff) {
+    const id = L.castNext(cast, { phone: hasPhone(), counts: quests.counts, here: L.castHere(cast) }, castRand);
+    if (id) { castWait += dt; if (castWait >= CAST_WAIT) { castWait = 0; castArrive(id); } } else castWait = 0;
+  }
+  if (castNews && calm && actor.mode === 'walk' && !npcBusy(gd) && !npcBusy(npcOf(castNews.id) || gd)) tellNews();
+  npcs.forEach(n => { if (n !== gd) stepCastLife(n, dt); if (n.mark) { const s = cast[n.id], q = L.castQuest(n.id); n.mark.visible = n.mark.visible && !!s && (s.at === 'beach' || (s.at === 'quest' && !!q && L.countOf(bar, q.give) > 0)); } });
+  stepHuts(dt);
+  castPill();
+}
+// load: castaways already here go back where they were (on the beach, or at home on the throne)
+function castStart(d) {
+  cast = L.castFrom(d.cast);
+  const g = home().g;
+  for (const id in cast) {
+    const s = cast[id], n = addNpc(id);
+    if (s.at === 'home') {
+      let k = s.hut;
+      if (!k || L.groundOf(g, k.c, k.r) !== 'grass' || L.isSolid(g, k.c, k.r)) k = s.hut = findHutSpot();
+      if (k) { addHut(id, k, false); sitDown(n); continue; }
+      s.at = 'quest'; // nowhere for a hut (shouldn't happen): back to asking
+    }
+    let k = s.spot;
+    if (!k || L.groundOf(g, k.c, k.r) !== 'sand' || !L.walkTile(g, k.c, k.r)) k = s.spot = findArriveSpot() || findGuideHome() && L.cellAt(g, findGuideHome().x, findGuideHome().z);
+    const p = L.center(g, k.c, k.r); placeNpc(n, p.x, p.z, 0);
+    n.mark = n.mark || castMark(); n.life = { t: 3 };
+  }
+}
+
 // lying facedown, then pushing up onto your feet
 function wakeLean() {
   if (intro.step !== 'wake') return null;
@@ -5867,13 +6418,13 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepMobs(dt, now / 1000); stepMobSay(dt); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows(); stepLights(now / 1000);
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepMobs(dt, now / 1000); stepMobSay(dt); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepCast(dt); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows(); stepLights(now / 1000);
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
   renderer.render(scene, camera);
 }
-window.__ui = { PLIGHTS, get lightSrc() { return lightSrc; }, stepLights, intro, gd, besideYou, GUIDE_TURN, get talk() { return talk; }, nextTalk, wakeUp, introAct, nearGuide, findWakeSpot, get jobFelled() { return jobFelled; }, hasPhone, openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
+window.__ui = { npcs, npcOf, get cast() { return cast; }, huts, castArrive, chatCast, findHutSpot, findArriveSpot, stepCast, npcGo, makePenguin, CAST_WAIT, get castNews() { return castNews; }, set castOff(v) { castOff = v; }, set castRand(f) { castRand = f || Math.random; }, PLIGHTS, get lightSrc() { return lightSrc; }, stepLights, intro, gd, besideYou, GUIDE_TURN, get talk() { return talk; }, nextTalk, wakeUp, introAct, nearGuide, findWakeSpot, get jobFelled() { return jobFelled; }, hasPhone, openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
   actor, trees, rocks, drops, swing, islands, boat, clock, bar, kit, benches, placed, build, doAction, L, doll, crabs, health,
   tossTo, tossKind, groundPoint, seaLost, screenOf, camera, get tosses() { return tosses; }, say,
   uni, blooms, streaks, callUni, mountUni, dismountUni, startMeet, nearBloom, placeUni, leapHere, get nameOpen() { return nameOpen; }, ISLAND_Z, CAM_RIDE,

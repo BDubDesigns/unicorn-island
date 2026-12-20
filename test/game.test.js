@@ -17,7 +17,8 @@ const key=(k,down)=>w.dispatchEvent(new w.KeyboardEvent(down?'keydown':'keyup',{
 const tap=()=>{key(' ',true);key(' ',false);};
 const G=()=>ui.islands[A.isl].g;
 frame(2);ui.crabPause=true;ui.bogOff=true;ui.hitRand=()=>1; // no big pinches here (toy 14 tests those); crabs get their own section below; Bogdogs have toy 12
-ui.newsOff=true; // sunrise news (shells, saplings, glimmer rocks) gets its own section at the end
+ui.newsOff=true;ui.castOff=true; // castaways (toy 15) have their own test
+// sunrise news (shells, saplings, glimmer rocks) gets its own section at the end
 ui.flintOff=true; // flint (toy 10) gets its own test
 ui.uni.meetT=-1e9; // your unicorn comes to say hi in its own section (19), at the end
 // steer with WASD toward a point, straight line
