@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unicorn Island</title>
-<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, fend off grumpy Bogdogs, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound and start over, and a cute in-game phone holds daily tasks and long goals with stamps that pay Horseshoes. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
+<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, fend off grumpy Bogdogs, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound, start over and a bestiary of the creatures you meet, and a cute in-game phone holds daily tasks and long goals with stamps that pay Horseshoes. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -180,6 +180,35 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .big:active{transform:translateY(3px) scale(1.03,.94);box-shadow:0 1px 0 var(--ink)}
 #pconfirm p{margin:4px 6px 2px;font-size:17px;line-height:1.35}
 #pconfirm.hide,#pmain.hide{display:none}
+/* toy 13: the bestiary, inside the pause sheet */
+#pbest.hide{display:none}
+#pbest{max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px);overflow-y:auto;padding:2px 2px 0}
+#dexpick{display:flex;gap:8px;flex-wrap:wrap;margin:0 2px 8px}
+.dexchip{position:relative;min-height:44px;padding:4px 16px;border:3px solid var(--ink);border-radius:16px 19px 15px 20px/19px 15px 20px 16px;background:#fff;box-shadow:0 3px 0 var(--ink);font:700 17px Fredoka,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.dexchip:nth-child(2n){rotate:-1deg}
+.dexchip.unmet{background:#6a4a70;color:var(--cream);letter-spacing:2px}
+.dexchip.on{outline:3px solid var(--accent);outline-offset:2px}
+.dexchip.fresh::after{content:'';position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:2.5px solid var(--ink)}
+.dexchip:active{transform:translateY(3px) scale(1.05,.92);box-shadow:0 1px 0 var(--ink)}
+#dexbox{position:relative;height:170px;border:3px solid var(--ink);border-radius:18px 21px 17px 22px/21px 17px 22px 18px;box-shadow:0 4px 0 var(--ink);background:radial-gradient(ellipse 34% 11% at 50% 80%,rgba(74,40,80,.16) 0 70%,transparent 100%),linear-gradient(var(--sky),var(--dt,#fff));overflow:hidden;rotate:-.5deg}
+#dexbox.unmet{background:radial-gradient(ellipse 34% 11% at 50% 80%,rgba(74,40,80,.22) 0 70%,transparent 100%),linear-gradient(var(--lilac),#f5effc)}
+#dexcv{display:block;width:100%;height:100%}
+#dexq{position:absolute;right:14px;top:6px;font:700 44px Fredoka,system-ui,sans-serif;color:var(--ink);opacity:.55;rotate:8deg}
+#dexq.hide{display:none}
+.dexhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 4px 0}
+.dexhead b{font-size:24px}
+.dexhead small{font-size:14px;font-weight:600;opacity:.75}
+#dexds{margin:2px 4px 6px;font-size:16px;line-height:1.3;font-style:italic}
+.dexfact{display:flex;gap:8px;margin:4px 4px 0;font-size:14px;line-height:1.3}
+.dexfact b{flex:none;width:76px}
+#dexcounts{display:flex;gap:8px;margin:10px 2px 0}
+#dexcounts.hide{display:none}
+#dexcounts span{flex:1;text-align:center;padding:4px 8px;border:2.5px solid var(--ink);border-radius:14px 17px 13px 18px/17px 13px 18px 14px;background:var(--butter);font-weight:600;font-size:15px}
+#dexcounts span:nth-child(2){background:var(--mint);rotate:.8deg}
+#dexcounts b{font-size:18px;margin-left:3px}
+.prow .nb{flex:none;font-style:normal;font:700 13px Fredoka,system-ui,sans-serif;color:#fff;background:var(--accent);border:2.5px solid var(--ink);border-radius:10px;padding:1px 8px;rotate:-6deg}
+.prow .nb.hide{display:none}
+@media (prefers-reduced-motion:reduce){#menub i{animation:none}}
 /* hit progress: little pips over what you're chopping, mining or bonking */
 #pips{position:fixed;left:0;top:0;transform:translate(-50%,-100%);display:none;gap:4px;padding:4px 6px;background:var(--cream);border:2.5px solid var(--ink);border-radius:12px 14px 11px 15px/14px 11px 15px 12px;box-shadow:0 3px 0 var(--ink);pointer-events:none;transition:opacity .25s}
 #pips.on{display:flex}
@@ -237,9 +266,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #phoneb.hide,#hsp.hide{display:none}
 #phoneb.bump{animation:jelly .45s}
 #phoneb:active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 1px 0 var(--ink)}
-#phoneb i,.app i{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:12px;background:var(--accent);border:2.5px solid var(--ink);color:#fff;font:700 13px/17px Fredoka,system-ui,sans-serif;font-style:normal;text-align:center}
-#phoneb i.hide,.app i.hide{display:none}
-#phoneb i{animation:dotpulse 1.6s ease-in-out infinite}
+#phoneb i,#menub i,.app i{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:12px;background:var(--accent);border:2.5px solid var(--ink);color:#fff;font:700 13px/17px Fredoka,system-ui,sans-serif;font-style:normal;text-align:center}
+#phoneb i.hide,#menub i.hide,.app i.hide{display:none}
+#phoneb i,#menub i{animation:dotpulse 1.6s ease-in-out infinite}
 @keyframes dotpulse{50%{transform:scale(1.18)}}
 #hsp{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 62px);right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:3px;padding:2px 10px 2px 5px;background:var(--cream);border:2.5px solid var(--ink);border-radius:14px 17px 13px 18px/17px 13px 18px 14px;box-shadow:0 3px 0 var(--ink);font:700 16px Fredoka,system-ui,sans-serif;color:var(--ink);pointer-events:none;rotate:-.8deg}
 #hsp svg{width:24px;height:24px}
@@ -347,7 +376,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <button id="buildb" class="hide" data-ui aria-label="Build"><svg id="bico" viewBox="0 0 54 54" aria-hidden="true"></svg><span id="blab">Build</span></button>
 <div id="bar" data-ui role="toolbar" aria-label="Your bar"></div>
 <div id="hearts" role="img" aria-label="Hearts"></div>
-<button id="menub" data-ui aria-label="Menu"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="13" y="11" width="10" height="32" rx="4" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/><rect x="31" y="11" width="10" height="32" rx="4" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/></svg><span>Menu</span></button>
+<button id="menub" data-ui aria-label="Menu"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="13" y="11" width="10" height="32" rx="4" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/><rect x="31" y="11" width="10" height="32" rx="4" fill="#ffd9ea" stroke="#4a2850" stroke-width="4"/></svg><span>Menu</span><i id="mdot" class="hide">0</i></button>
 <button id="phoneb" data-ui aria-label="Phone"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="14" y="5" width="26" height="44" rx="8" fill="#e9ddff" stroke="#4a2850" stroke-width="4"/><rect x="18.5" y="12" width="17" height="24" rx="4" fill="#cfe9ff" stroke="#4a2850" stroke-width="2.5"/><path d="M27 29 C22 25 22 20 25 19.5 C26.2 19.3 27 20.3 27 21 C27 20.3 27.8 19.3 29 19.5 C32 20 32 25 27 29 Z" fill="#ff4f9a" stroke="#4a2850" stroke-width="1.5" stroke-linejoin="round"/><circle cx="27" cy="42" r="2.6" fill="#4a2850"/></svg><span>Phone</span><i id="pdot" class="hide">0</i></button>
 <div id="hsp" aria-label="Horseshoes"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M14 10 V26 A13 13 0 0 0 40 26 V10" fill="none" stroke="#4a2850" stroke-width="14" stroke-linecap="round"/><path d="M14 10 V26 A13 13 0 0 0 40 26 V10" fill="none" stroke="#ffc93d" stroke-width="7.5" stroke-linecap="round"/><circle cx="14" cy="17" r="1.7" fill="#4a2850"/><circle cx="15.5" cy="28" r="1.7" fill="#4a2850"/><circle cx="40" cy="17" r="1.7" fill="#4a2850"/><circle cx="38.5" cy="28" r="1.7" fill="#4a2850"/></svg><b id="hsn">0</b></div>
 <div id="phone" class="hide" data-ui role="dialog" aria-label="Phone"><span class="notch"></span><button id="phx" aria-label="Close phone">&times;</button>
@@ -361,11 +390,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div class="pview hide" id="pvtasks"><div class="ph-head"><button class="back" aria-label="Back"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 L6 11 L14 18" fill="none" stroke="#4a2850" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h3>Daily tasks</h3></div><div class="bonus" id="pbonus"></div><div class="plist" id="ptasks"></div><div class="pfoot">Finish one and a new one takes its place</div></div>
 <div class="pview hide" id="pvgoals"><div class="ph-head"><button class="back" aria-label="Back"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 L6 11 L14 18" fill="none" stroke="#4a2850" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h3>Goals</h3></div><div class="plist" id="pgoalsl"></div><div class="pfoot">Every stamp pays Horseshoes</div></div>
 </div><button id="phomeb" aria-label="Home screen"></button></div>
-<div id="pause" class="sheet hide" data-ui role="dialog" aria-label="Paused"><header><h2>Paused</h2><button class="x" id="pausex" aria-label="Close">&times;</button></header>
+<div id="pause" class="sheet hide" data-ui role="dialog" aria-label="Paused"><header><h2 id="ptitle">Paused</h2><button class="x" id="pausex" aria-label="Close">&times;</button></header>
 <div id="pmain"><button class="prow" id="psound" role="switch" aria-checked="true"><span>Sound<small>Chops, clinks and neighs</small></span><span class="tog on" id="ptog"></span></button>
+<button class="prow" id="pdex"><span>Bestiary<small id="pdexs">Creatures you meet go here</small></span><i id="pdexn" class="nb hide">New</i></button>
 <button class="prow" id="ptips"><span>Show tips again<small>The little how-to bubbles come back once each</small></span></button>
 <button class="prow" id="pnew"><span>Start over<small>A brand new island, from the very start</small></span></button>
 <button class="big" id="pgo">Keep playing</button></div>
+<div id="pbest" class="hide"><div id="dexpick" role="group" aria-label="Creatures"></div><div id="dexbox"><canvas id="dexcv" aria-label="The creature, turning slowly"></canvas><span id="dexq" class="hide">?</span></div><div class="dexhead"><b id="dexnm"></b><small id="dexwhat"></small></div><p id="dexds"></p><div id="dexfacts"></div><div id="dexcounts"><span>Met <b id="dexmet">0</b></span><span>Bonked <b id="dexbonk">0</b></span></div><button class="big soft" id="dexback">Back</button></div>
 <div id="pconfirm" class="hide"><p id="pask">Start a brand new island?</p><button class="big" id="pyes">Yes, start fresh</button><button class="big soft" id="pno">No, keep my island</button></div></div>
 <button id="gearb" data-ui aria-label="Gear"><svg id="gico" viewBox="0 0 54 54" aria-hidden="true"></svg><span>Gear</span></button>
 <div id="craft" class="sheet hide" data-ui role="dialog" aria-label="Workbench"><header><h2>Workbench</h2><button class="x" id="craftx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs" role="tablist"></div><div id="cards"></div><div class="foot" id="craftfoot"></div></div>
@@ -461,7 +492,8 @@ var L = (function () {
     BOG_BACK: 60,    // seconds until a beaten Bogdog is replaced by a new one
     BITE: 1,         // hearts a Bogdog bite takes
     FANG_CHANCE: 0.2, // a Bogdog drops its big fang about 1 time in 5
-    HEAL_BOG: 3      // hearts a bog roast gives back
+    HEAL_BOG: 3,     // hearts a bog roast gives back
+    MEET_TILES: 6    // toy 13: a creature this close counts as met (it goes in your bestiary)
   };
   C.BURN = C.DAY;        // 3 logs burn one game day (Brandon's pick)
   C.BURN_MAX = 3 * C.DAY; // tend it ahead: up to 3 days of logs at once
@@ -1073,7 +1105,111 @@ var L = (function () {
   }
   function placeable(id) { return !!(CATALOG[id] && CATALOG[id].kind === 'place'); }
 
-  /* ---------- Clacker, the beach crab ---------- */
+  /* ---------- toy 13: the creature list ----------
+     Every creature in the game is one entry here: its name and bestiary lines, where it lives, how many are out by
+     day and by night, when it notices you and gives up, how tough it is, what it takes off you, what it drops,
+     what it says, and how it moves (`move`, read by the main script). The main script has one shared runtime for
+     all of them (spawning, roaming, noticing, chasing, biting, bonking, poofing and dropping) plus a look builder
+     per `kind` and a `brain` that says how it moves. A new creature is one entry here plus its look.
+     Room for what's planned (Notion, Animals & riding): bait it likes, taming, colour variants, a night variant
+     (the evil packs), and its list of telegraphed attacks. Nothing reads those yet. */
+  var CREATURES = {
+    crab: {
+      kind: 'crab', name: 'Clacker', what: 'Beach crab', ev: 'crab', brain: 'scuttle',
+      desc: 'Walks sideways, thinks sideways, pinches straight ahead.',
+      where: 'The beach on your home island, never near the dock',
+      island: 0, zone: { rule: 'beach', near: C.CRAB_NEAR, calm: C.CRAB_CALM, onFoot: true },
+      count: { day: C.CRABS, night: C.CRABS },
+      mood: { type: 'warn', warn: C.CRAB_WARN, angry: C.CRAB_ANGRY },
+      hp: C.CRAB_HP, back: C.CRAB_BACK,
+      hurts: { hearts: C.PINCH, kb: 7, sfx: ['pinch', 'ouch'], buzz: [30, 30, 40], shake: 0.45, ouch: true },
+      bonk: { stun: 0.6, cool: 0.8, kb: 5, puffs: 8, spread: 1.1 },
+      move: { WALK: 1.3, CHASE: 3, CLOSE: 1.15, PINCH: 1.7, WIND: 0.45, COOL: 1.4, R: 0.35 },
+      spawn: { spread: true, away: 5, apart: 3, awayAlways: true, jitter: 0, pop: 'grow' },
+      drops: [{ id: 'meat' }, { id: 'shellIntact', chance: C.SHELL_INTACT, or: 'shellCracked' }, { id: 'claw', chance: C.CLAW_CHANCE }],
+      downTip: ['crabDown', 'Crab meat and a shell! A whole shell makes a chest', 4],
+      says: null,
+      // shown in the bestiary: how close to look, and how high its middle sits
+      look: { aim: [0.3, 0.4], pips: 1.3, fade: [0.3, 0.4], shadow: [0.42, 0.4] }, // where bonk stars come from, pips and fade height, blob shadow
+      view: { dist: 2.6, y: 0.32, size: 1 },
+      // later
+      tame: false, bait: [], variants: [], night: null, attacks: []
+    },
+    bog: {
+      kind: 'bog', name: 'Bogdog', what: 'Grumpy swamp wolf', ev: 'bog', brain: 'charger',
+      desc: 'Short legs, short temper, one very proud fang.',
+      where: 'Pebble Rock, never near the dock',
+      island: 1, zone: { rule: 'land', calm: C.BOG_CALM },
+      count: { day: [1, C.BOG_DAY], night: C.BOG_NIGHT, seed: 4111, salt: 7 },
+      mood: { type: 'charge', see: C.BOG_SEE, lose: C.BOG_LOSE },
+      hp: C.BOG_HP, back: C.BOG_BACK,
+      hurts: { hearts: C.BITE, kb: 8, sfx: ['ouch'], buzz: [30, 30, 50], shake: 0.5, always: 'chomp', line: 'bite' },
+      bonk: { stun: 0.55, cool: 0.7, kb: 5.5, puffs: 9, spread: 1.2, sfx: 'yelp' },
+      move: { WALK: 1.1, CHASE: 5.8, DASH: 3, PANT: 1.7, REV: 0.55, CLOSE: 1.05, BITE: 1.55, WIND: 0.38, COOL: 1.1, R: 0.42 },
+      spawn: { spread: false, away: 6, apart: 3, awayAlways: false, jitter: 0.6, pop: 'puff' },
+      drops: [{ id: 'hide' }, { id: 'bogMeat' }, { id: 'fang', chance: C.FANG_CHANCE }],
+      downTip: ['bogDown', 'Raw hide and bog meat! Dry the hide by your campfire to make leather. Cook the meat to heal', 5.5],
+      says: null, // BOG_SAYS, set below
+      look: { aim: [0.45, 0.55], pips: 1.35, fade: [0.5, 0.5], shadow: [0.55, 0.6] },
+      view: { dist: 3.1, y: 0.5, size: 1 },
+      // later (Dec 19 plans): traps and bait, taming one as a pet, colour combos, the red-eyed night packs,
+      // and three telegraphed attacks picked by distance (bite close, spin middle, lunge far)
+      tame: false, bait: [], variants: [], night: null,
+      attacks: [] // planned: { id: 'bite', range: 'close', hearts: 3 }, { id: 'spin', range: 'middle', hearts: 2 }, { id: 'lunge', range: 'far', hearts: 3 }
+    }
+  };
+  var CREATURE_IDS = ['crab', 'bog']; // bestiary order
+  function creature(id) { return CREATURES[id] || null; }
+  // how many are out right now: a number, or [lo, hi] picked by the game day (never the real one)
+  function mobCount(def, day, night) {
+    var n = night ? def.count.night : def.count.day;
+    if (typeof n === 'number') return n;
+    var r = rng(day * (def.count.seed || 4111) + (def.count.salt || 7)); r(); r();
+    return n[1] - Math.floor(r() * (n[1] - n[0] + 1)); // r < 1/2 picks the high count (as toy 12 did)
+  }
+  // how it feels about you, from how many tiles away you are (and how it felt a moment ago)
+  //  warn:   'calm' -> 'warn' within `warn` tiles -> 'angry' within `angry` (Clacker)
+  //  charge: 'calm' -> 'charge' within `see`; once after you, it only gives up past `lose` (Bogdog)
+  function mobMood(def, tiles, was) {
+    var m = def.mood;
+    if (m.type === 'charge') {
+      if (was && was !== 'calm') return tiles <= m.lose ? 'charge' : 'calm';
+      return tiles <= m.see ? 'charge' : 'calm';
+    }
+    return tiles <= m.angry ? 'angry' : tiles <= m.warn ? 'warn' : 'calm';
+  }
+  function newMob(def) { return { hp: def.hp, back: 0 }; }
+  // dmg: how hard you bonk (weaponDmg: paws 1, claw gloves 2). 'hit' | 'down' | 'none'
+  function hitMob(def, s, dmg) {
+    if (s.hp <= 0) return 'none';
+    s.hp = Math.max(0, s.hp - (dmg || 1));
+    if (s.hp <= 0) { s.back = def.back; return 'down'; }
+    return 'hit';
+  }
+  // a beaten one is replaced by a new one a while later: true when it's ready
+  function tickMobBack(def, s, dt) { if (s.hp > 0) return false; s.back -= dt; if (s.back <= 0) { s.hp = def.hp; return true; } return false; }
+  // what it leaves, rule by rule: { id } always; { id, chance } sometimes; { id, chance, or } one or the other
+  function mobDrops(def, rand) {
+    rand = rand || Math.random;
+    var out = [];
+    def.drops.forEach(function (d) {
+      if (d.chance === undefined) out.push({ id: d.id, n: d.n || 1 });
+      else if (d.or) out.push({ id: rand() < d.chance ? d.id : d.or, n: d.n || 1 });
+      else if (rand() < d.chance) out.push({ id: d.id, n: d.n || 1 });
+    });
+    return out;
+  }
+  // the tiles it may walk on its island
+  function mobTiles(def, g) {
+    var z = def.zone, keep = g.marks.D;
+    return z.rule === 'beach' ? beachTiles(g, z.near, keep, z.calm) : bogTiles(g, keep, z.calm);
+  }
+  function mobSay(def, kind, rand) {
+    var says = def.says; if (!says) return '';
+    var l = says[kind] || ['Hmph.']; return l[Math.floor((rand || Math.random)() * l.length) % l.length];
+  }
+
+  /* ---------- Clacker, the beach crab (its entry is CREATURES.crab) ---------- */
   // Tiles a crab may walk: land (not the dock) within `near` tiles of the sea, counting 4-way steps over land,
   // and more than `calm` tiles from every tile in `keep` (the dock).
   function beachTiles(g, near, keep, calm) {
@@ -1096,53 +1232,24 @@ var L = (function () {
     }
     return out;
   }
-  // How a crab feels about you, from how many tiles away you are.
-  function crabMood(tiles) { return tiles <= C.CRAB_ANGRY ? 'angry' : tiles <= C.CRAB_WARN ? 'warn' : 'calm'; }
-  function newCrab() { return { hp: C.CRAB_HP, back: 0 }; }
-  // dmg: how hard you bonk (weaponDmg: paws 1, claw gloves 2)
-  function hitCrab(cr, dmg) {
-    if (cr.hp <= 0) return 'none';
-    cr.hp = Math.max(0, cr.hp - (dmg || 1));
-    if (cr.hp <= 0) { cr.back = C.CRAB_BACK; return 'down'; }
-    return 'hit';
-  }
-  function tickCrabBack(cr, dt) { if (cr.hp > 0) return false; cr.back -= dt; if (cr.back <= 0) { cr.hp = C.CRAB_HP; return true; } return false; }
-  // What a crab leaves: always 1 meat; a shell, whole about 1 in 4 (cracked otherwise); sometimes a claw.
-  function crabDrops(rand) {
-    rand = rand || Math.random;
-    var out = [{ id: 'meat', n: 1 }, { id: rand() < C.SHELL_INTACT ? 'shellIntact' : 'shellCracked', n: 1 }];
-    if (rand() < C.CLAW_CHANCE) out.push({ id: 'claw', n: 1 });
-    return out;
-  }
+  // older names, kept for the tests and anything that still calls them
+  function crabMood(tiles) { return mobMood(CREATURES.crab, tiles); }
+  function newCrab() { return newMob(CREATURES.crab); }
+  function hitCrab(cr, dmg) { return hitMob(CREATURES.crab, cr, dmg); }
+  function tickCrabBack(cr, dt) { return tickMobBack(CREATURES.crab, cr, dt); }
+  // a crab leaves: always 1 meat; a shell, whole about 1 in 4 (cracked otherwise); sometimes a claw
+  function crabDrops(rand) { return mobDrops(CREATURES.crab, rand); }
 
-  /* ---------- toy 12: Bogdog, the grumpy swamp wolf of Pebble Rock ----------
-     One or two by day (picked by the game day, never the real one), more at night. He charges when he sees you
-     a few tiles off, bites for a heart, and huffs to a stop after a short dash (stubby legs). Bonk him 7 times with
-     your paws, or 4 with claw gloves. He can't reach you up on your unicorn, which outruns him easily. */
-  function bogCount(day, night) {
-    if (night) return C.BOG_NIGHT;
-    var r = rng(day * 4111 + 7); r(); r(); return 1 + (r() < 0.5 ? 1 : 0);
-  }
-  // 'calm' -> 'charge' when you come within BOG_SEE tiles; a charging Bogdog only gives up past BOG_LOSE
-  function bogMood(tiles, was) {
-    if (was && was !== 'calm') return tiles <= C.BOG_LOSE ? 'charge' : 'calm';
-    return tiles <= C.BOG_SEE ? 'charge' : 'calm';
-  }
-  function newBog() { return { hp: C.BOG_HP, back: 0 }; }
-  function hitBog(b, dmg) {
-    if (b.hp <= 0) return 'none';
-    b.hp = Math.max(0, b.hp - (dmg || 1));
-    if (b.hp <= 0) { b.back = C.BOG_BACK; return 'down'; }
-    return 'hit';
-  }
-  function tickBogBack(b, dt) { if (b.hp > 0) return false; b.back -= dt; if (b.back <= 0) { b.hp = C.BOG_HP; return true; } return false; }
-  // What a Bogdog leaves: raw hide every time, 1 bog meat, and its fang about 1 in 5
-  function bogDrops(rand) {
-    rand = rand || Math.random;
-    var out = [{ id: 'hide', n: 1 }, { id: 'bogMeat', n: 1 }];
-    if (rand() < C.FANG_CHANCE) out.push({ id: 'fang', n: 1 });
-    return out;
-  }
+  /* ---------- toy 12: Bogdog, the grumpy swamp wolf of Pebble Rock (its entry is CREATURES.bog) ----------
+     One or two by day, more at night. He charges when he sees you a few tiles off, bites for a heart, and huffs
+     to a stop after a short dash (stubby legs). Bonk him 7 times with your paws, or 4 with claw gloves. */
+  function bogCount(day, night) { return mobCount(CREATURES.bog, day, night); }
+  function bogMood(tiles, was) { return mobMood(CREATURES.bog, tiles, was); }
+  function newBog() { return newMob(CREATURES.bog); }
+  function hitBog(b, dmg) { return hitMob(CREATURES.bog, b, dmg); }
+  function tickBogBack(b, dt) { return tickMobBack(CREATURES.bog, b, dt); }
+  // raw hide every time, 1 bog meat, and his fang about 1 in 5
+  function bogDrops(rand) { return mobDrops(CREATURES.bog, rand); }
   // Tiles a Bogdog may walk on a mining island: any land but the dock, more than `calm` tiles from the dock
   function bogTiles(g, keep, calm) {
     var out = [], c, r, i;
@@ -1163,7 +1270,58 @@ var L = (function () {
     down: ['I\'ve made a huge mistake.', 'Worth it.', 'Tell my mom...', 'Rude!'],
     bite: ['CHOMP!', 'Nom.', 'Gotcha!']
   };
-  function bogSay(kind, rand) { var l = BOG_SAYS[kind] || ['Hmph.']; return l[Math.floor((rand || Math.random)() * l.length) % l.length]; }
+  CREATURES.bog.says = BOG_SAYS;
+  function bogSay(kind, rand) { return mobSay(CREATURES.bog, kind, rand); }
+
+  /* ---------- toy 13: the bestiary ----------
+     Saved as dex: { crab: { met, bonked, seen } }. met counts each one you've come close to (a new one after a
+     poof counts again), bonked counts each one you beat, seen is false until you've looked at it in the bestiary. */
+  function newDex() { return {}; }
+  function dexOf(dex, id) { return dex[id] || (dex[id] = { met: 0, bonked: 0, seen: false }); }
+  function dexKnown(dex, id) { return !!(dex[id] && (dex[id].met > 0 || dex[id].bonked > 0)); }
+  // true the very first time you meet one of this kind
+  function dexMeet(dex, id) { var e = dexOf(dex, id), first = !dexKnown(dex, id); e.met++; return first; }
+  function dexBonk(dex, id) { var e = dexOf(dex, id); if (!e.met) e.met = 1; e.bonked++; }
+  function dexNew(dex) { return CREATURE_IDS.filter(function (id) { return dexKnown(dex, id) && !dex[id].seen; }).length; }
+  function dexCount(dex) { return CREATURE_IDS.filter(function (id) { return dexKnown(dex, id); }).length; }
+  // from a save. A save from before toy 13 has none: what you've already bonked (your goal counts) is met
+  function dexFrom(d, quests) {
+    var out = {};
+    if (d && typeof d === 'object') {
+      CREATURE_IDS.forEach(function (id) {
+        var e = d[id]; if (!e || typeof e !== 'object') return;
+        out[id] = { met: Math.max(0, +e.met | 0), bonked: Math.max(0, +e.bonked | 0), seen: !!e.seen };
+      });
+      return out;
+    }
+    var c = (quests && quests.counts) || {};
+    CREATURE_IDS.forEach(function (id) { var n = Math.max(0, +c[CREATURES[id].ev] | 0); if (n) out[id] = { met: n, bonked: n, seen: false }; });
+    return out;
+  }
+  function dexSave(dex) { var o = {}; for (var k in dex) o[k] = { met: dex[k].met, bonked: dex[k].bonked, seen: !!dex[k].seen }; return o; }
+  function oddsText(ch) {
+    if (ch >= 0.99) return 'always';
+    if (ch >= 0.45) return 'often';
+    return 'about 1 in ' + Math.round(1 / ch);
+  }
+  // what the bestiary shows for one creature. An unmet one is a shadow with ???
+  function dexView(dex, id) {
+    var def = CREATURES[id], e = dex[id] || { met: 0, bonked: 0 }, known = dexKnown(dex, id);
+    if (!def) return null;
+    if (!known) return { id: id, known: false, name: '???', what: 'Not met yet', desc: 'Keep exploring. Something lives out there.', facts: [], met: 0, bonked: 0 };
+    var nm = function (x) { return (ITEMS[x] && ITEMS[x].name) || x; };
+    var drops = def.drops.map(function (d) {
+      if (d.chance === undefined) return nm(d.id) + ' (always)';
+      if (d.or) return nm(d.id) + ' (' + oddsText(d.chance) + ') or ' + nm(d.or);
+      return nm(d.id) + ' (' + oddsText(d.chance) + ')';
+    });
+    var day = def.count.day, night = def.count.night;
+    var dayTxt = typeof day === 'number' ? String(day) : day[0] + ' or ' + day[1];
+    var when = dayTxt === String(night) ? dayTxt + ', day and night' : dayTxt + ' by day, ' + night + ' at night';
+    return { id: id, known: true, name: def.name, what: def.what, desc: def.desc, met: e.met, bonked: e.bonked,
+      facts: [{ k: 'Lives', v: def.where }, { k: 'How many', v: when }, { k: 'Drops', v: drops.join(', ') },
+        { k: 'Tame', v: def.tame ? 'Yes' : 'Not yet' }] };
+  }
 
   /* ---------- each sunrise, a little is new on the home island ----------
      All from the game day (the same day always gives the same picks), never the real date.
@@ -1387,6 +1545,8 @@ var L = (function () {
     roomFor: roomFor, addTo: addTo, takeFrom: takeFrom, moveSlot: moveSlot, quickStack: quickStack,
     beachTiles: beachTiles, crabMood: crabMood, newCrab: newCrab, hitCrab: hitCrab, tickCrabBack: tickCrabBack, crabDrops: crabDrops,
     bogCount: bogCount, bogMood: bogMood, newBog: newBog, hitBog: hitBog, tickBogBack: tickBogBack, bogDrops: bogDrops, bogTiles: bogTiles, BOG_SAYS: BOG_SAYS, bogSay: bogSay,
+    CREATURES: CREATURES, CREATURE_IDS: CREATURE_IDS, creature: creature, mobCount: mobCount, mobMood: mobMood, newMob: newMob, hitMob: hitMob, tickMobBack: tickMobBack, mobDrops: mobDrops, mobTiles: mobTiles, mobSay: mobSay,
+    newDex: newDex, dexMeet: dexMeet, dexBonk: dexBonk, dexKnown: dexKnown, dexNew: dexNew, dexCount: dexCount, dexFrom: dexFrom, dexSave: dexSave, dexView: dexView, oddsText: oddsText,
     frontCell: frontCell, placeCheck: placeCheck, links: links,
     newRock: newRock, hitRock: hitRock, refillRock: refillRock, newClock: newClock, tickClock: tickClock, rng: rng, rockSpots: rockSpots,
     ease: ease, angTo: angTo,
@@ -1883,13 +2043,24 @@ function layoutPebble(day) {
   });
 }
 
-/* ---------------- Clacker, the beach crab ----------------
-   Crabs scuttle sideways along the beach of the home island (within 3 tiles of the sea, never near the dock).
-   At 3 tiles they raise their claws and clack. Within 2 they come at you and pinch, which only bumps you back.
-   Three bonks and a crab poofs into crab meat, a shell (whole about 1 in 4) and sometimes a claw. */
-const crabs = [];
-function makeCrab(isl) {
-  const root = new THREE.Group(); scene.add(root);
+/* ---------------- toy 13: creatures ----------------
+   Every creature comes from L.CREATURES (the logic script): one entry each. This is the one runtime they share:
+   spawning (how many are out by day and night, popping in away from you), roaming their patch, noticing you,
+   chasing, hurting you, getting bonked, poofing and dropping things, their speech bubble, and the bestiary count.
+   What differs is a look builder per kind (MOB_LOOK) and a brain per way of moving (BRAIN): Clacker scuttles
+   sideways and pinches; Bogdog revs, dashes, bites and pants. A new creature is one entry plus its look (and a
+   brain, if none of these fit). `crabs` and `bogs` are the same objects as `mobs`, by kind. */
+const mobs = [], MOB_LIST = {};
+L.CREATURE_IDS.forEach(id => { MOB_LIST[L.CREATURES[id].kind] = []; });
+const crabs = MOB_LIST.crab, bogs = MOB_LIST.bog;
+let crabPause = false;               // tests only: every creature holds still
+const mobOff = {}, mobRand = {};     // tests: mobOff.bog hides every Bogdog; mobRand.crab picks the drops
+const CRAB = L.CREATURES.crab.move, BOG = L.CREATURES.bog.move;
+const mobKey = (c, r) => c + ',' + r;
+
+/* ---- looks ---- */
+// Clacker the beach crab: a round coral shell, eyes on stalks, six legs and two big claws
+function lookCrab(root) {
   const body = new THREE.Group(); body.scale.setScalar(1.15); root.add(body);
   const shell = mesh(new THREE.SphereGeometry(0.34, 16, 10), P.crab, { line: 0.06 }); shell.scale.set(1.25, 0.62, 0.95); shell.position.y = 0.3; body.add(shell);
   const belly = mesh(new THREE.SphereGeometry(0.3, 12, 8), P.crabBelly, { cast: false }); belly.scale.set(1.18, 0.42, 0.85); belly.position.y = 0.22; body.add(belly);
@@ -1918,192 +2089,12 @@ function makeCrab(isl) {
     const lo = mesh(new THREE.SphereGeometry(0.07, 10, 6), P.crab2, { line: 0.1 }); lo.scale.set(0.85, 0.5, 1.4); lo.position.set(0, -0.02, 0.08); jaw.add(lo);
     return { pv, hand, jaw, sd };
   });
-  return { kind: 'crab', root, body, eyes, legs, claws, isl, x: 0, z: 0, cell: null, s: L.newCrab(), yaw: 0, mood: 'calm',
-    goal: null, rest: 1 + Math.random() * 2, step: 0, moving: 0, squash: 0, stun: 0, cool: 0, wind: 0, clackT: 0, clackEvery: 0, kb: null, raise: 0 };
+  return { body, eyes, legs, claws };
 }
-const crabKey = (c, r) => c + ',' + r;
-function crabSpot(I, awayFrom) {
-  const open = I.crabZone.filter(k => !L.isSolid(I.g, k.c, k.r) && !placedAt(I.idx, k.c, k.r));
-  const far = awayFrom ? open.filter(k => { const p = L.center(I.g, k.c, k.r); return Math.hypot(p.x - awayFrom.x, p.z - awayFrom.z) > 5 * T && !crabs.some(o => o.s.hp > 0 && Math.hypot(o.x - p.x, o.z - p.z) < 3 * T); }) : open;
-  const list = far.length ? far : open;
-  return list[Math.floor(Math.random() * list.length)];
-}
-function putCrab(cr, k) {
-  const g = islands[cr.isl].g, p = L.center(g, k.c, k.r);
-  cr.x = p.x; cr.z = p.z; cr.yaw = Math.random() * Math.PI * 2; cr.goal = null; cr.mood = 'calm'; cr.kb = null; cr.wind = 0; cr.stun = 0;
-  cr.root.visible = true; cr.root.position.set(cr.x, L.heightAt(g, cr.x, cr.z) || 0.5, cr.z); cr.grow = 0;
-}
-function setupCrabs() {
-  const I = islands[0];
-  I.idx = 0; I.crabZone = L.beachTiles(I.g, C.CRAB_NEAR, I.g.marks.D, C.CRAB_CALM).filter(k => I.onFoot(k.c, k.r)); // never across the river
-  I.crabSet = new Set(I.crabZone.map(k => crabKey(k.c, k.r)));
-  // spread the first crabs out round the island
-  const zone = I.crabZone.slice().sort((a, b) => Math.atan2(a.r - I.g.h / 2, a.c - I.g.w / 2) - Math.atan2(b.r - I.g.h / 2, b.c - I.g.w / 2));
-  for (let i = 0; i < C.CRABS; i++) {
-    const cr = makeCrab(0); crabs.push(cr);
-    let k = zone[Math.floor((i + 0.5) / C.CRABS * zone.length)];
-    for (let j = 0; j < zone.length && L.isSolid(I.g, k.c, k.r); j++) k = zone[(zone.indexOf(k) + 1) % zone.length];
-    putCrab(cr, k); cr.grow = 1;
-  }
-}
-
-let crabPause = false, crabRand = Math.random;
-const CRAB = { WALK: 1.3, CHASE: 3, CLOSE: 1.15, PINCH: 1.7, WIND: 0.45, COOL: 1.4, R: 0.35 };
-const inZone = (cr, x, z) => { const I = islands[cr.isl], k = L.cellAt(I.g, x, z); return I.crabSet.has(crabKey(k.c, k.r)) && !L.isSolid(I.g, k.c, k.r); };
-// step a crab toward (x,z), but never off its beach
-function crabMove(cr, vx, vz, dt) {
-  const g = islands[cr.isl].g, m = L.move(g, cr.x, cr.z, cr.x + vx * dt, cr.z + vz * dt, CRAB.R);
-  if (inZone(cr, m[0], m[1])) { cr.x = m[0]; cr.z = m[1]; return true; }
-  if (inZone(cr, m[0], cr.z)) { cr.x = m[0]; return true; }
-  if (inZone(cr, cr.x, m[1])) { cr.z = m[1]; return true; }
-  return false;
-}
-// when the straight line is blocked, follow the beach: the next tile on the shortest beach path toward (x,z)
-function beachStep(cr, x, z) {
-  const I = islands[cr.isl], g = I.g, from = L.cellAt(g, cr.x, cr.z), to = L.cellAt(g, x, z);
-  const ok = k => I.crabSet.has(crabKey(k.c, k.r)) && !L.isSolid(g, k.c, k.r);
-  let goal = null, best = 1e9;
-  for (const k of I.crabZone) { if (!ok(k)) continue; const d = Math.abs(k.c - to.c) + Math.abs(k.r - to.r); if (d < best) { best = d; goal = k; } }
-  if (!goal || (goal.c === from.c && goal.r === from.r)) return null;
-  const prev = new Map([[crabKey(from.c, from.r), null]]), q = [from];
-  while (q.length) {
-    const k = q.shift();
-    if (k.c === goal.c && k.r === goal.r) {
-      let at = k, back = prev.get(crabKey(at.c, at.r));
-      while (back && !(back.c === from.c && back.r === from.r)) { at = back; back = prev.get(crabKey(at.c, at.r)); }
-      return L.center(g, at.c, at.r);
-    }
-    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const n = { c: k.c + dc, r: k.r + dr }, key = crabKey(n.c, n.r);
-      if (prev.has(key) || !ok(n)) continue; prev.set(key, k); q.push(n);
-    }
-  }
-  return null;
-}
-function wanderGoal(cr) {
-  const I = islands[cr.isl], here = L.cellAt(I.g, cr.x, cr.z);
-  const near = I.crabZone.filter(k => Math.abs(k.c - here.c) + Math.abs(k.r - here.r) <= 3 && !L.isSolid(I.g, k.c, k.r) && !(k.c === here.c && k.r === here.r));
-  if (!near.length) return null;
-  const k = near[Math.floor(Math.random() * near.length)], p = L.center(I.g, k.c, k.r);
-  return { x: p.x + (Math.random() - 0.5) * T * 0.6, z: p.z + (Math.random() - 0.5) * T * 0.6 };
-}
-function pinch(cr, dx, dz, d) {
-  const res = L.hurt(health, C.PINCH);
-  if (res === 'safe') return; // just hit: a moment's grace before the next one counts
-  Sfx.pinch(); Sfx.ouch(); buzz([30, 30, 40]); shake = Math.min(1, shake + 0.45);
-  actor.kb = { vx: dx / d * 7, vz: dz / d * 7, t: 0.25 };
-  cr.squash = 0.6; hurtFlash = 1;
-  popText('Ouch!', new THREE.Vector3(actor.pos.x, actor.pos.y + 1.8, actor.pos.z), false);
-  renderHearts(health.hp); shakeEl(heartsEl);
-  if (res === 'ko') { faint(); return; }
-  if (!tellOnce('pinch', 'Ouch! A pinch takes a heart. Bonk back, or walk away and your hearts come back', 4.5) && health.hp <= 2)
-    tellOnce('low', 'Low on hearts! Step away from the beach for a bit and they come back', 4);
-}
-function bonkCrab(cr) {
-  const dmg = L.weaponDmg(kit), res = L.hitCrab(cr.s, dmg); if (res === 'none') { L.cancelQueue(swing); return; }
-  const dx = cr.x - actor.pos.x, dz = cr.z - actor.pos.z, d = Math.hypot(dx, dz) || 1;
-  const p = hitPoint(cr);
-  Sfx.bonk(dmg > 1, L.hitProg(C.CRAB_HP - cr.s.hp, C.CRAB_HP)); buzz(dmg > 1 ? [20, 20, 20] : 18);
-  showPips(cr, C.CRAB_HP - cr.s.hp, C.CRAB_HP, res === 'down'); shake = Math.min(1, shake + (dmg > 1 ? 0.35 : 0.25));
-  cr.squash = 1; cr.stun = 0.6; cr.wind = 0; cr.cool = Math.max(cr.cool, 0.8); cr.kb = { vx: dx / d * 5, vz: dz / d * 5, t: 0.18 };
-  for (let i = 0; i < 5 * dmg; i++) spawn('star', p.x, p.y + 0.2, p.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.5);
-  if (res === 'down') popText('Bonk!', new THREE.Vector3(cr.x, cr.root.position.y + 1.2, cr.z), true);
-  if (res === 'down') { L.cancelQueue(swing); crabGone(cr); }
-}
-function crabGone(cr) {
-  const y = cr.root.position.y;
-  Sfx.poof(); buzz([12, 30, 20]);
-  for (let i = 0; i < 8; i++) spawn('puff', cr.x + (Math.random() - 0.5) * 1.1, y + 0.3, cr.z + (Math.random() - 0.5) * 1.1, (Math.random() - 0.5), 0.8, (Math.random() - 0.5), 0.8);
-  cr.root.visible = false; cr.kb = null; cr.mood = 'calm';
-  const dx = actor.pos.x - cr.x, dz = actor.pos.z - cr.z, base = Math.atan2(dz, dx);
-  L.crabDrops(crabRand).forEach((dr, i, all) => {
-    const a = base + (i - (all.length - 1) / 2) * 0.7 + (Math.random() - 0.5) * 0.3, v = 1.4 + Math.random() * 0.6;
-    for (let n = 0; n < dr.n; n++) spawnDrop(dr.id, cr.x, y + 0.5, cr.z, Math.cos(a) * v, 4.2 + Math.random(), Math.sin(a) * v, cr.isl);
-  });
-  tellOnce('crabDown', 'Crab meat and a shell! A whole shell makes a chest', 4);
-  quest('crab');
-}
-function stepCrabs(dt, tt) {
-  for (const cr of crabs) {
-    const I = islands[cr.isl], g = I.g;
-    if (cr.s.hp <= 0) {
-      if (L.tickCrabBack(cr.s, dt)) { const k = crabSpot(I, actor.pos); if (k) putCrab(cr, k); else { cr.s.hp = 0; cr.s.back = 5; } }
-      continue;
-    }
-    if (crabPause) continue; // tests only: crabs hold still
-    cr.grow = Math.min(1, (cr.grow || 0) + dt * 2.5);
-    { const k = L.cellAt(g, cr.x, cr.z); if (L.isSolid(g, k.c, k.r)) { const n = crabSpot(I, null); if (n) putCrab(cr, n); } } // something got built on it
-    const awake = !crabPause && !menuOpen && !koOn() && !talkOn() && intro.step !== 'wake' && actor.isl === cr.isl && actor.mode === 'walk';
-    const dx = actor.pos.x - cr.x, dz = actor.pos.z - cr.z, dist = Math.hypot(dx, dz) || 0.01;
-    const was = cr.mood;
-    cr.mood = awake ? L.crabMood(dist / T) : 'calm';
-    cr.cool = Math.max(0, cr.cool - dt); cr.clackT += dt;
-    let mv = 0;
-    if (cr.kb) { crabMove(cr, cr.kb.vx, cr.kb.vz, dt); cr.kb.t -= dt; if (cr.kb.t <= 0) cr.kb = null; }
-    if (cr.stun > 0) { cr.stun -= dt; cr.wind = 0; }
-    else if (cr.mood === 'calm') {
-      cr.wind = 0;
-      if (cr.rest > 0) cr.rest -= dt;
-      else {
-        if (!cr.goal) cr.goal = wanderGoal(cr);
-        const gx = cr.goal ? cr.goal.x - cr.x : 0, gz = cr.goal ? cr.goal.z - cr.z : 0, gd = Math.hypot(gx, gz);
-        if (!cr.goal || gd < 0.15 || !crabMove(cr, gx / gd * CRAB.WALK, gz / gd * CRAB.WALK, dt)) { cr.goal = null; cr.rest = 1 + Math.random() * 2.5; }
-        else { mv = 1; cr.yaw = L.angTo(cr.yaw, Math.atan2(gx, gz) + Math.PI / 2, dt * 6); } // crabs walk sideways
-      }
-    } else {
-      cr.goal = null; cr.rest = 0.6;
-      cr.yaw = L.angTo(cr.yaw, Math.atan2(dx, dz), dt * 10);
-      if (was === 'calm') { popText('!', new THREE.Vector3(cr.x, cr.root.position.y + 1.1, cr.z), true); cr.clackEvery = 0; }
-      if (cr.mood === 'warn') {
-        tellOnce('crab', 'A crab! It clacks when you come close and pinches if you get closer. ' + (touchy ? 'Tap' : 'Press Space') + ' to bonk it', 5);
-        cr.wind = 0;
-      } else { // angry: scuttle in and pinch
-        if (dist > CRAB.CLOSE && cr.wind <= 0) {
-          if (crabMove(cr, dx / dist * CRAB.CHASE, dz / dist * CRAB.CHASE, dt)) mv = 1;
-          else { const n = beachStep(cr, actor.pos.x, actor.pos.z); if (n) { const nx = n.x - cr.x, nz = n.z - cr.z, nd = Math.hypot(nx, nz) || 1; if (crabMove(cr, nx / nd * CRAB.CHASE, nz / nd * CRAB.CHASE, dt)) mv = 1; } }
-        }
-        if (cr.wind > 0) {
-          cr.wind -= dt;
-          if (cr.wind <= 0) { cr.cool = CRAB.COOL; if (dist < CRAB.PINCH) pinch(cr, dx, dz, dist); }
-        } else if (cr.cool <= 0 && dist < CRAB.PINCH) { cr.wind = CRAB.WIND; Sfx.clack(1.2); cr.clackT = 0; }
-      }
-      cr.clackEvery -= dt;
-      if (cr.clackEvery <= 0 && cr.wind <= 0) { Sfx.clack(cr.mood === 'angry' ? 1 : 0.7); cr.clackT = 0; cr.clackEvery = cr.mood === 'angry' ? 0.5 : 0.8; }
-    }
-    // look
-    cr.moving += (mv - cr.moving) * Math.min(1, dt * 10);
-    const up = cr.mood === 'calm' ? 0 : cr.wind > 0 ? 1.4 : 1;
-    cr.raise += (up - cr.raise) * Math.min(1, dt * 10);
-    cr.squash = Math.max(0, cr.squash - dt * 3);
-    const q = Math.sin(cr.squash * Math.PI * 2) * 0.2 * cr.squash, sc = Math.max(0.01, cr.grow < 1 ? cr.grow * (1 + Math.sin(cr.grow * Math.PI) * 0.25) : 1);
-    cr.root.scale.set(sc * (1 + q), sc * (1 - q), sc * (1 + q));
-    const gy = L.heightAt(g, cr.x, cr.z) || L.HEIGHT.sand || 0.5;
-    cr.root.position.set(cr.x, gy + Math.abs(Math.sin(tt * 14)) * 0.04 * cr.moving + (cr.stun > 0 ? Math.sin(cr.stun / 0.6 * Math.PI) * 0.25 : 0), cr.z);
-    cr.root.rotation.y = cr.yaw;
-    cr.body.rotation.z = Math.sin(tt * 14) * 0.05 * cr.moving;
-    cr.legs.forEach(l => { l.pv.rotation.x = Math.sin(tt * 16 + l.ph) * 0.45 * cr.moving; l.pv.rotation.z = l.sd * Math.max(0, Math.sin(tt * 16 + l.ph)) * 0.25 * cr.moving; });
-    const snap = Math.min(1, cr.clackT * 7);
-    cr.claws.forEach(c => {
-      c.pv.rotation.x = -cr.raise * 0.75 + Math.sin(tt * 3 + c.sd) * 0.05;
-      c.pv.rotation.z = -c.sd * cr.raise * 0.25;
-      c.jaw.rotation.x = (0.15 + cr.raise * 0.35) * snap;
-    });
-    cr.eyes.forEach((e, i) => { e.rotation.z = (i ? -1 : 1) * (0.12 + cr.raise * 0.15); e.scale.y = cr.stun > 0 ? 0.6 : 1; });
-  }
-}
-
-/* ---------------- toy 12: Bogdog, the grumpy swamp wolf of Pebble Rock ----------------
-   A round, chubby swamp wolf on stubby legs, muddy brown with a mossy back (he napped in the bog), an underbite
-   with one big fang poking up (his rare drop) and eyes that glow yellow at night. Built from toon shapes like the owl.
-   One or two roam Pebble Rock by day, more come out at night. He sees you a few tiles off, revs his little legs,
-   charges, and bites for a heart. After a short dash he has to stop and huff (stubby legs). Bonk him 7 times with
-   your paws, 4 with claw gloves. He never comes near the dock, and he can't reach you up on your unicorn. */
-const bogs = [];
-let bogOff = false, bogRand = Math.random; // tests: bogOff hides every Bogdog; bogRand picks the drops
-const BOG = { WALK: 1.1, CHASE: 5.8, DASH: 3, PANT: 1.7, REV: 0.55, CLOSE: 1.05, BITE: 1.55, WIND: 0.38, COOL: 1.1, R: 0.42 };
+// Bogdog: a round, chubby swamp wolf on stubby legs, muddy brown with a mossy back (he napped in the bog), an
+// underbite with one big fang poking up (his rare drop) and eyes that glow yellow at night. Toon shapes like the owl.
 const bogEyeOff = new THREE.Color(P.white), bogEyeOn = new THREE.Color(P.bogEye);
-function makeBog(isl) {
-  const root = new THREE.Group(); scene.add(root); root.visible = false;
+function lookBog(root) {
   const body = new THREE.Group(); root.add(body);
   const S = (r, c, sx, sy, sz, o) => { const m = mesh(new THREE.SphereGeometry(r, 14, 10), c, o || { line: 0.06 }); m.scale.set(sx, sy, sz); return m; };
   const torso = S(0.42, P.bog, 1.02, 0.84, 1.16); torso.position.y = 0.46; body.add(torso);
@@ -2155,207 +2146,352 @@ function makeBog(isl) {
   const tail = new THREE.Group(); tail.position.set(0, 0.55, -0.46); body.add(tail);
   const tl = S(0.1, P.bog, 0.85, 0.85, 1.5); tl.position.z = -0.08; tl.rotation.x = 0.5; tail.add(tl);
   const tip = S(0.07, P.moss, 1, 1, 1, { line: 0.12, cast: false }); tip.position.set(0, 0.06, -0.18); tail.add(tip);
-  return { kind: 'bog', root, body, head, jaw, eyes, glows, eyeMat, ears, legs, tail, isl, x: 0, z: 0, s: L.newBog(), yaw: 0,
-    mood: 'calm', phase: 'roam', pt: 0, goal: null, rest: 1, moving: 0, squash: 0, stun: 0, cool: 0, wind: 0, kb: null, grow: 1, on: false, out: 0,
-    sayT: 0, said: '', chomp: 0, huff: 0, growlT: 0, sniff: 0 };
+  return { body, head, jaw, eyes, glows, eyeMat, ears, legs, tail };
 }
-const bogKey = (c, r) => c + ',' + r;
-function setupBogs() {
-  const I = islands[PEBBLE];
-  I.bogZone = L.bogTiles(I.g, I.g.marks.D, C.BOG_CALM);
-  I.bogSet = new Set(I.bogZone.map(k => bogKey(k.c, k.r)));
-  for (let i = 0; i < C.BOG_NIGHT; i++) bogs.push(makeBog(PEBBLE));
+const MOB_LOOK = { crab: lookCrab, bog: lookBog };   // by def.model (or def.kind): a new creature can borrow a look
+const MOB_POSE = { crab: (m, dt, tt) => poseCrab(m, dt, tt, true), bog: (m, dt, tt) => poseBog(m, dt, tt, 0, true) }; // its calm pose, for the bestiary
+const lookOf = def => def.model || def.kind;
+
+function makeMob(def, isl) {
+  const root = new THREE.Group(); scene.add(root); root.visible = false;
+  const m = Object.assign({ kind: def.kind, def, root, isl, x: 0, z: 0, s: L.newMob(def), yaw: 0, mood: 'calm', goal: null,
+    rest: 1 + Math.random() * 2, moving: 0, squash: 0, stun: 0, cool: 0, wind: 0, kb: null, grow: 1, on: false, out: 0,
+    sayT: 0, said: '', metHere: false }, MOB_LOOK[lookOf(def)](root));
+  BRAIN[def.brain].init(m);
+  mobs.push(m); MOB_LIST[def.kind].push(m);
+  return m;
 }
-function bogSpot(I, awayFrom) {
-  const open = I.bogZone.filter(k => !L.isSolid(I.g, k.c, k.r));
-  const ok = k => { const p = L.center(I.g, k.c, k.r); return (!awayFrom || Math.hypot(p.x - awayFrom.x, p.z - awayFrom.z) > 6 * T) && !bogs.some(o => o.on && o.root.visible && Math.hypot(o.x - p.x, o.z - p.z) < 3 * T); };
+function setupMobs() {
+  L.CREATURE_IDS.forEach(id => {
+    const def = L.CREATURES[id], I = islands[def.island];
+    let zone = L.mobTiles(def, I.g);
+    if (def.zone.onFoot) zone = zone.filter(k => I.onFoot(k.c, k.r)); // never across the river
+    I[def.kind + 'Zone'] = zone; I[def.kind + 'Set'] = new Set(zone.map(k => mobKey(k.c, k.r)));
+    const most = Math.max(...[def.count.day, def.count.night].map(n => typeof n === 'number' ? n : n[1]));
+    const list = [];
+    for (let i = 0; i < most; i++) list.push(makeMob(def, def.island));
+    if (def.spawn.spread) { // the first ones start spread out round the island
+      const n = L.mobCount(def, clock.day, L.isNight(clock));
+      const ring = zone.slice().sort((a, b) => Math.atan2(a.r - I.g.h / 2, a.c - I.g.w / 2) - Math.atan2(b.r - I.g.h / 2, b.c - I.g.w / 2));
+      for (let i = 0; i < n && ring.length; i++) {
+        let k = ring[Math.floor((i + 0.5) / n * ring.length)];
+        for (let j = 0; j < ring.length && L.isSolid(I.g, k.c, k.r); j++) k = ring[(ring.indexOf(k) + 1) % ring.length];
+        putMob(list[i], k, false);
+      }
+    }
+  });
+}
+// an open tile on its patch, away from you and from others of its kind
+function mobSpot(m, awayFrom) {
+  const I = islands[m.isl], sp = m.def.spawn, zone = I[m.kind + 'Zone'];
+  const open = zone.filter(k => !L.isSolid(I.g, k.c, k.r) && !placedAt(m.isl, k.c, k.r));
+  if (!awayFrom) return open[Math.floor(Math.random() * open.length)];
+  const ok = k => { const p = L.center(I.g, k.c, k.r); return Math.hypot(p.x - awayFrom.x, p.z - awayFrom.z) > sp.away * T && !MOB_LIST[m.kind].some(o => o !== m && o.on && o.s.hp > 0 && o.root.visible && Math.hypot(o.x - p.x, o.z - p.z) < sp.apart * T); };
   const far = open.filter(ok), list = far.length ? far : open;
   return list[Math.floor(Math.random() * list.length)];
 }
-function putBog(b, k, pop) {
-  const g = islands[b.isl].g, p = L.center(g, k.c, k.r);
-  b.x = p.x + (Math.random() - 0.5) * 0.6; b.z = p.z + (Math.random() - 0.5) * 0.6; b.yaw = Math.random() * Math.PI * 2;
-  b.mood = 'calm'; b.phase = 'roam'; b.goal = null; b.kb = null; b.wind = 0; b.stun = 0; b.rest = 1 + Math.random() * 2;
-  b.on = true; b.out = 0; b.root.visible = true; b.grow = pop ? 0 : 1;
-  b.root.position.set(b.x, L.heightAt(g, b.x, b.z) || 0.65, b.z);
-  if (pop && actor.isl === b.isl) for (let i = 0; i < 6; i++) spawn('puff', b.x + (Math.random() - 0.5), L.HEIGHT.stone + 0.2, b.z + (Math.random() - 0.5), (Math.random() - 0.5) * 0.6, 0.7, (Math.random() - 0.5) * 0.6, 0.8);
+// pop: it grows in (and, for a 'puff' creature, comes out of a puff of mud) rather than just being there
+function putMob(m, k, pop) {
+  const g = islands[m.isl].g, p = L.center(g, k.c, k.r), j = m.def.spawn.jitter || 0;
+  m.x = p.x + (Math.random() - 0.5) * j; m.z = p.z + (Math.random() - 0.5) * j; m.yaw = Math.random() * Math.PI * 2;
+  m.mood = 'calm'; m.goal = null; m.kb = null; m.wind = 0; m.stun = 0; m.on = true; m.out = 0; m.metHere = false;
+  BRAIN[m.def.brain].reset(m);
+  m.root.visible = true; m.grow = pop ? 0 : 1;
+  m.root.position.set(m.x, L.heightAt(g, m.x, m.z) || 0.5, m.z);
+  if (pop && m.def.spawn.pop === 'puff' && actor.isl === m.isl) for (let i = 0; i < 6; i++) spawn('puff', m.x + (Math.random() - 0.5), L.HEIGHT.stone + 0.2, m.z + (Math.random() - 0.5), (Math.random() - 0.5) * 0.6, 0.7, (Math.random() - 0.5) * 0.6, 0.8);
 }
-// a Bogdog goes home to the bog: shrinks into a puff of mud (at sunrise, for the night ones)
-function bogLeave(b) { b.out = 0.001; b.mood = 'calm'; b.phase = 'roam'; }
-const inBogZone = (b, x, z) => { const I = islands[b.isl], k = L.cellAt(I.g, x, z); return I.bogSet.has(bogKey(k.c, k.r)) && !L.isSolid(I.g, k.c, k.r); };
-function bogMove(b, vx, vz, dt) {
-  const g = islands[b.isl].g, m = L.move(g, b.x, b.z, b.x + vx * dt, b.z + vz * dt, BOG.R);
-  if (inBogZone(b, m[0], m[1])) { b.x = m[0]; b.z = m[1]; return true; }
-  if (inBogZone(b, m[0], b.z)) { b.x = m[0]; return true; }
-  if (inBogZone(b, b.x, m[1])) { b.z = m[1]; return true; }
+// it goes home (shrinks into a puff): at sunrise, for the night ones
+function mobLeave(m) { m.out = 0.001; m.mood = 'calm'; BRAIN[m.def.brain].reset(m); }
+
+/* ---- moving about its patch ---- */
+const inMobZone = (m, x, z) => { const I = islands[m.isl], k = L.cellAt(I.g, x, z); return I[m.kind + 'Set'].has(mobKey(k.c, k.r)) && !L.isSolid(I.g, k.c, k.r); };
+// step toward (x,z), but never off its patch
+function mobMove(m, vx, vz, dt) {
+  const g = islands[m.isl].g, mv = L.move(g, m.x, m.z, m.x + vx * dt, m.z + vz * dt, m.def.move.R);
+  if (inMobZone(m, mv[0], mv[1])) { m.x = mv[0]; m.z = mv[1]; return true; }
+  if (inMobZone(m, mv[0], m.z)) { m.x = mv[0]; return true; }
+  if (inMobZone(m, m.x, mv[1])) { m.z = mv[1]; return true; }
   return false;
 }
-// when the straight line is blocked (a rock, the dock's calm zone), the next tile on the shortest way toward (x,z)
-function bogStep(b, x, z) {
-  const I = islands[b.isl], g = I.g, from = L.cellAt(g, b.x, b.z), to = L.cellAt(g, x, z);
-  const ok = k => I.bogSet.has(bogKey(k.c, k.r)) && !L.isSolid(g, k.c, k.r);
+// when the straight line is blocked (a rock, the edge of its patch): the next tile on the shortest way toward (x,z)
+function mobStep(m, x, z) {
+  const I = islands[m.isl], g = I.g, zone = I[m.kind + 'Zone'], set = I[m.kind + 'Set'], from = L.cellAt(g, m.x, m.z), to = L.cellAt(g, x, z);
+  const ok = k => set.has(mobKey(k.c, k.r)) && !L.isSolid(g, k.c, k.r);
   let goal = null, best = 1e9;
-  for (const k of I.bogZone) { if (!ok(k)) continue; const d = Math.abs(k.c - to.c) + Math.abs(k.r - to.r); if (d < best) { best = d; goal = k; } }
+  for (const k of zone) { if (!ok(k)) continue; const d = Math.abs(k.c - to.c) + Math.abs(k.r - to.r); if (d < best) { best = d; goal = k; } }
   if (!goal || (goal.c === from.c && goal.r === from.r)) return null;
-  const prev = new Map([[bogKey(from.c, from.r), null]]), q = [from];
+  const prev = new Map([[mobKey(from.c, from.r), null]]), q = [from];
   while (q.length) {
     const k = q.shift();
     if (k.c === goal.c && k.r === goal.r) {
-      let at = k, back = prev.get(bogKey(at.c, at.r));
-      while (back && !(back.c === from.c && back.r === from.r)) { at = back; back = prev.get(bogKey(at.c, at.r)); }
+      let at = k, back = prev.get(mobKey(at.c, at.r));
+      while (back && !(back.c === from.c && back.r === from.r)) { at = back; back = prev.get(mobKey(at.c, at.r)); }
       return L.center(g, at.c, at.r);
     }
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const n = { c: k.c + dc, r: k.r + dr }, key = bogKey(n.c, n.r);
+      const n = { c: k.c + dc, r: k.r + dr }, key = mobKey(n.c, n.r);
       if (prev.has(key) || !ok(n)) continue; prev.set(key, k); q.push(n);
     }
   }
   return null;
 }
-function bogToward(b, x, z, speed, dt) {
-  const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz) || 1;
-  if (bogMove(b, dx / d * speed, dz / d * speed, dt)) return true;
-  const n = bogStep(b, x, z); if (!n) return false;
-  const nx = n.x - b.x, nz = n.z - b.z, nd = Math.hypot(nx, nz) || 1;
-  return bogMove(b, nx / nd * speed, nz / nd * speed, dt);
+function mobToward(m, x, z, speed, dt) {
+  const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz) || 1;
+  if (mobMove(m, dx / d * speed, dz / d * speed, dt)) return true;
+  const n = mobStep(m, x, z); if (!n) return false;
+  const nx = n.x - m.x, nz = n.z - m.z, nd = Math.hypot(nx, nz) || 1;
+  return mobMove(m, nx / nd * speed, nz / nd * speed, dt);
 }
-function bogWander(b) {
-  const I = islands[b.isl], here = L.cellAt(I.g, b.x, b.z);
-  const near = I.bogZone.filter(k => Math.abs(k.c - here.c) + Math.abs(k.r - here.r) <= 3 && !L.isSolid(I.g, k.c, k.r) && !(k.c === here.c && k.r === here.r));
+// somewhere close by on its patch to amble to
+function mobWander(m) {
+  const I = islands[m.isl], here = L.cellAt(I.g, m.x, m.z);
+  const near = I[m.kind + 'Zone'].filter(k => Math.abs(k.c - here.c) + Math.abs(k.r - here.r) <= 3 && !L.isSolid(I.g, k.c, k.r) && !(k.c === here.c && k.r === here.r));
   if (!near.length) return null;
   const k = near[Math.floor(Math.random() * near.length)], p = L.center(I.g, k.c, k.r);
   return { x: p.x + (Math.random() - 0.5) * T * 0.6, z: p.z + (Math.random() - 0.5) * T * 0.6 };
 }
-// a grumpy line over his head, now and then (never two at once on screen)
-// one speech bubble for all of them: the newest line wins; it follows whoever said it (even after he poofs)
-let bogSayBy = null, bogSayT = 0, bogSayAt = new THREE.Vector3();
-function bogLine(b, kind, force) {
-  if (!force && (b.sayT > 0 || bogSayT > 1.2)) return;
-  b.said = L.bogSay(kind); b.sayT = 2.6;
-  const el = document.getElementById('bogsay'); el.textContent = b.said; el.classList.add('on'); bogSayBy = b; bogSayT = kind === 'down' ? 2.6 : 2.1;
-  bogSayAt.set(b.x, b.root.position.y + 1.35, b.z);
+// a calm amble: rest a moment, pick a spot nearby, walk there. Returns 1 while walking. sideways: crabs
+function mobAmble(m, dt, sideways, turn) {
+  if (m.rest > 0) { m.rest -= dt; return 0; }
+  if (!m.goal) m.goal = mobWander(m);
+  const gx = m.goal ? m.goal.x - m.x : 0, gz = m.goal ? m.goal.z - m.z : 0, gd = Math.hypot(gx, gz), W = m.def.move.WALK;
+  if (!m.goal || gd < 0.15 || !mobMove(m, gx / gd * W, gz / gd * W, dt)) { m.goal = null; m.rest = sideways ? 1 + Math.random() * 2.5 : 1.5 + Math.random() * 3; return 0; }
+  m.yaw = L.angTo(m.yaw, Math.atan2(gx, gz) + (sideways ? Math.PI / 2 : 0), dt * turn);
+  return 1;
 }
-function stepBogSay(dt) {
-  if (bogSayT <= 0) return;
-  bogSayT -= dt;
+
+/* ---- speech: one bubble for all of them. The newest line wins; it follows whoever said it (even after a poof) ---- */
+let sayBy = null, sayBubT = 0, sayAt = new THREE.Vector3();
+function mobLine(m, kind, force) {
+  if (!m.def.says) return;
+  if (!force && (m.sayT > 0 || sayBubT > 1.2)) return;
+  m.said = L.mobSay(m.def, kind); m.sayT = 2.6;
+  const el = document.getElementById('bogsay'); el.textContent = m.said; el.classList.add('on'); sayBy = m; sayBubT = kind === 'down' ? 2.6 : 2.1;
+  sayAt.set(m.x, m.root.position.y + 1.35, m.z);
+}
+const bogLine = mobLine;
+function stepMobSay(dt) {
+  if (sayBubT <= 0) return;
+  sayBubT -= dt;
   const el = document.getElementById('bogsay');
-  if (bogSayT <= 0 || !bogSayBy || bogSayBy.isl !== actor.isl || voyage) { bogSayT = 0; el.classList.remove('on'); return; }
-  if (bogSayBy.root.visible) bogSayAt.set(bogSayBy.x, bogSayBy.root.position.y + 1.35, bogSayBy.z);
-  const [x, y] = screenOf(bogSayAt); el.style.left = x + 'px'; el.style.top = y + 'px';
+  if (sayBubT <= 0 || !sayBy || sayBy.isl !== actor.isl || voyage) { sayBubT = 0; el.classList.remove('on'); return; }
+  if (sayBy.root.visible) sayAt.set(sayBy.x, sayBy.root.position.y + 1.35, sayBy.z);
+  const [x, y] = screenOf(sayAt); el.style.left = x + 'px'; el.style.top = y + 'px';
 }
-function biteYou(b, dx, dz, d) {
-  const res = L.hurt(health, C.BITE);
-  b.chomp = 0.35; Sfx.chomp();
-  if (res === 'safe') return;
-  Sfx.ouch(); buzz([30, 30, 50]); shake = Math.min(1, shake + 0.5);
-  actor.kb = { vx: dx / d * 8, vz: dz / d * 8, t: 0.25 };
-  b.squash = 0.6; hurtFlash = 1; bogLine(b, 'bite', true);
+
+/* ---- hurting you, being bonked, poofing ---- */
+function hurtYou(m, dx, dz, d) {
+  const h = m.def.hurts, res = L.hurt(health, h.hearts);
+  if (h.always) { Sfx[h.always](); m.chomp = 0.35; }
+  if (res === 'safe') return; // just hit: a moment's grace before the next one counts
+  h.sfx.forEach(s => Sfx[s]()); buzz(h.buzz); shake = Math.min(1, shake + h.shake);
+  actor.kb = { vx: dx / d * h.kb, vz: dz / d * h.kb, t: 0.25 };
+  m.squash = 0.6; hurtFlash = 1;
+  if (h.line) mobLine(m, h.line, true);
+  if (h.ouch) popText('Ouch!', new THREE.Vector3(actor.pos.x, actor.pos.y + 1.8, actor.pos.z), false);
   renderHearts(health.hp); shakeEl(heartsEl);
   if (res === 'ko') { faint(); return; }
-  const out = uni.met ? 'Bonk him back, run for the dock, or call ' + uniName() + ' and gallop off' : 'Bonk him back, or run for the dock. He never goes near it';
-  if (!tellOnce('bite', 'Chomp! A Bogdog bite takes a heart. ' + out, 5.5) && health.hp <= 2)
-    tellOnce('bogLow', 'Low on hearts! The dock is safe: Bogdogs stay away from it', 4);
+  BRAIN[m.def.brain].hurtTip(m);
 }
-function bonkBog(b) {
-  const dmg = L.weaponDmg(kit), res = L.hitBog(b.s, dmg); if (res === 'none') { L.cancelQueue(swing); return; }
-  const dx = b.x - actor.pos.x, dz = b.z - actor.pos.z, d = Math.hypot(dx, dz) || 1, p = hitPoint(b);
-  Sfx.bonk(dmg > 1, L.hitProg(C.BOG_HP - b.s.hp, C.BOG_HP)); Sfx.yelp(L.hitProg(C.BOG_HP - b.s.hp, C.BOG_HP)); buzz(dmg > 1 ? [20, 20, 20] : 18);
-  showPips(b, Math.min(C.BOG_HP, C.BOG_HP - b.s.hp), C.BOG_HP, res === 'down'); shake = Math.min(1, shake + (dmg > 1 ? 0.35 : 0.25));
-  b.squash = 1; b.stun = 0.55; b.wind = 0; b.cool = Math.max(b.cool, 0.7); b.kb = { vx: dx / d * 5.5, vz: dz / d * 5.5, t: 0.18 };
-  if (b.mood === 'calm') { b.mood = 'charge'; b.phase = 'pant'; b.pt = 0.6; } // bonk a napping Bogdog and he's cross with you
+const pinch = hurtYou, biteYou = hurtYou;
+function bonkMob(m) {
+  const def = m.def, b = def.bonk, dmg = L.weaponDmg(kit), res = L.hitMob(def, m.s, dmg);
+  if (res === 'none') { L.cancelQueue(swing); return; }
+  const dx = m.x - actor.pos.x, dz = m.z - actor.pos.z, d = Math.hypot(dx, dz) || 1, p = hitPoint(m);
+  const done = Math.min(def.hp, def.hp - m.s.hp), prog = L.hitProg(done, def.hp);
+  Sfx.bonk(dmg > 1, prog); if (b.sfx) Sfx[b.sfx](prog); buzz(dmg > 1 ? [20, 20, 20] : 18);
+  showPips(m, done, def.hp, res === 'down'); shake = Math.min(1, shake + (dmg > 1 ? 0.35 : 0.25));
+  m.squash = 1; m.stun = b.stun; m.wind = 0; m.cool = Math.max(m.cool, b.cool); m.kb = { vx: dx / d * b.kb, vz: dz / d * b.kb, t: 0.18 };
+  BRAIN[def.brain].bonked(m);
+  meetMob(m);
   for (let i = 0; i < 5 * dmg; i++) spawn('star', p.x, p.y + 0.2, p.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.5);
-  if (res === 'down') { popText('Bonk!', new THREE.Vector3(b.x, b.root.position.y + 1.2, b.z), true); L.cancelQueue(swing); bogGone(b); }
+  if (res === 'down') { popText('Bonk!', new THREE.Vector3(m.x, m.root.position.y + 1.2, m.z), true); L.cancelQueue(swing); mobGone(m); }
 }
-function bogGone(b) {
-  const y = b.root.position.y;
+const bonkCrab = bonkMob, bonkBog = bonkMob;
+function mobGone(m) {
+  const def = m.def, y = m.root.position.y, sp = def.bonk.spread;
   Sfx.poof(); buzz([12, 30, 20]);
-  for (let i = 0; i < 9; i++) spawn('puff', b.x + (Math.random() - 0.5) * 1.2, y + 0.3, b.z + (Math.random() - 0.5) * 1.2, (Math.random() - 0.5), 0.8, (Math.random() - 0.5), 0.8);
-  bogLine(b, 'down', true);
-  b.root.visible = false; b.kb = null; b.mood = 'calm'; b.phase = 'roam';
-  const dx = actor.pos.x - b.x, dz = actor.pos.z - b.z, base = Math.atan2(dz, dx);
-  L.bogDrops(bogRand).forEach((dr, i, all) => {
+  for (let i = 0; i < def.bonk.puffs; i++) spawn('puff', m.x + (Math.random() - 0.5) * sp, y + 0.3, m.z + (Math.random() - 0.5) * sp, (Math.random() - 0.5), 0.8, (Math.random() - 0.5), 0.8);
+  mobLine(m, 'down', true);
+  m.root.visible = false; m.kb = null; m.mood = 'calm'; BRAIN[def.brain].reset(m);
+  const dx = actor.pos.x - m.x, dz = actor.pos.z - m.z, base = Math.atan2(dz, dx);
+  L.mobDrops(def, mobRand[def.kind] || Math.random).forEach((dr, i, all) => {
     const a = base + (i - (all.length - 1) / 2) * 0.7 + (Math.random() - 0.5) * 0.3, v = 1.4 + Math.random() * 0.6;
-    for (let n = 0; n < dr.n; n++) spawnDrop(dr.id, b.x, y + 0.5, b.z, Math.cos(a) * v, 4.2 + Math.random(), Math.sin(a) * v, b.isl);
+    for (let n = 0; n < dr.n; n++) spawnDrop(dr.id, m.x, y + 0.5, m.z, Math.cos(a) * v, 4.2 + Math.random(), Math.sin(a) * v, m.isl);
   });
-  tellOnce('bogDown', 'Raw hide and bog meat! Dry the hide by your campfire to make leather. Cook the meat to heal', 5.5);
-  quest('bog');
+  tellOnce(def.downTip[0], def.downTip[1], def.downTip[2]);
+  quest(def.ev);
+  L.dexBonk(dex, def.kind); showMenuDot();
 }
-function bogWant() { return L.bogCount(clock.day, L.isNight(clock)); }
-function stepBogs(dt, tt) {
-  const want = bogOff ? 0 : bogWant(), nk = 1 - skyNow.day;
-  bogs.forEach((b, i) => {
-    const I = islands[b.isl], g = I.g, here = actor.isl === b.isl && !voyage;
-    b.sayT = Math.max(0, b.sayT - dt);
-    if (b.s.hp <= 0) { // beaten: a new one turns up a while later, away from you
-      if (L.tickBogBack(b.s, dt)) { b.on = false; }
-      return;
+// the bestiary: each one you come close to counts as met (once per one; a new one after a poof counts again)
+function meetMob(m) {
+  if (m.metHere) return;
+  m.metHere = true; L.dexMeet(dex, m.kind); showMenuDot();
+}
+
+/* ---- out and about: how many by day and night, coming and going, then each one's brain ---- */
+function mobWant(def) { return mobOff[def.kind] ? 0 : L.mobCount(def, clock.day, L.isNight(clock)); }
+const bogWant = () => mobWant(L.CREATURES.bog);
+function stepMobs(dt, tt) {
+  const nk = 1 - skyNow.day;
+  L.CREATURE_IDS.forEach(id => {
+    const def = L.CREATURES[id], br = BRAIN[def.brain], want = mobWant(def);
+    MOB_LIST[def.kind].forEach((m, i) => {
+      const here = actor.isl === m.isl && !voyage;
+      m.sayT = Math.max(0, m.sayT - dt);
+      if (m.s.hp <= 0) { if (L.tickMobBack(def, m.s, dt)) m.on = false; return; } // beaten: a new one turns up a while later
+      if (mobOff[def.kind]) { m.root.visible = false; m.on = false; return; }
+      if (!m.on) { // not out yet: come out when the day (or the night) wants one more, away from you
+        if (i < want) { const k = mobSpot(m, here || def.spawn.awayAlways ? actor.pos : null); if (k) putMob(m, k, def.spawn.pop === 'grow' || here); }
+        return;
+      }
+      if (i >= want && !m.out && m.mood === 'calm') mobLeave(m); // sunrise: the night ones slink home
+      if (m.out) {
+        m.out += dt * 2.5;
+        if (m.out >= 1) { m.on = false; m.root.visible = false; if (here) for (let k = 0; k < 5; k++) spawn('puff', m.x + (Math.random() - 0.5), m.root.position.y + 0.2, m.z + (Math.random() - 0.5), 0, 0.7, 0, 0.7); return; }
+      }
+      br.step(m, dt, tt, here, nk);
+      if (here && m.root.visible && !m.metHere && !m.out && (actor.mode === 'walk' || actor.mode === 'ride') && !introBusy()
+        && Math.hypot(actor.pos.x - m.x, actor.pos.z - m.z) < C.MEET_TILES * T) meetMob(m);
+    });
+  });
+}
+
+/* ---- brains ---- */
+const BRAIN = {};
+/* scuttle (Clacker): sideways along the beach. At `warn` tiles it raises its claws and clacks; within `angry` it
+   comes at you and pinches, which bumps you back and takes a heart. It wanders even while you're away. */
+BRAIN.scuttle = {
+  init(m) { Object.assign(m, { cell: null, step: 0, clackT: 0, clackEvery: 0, raise: 0 }); },
+  reset(m) { },
+  bonked(m) { },
+  hurtTip(m) {
+    if (!tellOnce('pinch', 'Ouch! A pinch takes a heart. Bonk back, or walk away and your hearts come back', 4.5) && health.hp <= 2)
+      tellOnce('low', 'Low on hearts! Step away from the beach for a bit and they come back', 4);
+  },
+  step(cr, dt, tt) {
+    const I = islands[cr.isl], g = I.g, MV = cr.def.move;
+    if (crabPause) return; // tests only: crabs hold still
+    cr.grow = Math.min(1, (cr.grow || 0) + dt * 2.5);
+    { const k = L.cellAt(g, cr.x, cr.z); if (L.isSolid(g, k.c, k.r)) { const n = mobSpot(cr, null); if (n) putMob(cr, n, true); } } // something got built on it
+    const awake = !crabPause && !menuOpen && !koOn() && !talkOn() && intro.step !== 'wake' && actor.isl === cr.isl && actor.mode === 'walk';
+    const dx = actor.pos.x - cr.x, dz = actor.pos.z - cr.z, dist = Math.hypot(dx, dz) || 0.01;
+    const was = cr.mood;
+    cr.mood = awake ? L.mobMood(cr.def, dist / T) : 'calm';
+    cr.cool = Math.max(0, cr.cool - dt); cr.clackT += dt;
+    let mv = 0;
+    if (cr.kb) { mobMove(cr, cr.kb.vx, cr.kb.vz, dt); cr.kb.t -= dt; if (cr.kb.t <= 0) cr.kb = null; }
+    if (cr.stun > 0) { cr.stun -= dt; cr.wind = 0; }
+    else if (cr.mood === 'calm') { cr.wind = 0; mv = mobAmble(cr, dt, true, 6); } // crabs walk sideways
+    else {
+      cr.goal = null; cr.rest = 0.6;
+      cr.yaw = L.angTo(cr.yaw, Math.atan2(dx, dz), dt * 10);
+      if (was === 'calm') { popText('!', new THREE.Vector3(cr.x, cr.root.position.y + 1.1, cr.z), true); cr.clackEvery = 0; }
+      if (cr.mood === 'warn') {
+        tellOnce('crab', 'A crab! It clacks when you come close and pinches if you get closer. ' + (touchy ? 'Tap' : 'Press Space') + ' to bonk it', 5);
+        cr.wind = 0;
+      } else { // angry: scuttle in and pinch
+        if (dist > MV.CLOSE && cr.wind <= 0 && mobToward(cr, actor.pos.x, actor.pos.z, MV.CHASE, dt)) mv = 1;
+        if (cr.wind > 0) {
+          cr.wind -= dt;
+          if (cr.wind <= 0) { cr.cool = MV.COOL; if (dist < MV.PINCH) hurtYou(cr, dx, dz, dist); }
+        } else if (cr.cool <= 0 && dist < MV.PINCH) { cr.wind = MV.WIND; Sfx.clack(1.2); cr.clackT = 0; }
+      }
+      cr.clackEvery -= dt;
+      if (cr.clackEvery <= 0 && cr.wind <= 0) { Sfx.clack(cr.mood === 'angry' ? 1 : 0.7); cr.clackT = 0; cr.clackEvery = cr.mood === 'angry' ? 0.5 : 0.8; }
     }
-    if (bogOff) { b.root.visible = false; b.on = false; return; }
-    if (!b.on) { // not out yet: come out when the night (or a new day) wants one more, never in front of you
-      if (i < want) { const k = bogSpot(I, here ? actor.pos : null); if (k) putBog(b, k, here); }
-      return;
-    }
-    if (i >= want && !b.out && b.mood === 'calm') bogLeave(b); // sunrise: the night ones slink back to the bog
-    if (b.out) {
-      b.out += dt * 2.5;
-      if (b.out >= 1) { b.on = false; b.root.visible = false; if (here) for (let k = 0; k < 5; k++) spawn('puff', b.x + (Math.random() - 0.5), b.root.position.y + 0.2, b.z + (Math.random() - 0.5), 0, 0.7, 0, 0.7); return; }
-    }
+    cr.moving += (mv - cr.moving) * Math.min(1, dt * 10);
+    poseCrab(cr, dt, tt);
+  }
+};
+function poseCrab(cr, dt, tt, show) {
+  const g = islands[cr.isl].g;
+  const up = cr.mood === 'calm' ? 0 : cr.wind > 0 ? 1.4 : 1;
+  cr.raise += (up - cr.raise) * Math.min(1, dt * 10);
+  cr.squash = Math.max(0, cr.squash - dt * 3);
+  const q = Math.sin(cr.squash * Math.PI * 2) * 0.2 * cr.squash, sc = Math.max(0.01, cr.grow < 1 ? cr.grow * (1 + Math.sin(cr.grow * Math.PI) * 0.25) : 1);
+  cr.root.scale.set(sc * (1 + q), sc * (1 - q), sc * (1 + q));
+  if (!show) {
+    const gy = L.heightAt(g, cr.x, cr.z) || L.HEIGHT.sand || 0.5;
+    cr.root.position.set(cr.x, gy + Math.abs(Math.sin(tt * 14)) * 0.04 * cr.moving + (cr.stun > 0 ? Math.sin(cr.stun / 0.6 * Math.PI) * 0.25 : 0), cr.z);
+    cr.root.rotation.y = cr.yaw;
+  }
+  cr.body.rotation.z = Math.sin(tt * 14) * 0.05 * cr.moving;
+  cr.legs.forEach(l => { l.pv.rotation.x = Math.sin(tt * 16 + l.ph) * 0.45 * cr.moving; l.pv.rotation.z = l.sd * Math.max(0, Math.sin(tt * 16 + l.ph)) * 0.25 * cr.moving; });
+  const snap = Math.min(1, cr.clackT * 7);
+  cr.claws.forEach(c => {
+    c.pv.rotation.x = -cr.raise * 0.75 + Math.sin(tt * 3 + c.sd) * 0.05;
+    c.pv.rotation.z = -c.sd * cr.raise * 0.25;
+    c.jaw.rotation.x = (0.15 + cr.raise * 0.35) * snap;
+  });
+  cr.eyes.forEach((e, i) => { e.rotation.z = (i ? -1 : 1) * (0.12 + cr.raise * 0.15); e.scale.y = cr.stun > 0 ? 0.6 : 1; });
+}
+/* charger (Bogdog): sees you a few tiles off, barks, revs his little legs, then charges, a touch faster than you
+   walk. After a short dash he has to stop and huff. Bites for a heart after a wind-up with his jaw open. Up on your
+   unicorn he can't reach you: he hops and yaps. He naps while you're away from his island. */
+BRAIN.charger = {
+  init(m) { Object.assign(m, { phase: 'roam', pt: 0, rest: 1, chomp: 0, huff: 0, growlT: 0, sniff: 0, speed: 0 }); },
+  reset(m) { m.phase = 'roam'; m.rest = 1 + Math.random() * 2; },
+  bonked(b) { if (b.mood === 'calm') { b.mood = 'charge'; b.phase = 'pant'; b.pt = 0.6; } }, // bonk a napping Bogdog and he's cross with you
+  hurtTip(b) {
+    const out = uni.met ? 'Bonk him back, run for the dock, or call ' + uniName() + ' and gallop off' : 'Bonk him back, or run for the dock. He never goes near it';
+    if (!tellOnce('bite', 'Chomp! A Bogdog bite takes a heart. ' + out, 5.5) && health.hp <= 2)
+      tellOnce('bogLow', 'Low on hearts! The dock is safe: Bogdogs stay away from it', 4);
+  },
+  step(b, dt, tt, here, nk) {
+    const MV = b.def.move;
     if (!here) { b.mood = 'calm'; b.phase = 'roam'; b.kb = null; poseBog(b, dt, tt, nk); return; } // asleep while you're away
     b.grow = Math.min(1, b.grow + dt * 2.2);
     if (crabPause) { poseBog(b, dt, tt, nk); return; } // tests only: hold still
     const awake = !menuOpen && !koOn() && !talkOn() && !sleepOn() && (actor.mode === 'walk' || actor.mode === 'ride');
     const dx = actor.pos.x - b.x, dz = actor.pos.z - b.z, dist = Math.hypot(dx, dz) || 0.01;
     const was = b.mood;
-    b.mood = awake && !b.out ? L.bogMood(dist / T, was) : 'calm';
+    b.mood = awake && !b.out ? L.mobMood(b.def, dist / T, was) : 'calm';
     b.cool = Math.max(0, b.cool - dt); b.chomp = Math.max(0, b.chomp - dt);
     let mv = 0, speed = 0;
-    if (b.kb) { bogMove(b, b.kb.vx, b.kb.vz, dt); b.kb.t -= dt; if (b.kb.t <= 0) b.kb = null; }
-    if (b.mood === 'calm' && was !== 'calm' && awake) { bogLine(b, actor.mode === 'ride' ? 'lose' : 'lose'); Sfx.huff(0.6); b.rest = 1.5; }
+    if (b.kb) { mobMove(b, b.kb.vx, b.kb.vz, dt); b.kb.t -= dt; if (b.kb.t <= 0) b.kb = null; }
+    if (b.mood === 'calm' && was !== 'calm' && awake) { mobLine(b, 'lose'); Sfx.huff(0.6); b.rest = 1.5; }
     if (b.stun > 0) { b.stun -= dt; b.wind = 0; }
     else if (b.mood === 'calm') {
       b.wind = 0; b.phase = 'roam';
-      if (b.rest > 0) { b.rest -= dt; b.sniff += dt; }
-      else {
-        if (!b.goal) b.goal = bogWander(b);
-        const gx = b.goal ? b.goal.x - b.x : 0, gz = b.goal ? b.goal.z - b.z : 0, gd = Math.hypot(gx, gz);
-        if (!b.goal || gd < 0.15 || !bogMove(b, gx / gd * BOG.WALK, gz / gd * BOG.WALK, dt)) { b.goal = null; b.rest = 1.5 + Math.random() * 3; }
-        else { mv = 1; speed = BOG.WALK; b.yaw = L.angTo(b.yaw, Math.atan2(gx, gz), dt * 5); }
-      }
+      if (b.rest > 0) b.sniff += dt;
+      mv = mobAmble(b, dt, false, 5); if (mv) speed = MV.WALK;
       b.growlT -= dt; if (b.growlT <= 0) { b.growlT = 4 + Math.random() * 6; if (dist < 14 && actor.mode === 'walk') Sfx.growl(0.35); }
     } else { // cross with you
       b.goal = null;
       const face = Math.atan2(dx, dz);
       if (was === 'calm') {
         popText('!', new THREE.Vector3(b.x, b.root.position.y + 1.2, b.z), true); Sfx.bark();
-        b.phase = 'rev'; b.pt = BOG.REV; bogLine(b, 'see');
+        b.phase = 'rev'; b.pt = MV.REV; mobLine(b, 'see');
         tellOnce('bog', 'A Bogdog! Grumpy, and he bites. ' + (touchy ? 'Tap' : 'Press Space') + ' to bonk him' + (uni.met ? ', or call ' + uniName() + ' and gallop off' : ', or run for the dock'), 5.5);
       }
       const riding = actor.mode === 'ride';
       if (b.phase === 'rev') { // paws scrabbling, a little dust, then off he goes
         b.yaw = L.angTo(b.yaw, face, dt * 12); b.pt -= dt; mv = 0.6;
         if (Math.random() < dt * 14) spawn('puff', b.x - Math.sin(b.yaw) * 0.45, b.root.position.y + 0.05, b.z - Math.cos(b.yaw) * 0.45, -Math.sin(b.yaw) * 0.8, 0.4, -Math.cos(b.yaw) * 0.8, 0.45);
-        if (b.pt <= 0) { b.phase = 'dash'; b.pt = BOG.DASH; Sfx.growl(0.8); }
+        if (b.pt <= 0) { b.phase = 'dash'; b.pt = MV.DASH; Sfx.growl(0.8); }
       } else if (b.phase === 'dash') {
         b.yaw = L.angTo(b.yaw, face, dt * 9); b.pt -= dt;
-        if (dist > BOG.CLOSE && b.wind <= 0) { if (bogToward(b, actor.pos.x, actor.pos.z, BOG.CHASE, dt)) { mv = 1; speed = BOG.CHASE; } }
+        if (dist > MV.CLOSE && b.wind <= 0) { if (mobToward(b, actor.pos.x, actor.pos.z, MV.CHASE, dt)) { mv = 1; speed = MV.CHASE; } }
         if (riding) { // up on your unicorn he can't reach you: he hops and yaps
-          if (dist < 2.4) { b.wind = 0; if (b.cool <= 0) { b.cool = 0.7; b.chomp = 0.3; Sfx.yip(); bogLine(b, 'ride'); } }
+          if (dist < 2.4) { b.wind = 0; if (b.cool <= 0) { b.cool = 0.7; b.chomp = 0.3; Sfx.yip(); mobLine(b, 'ride'); } }
         } else if (b.wind > 0) {
           b.wind -= dt;
-          if (b.wind <= 0) { b.cool = BOG.COOL; if (dist < BOG.BITE) biteYou(b, dx, dz, dist); else Sfx.chomp(0.5); b.phase = 'pant'; b.pt = BOG.PANT * 0.8; }
-        } else if (b.cool <= 0 && dist < BOG.BITE) { b.wind = BOG.WIND; Sfx.growl(1); }
-        if (b.pt <= 0 && b.wind <= 0) { b.phase = 'pant'; b.pt = BOG.PANT; if (Math.random() < 0.6) bogLine(b, 'pant'); }
+          if (b.wind <= 0) { b.cool = MV.COOL; if (dist < MV.BITE) hurtYou(b, dx, dz, dist); else Sfx.chomp(0.5); b.phase = 'pant'; b.pt = MV.PANT * 0.8; }
+        } else if (b.cool <= 0 && dist < MV.BITE) { b.wind = MV.WIND; Sfx.growl(1); }
+        if (b.pt <= 0 && b.wind <= 0) { b.phase = 'pant'; b.pt = MV.PANT; if (Math.random() < 0.6) mobLine(b, 'pant'); }
       } else { // pant: stubby legs need a rest. Huff, puff, glare
         b.yaw = L.angTo(b.yaw, face, dt * 4); b.pt -= dt;
         b.huff -= dt; if (b.huff <= 0) { b.huff = 0.45; if (dist < 16) Sfx.huff(0.5); }
-        if (b.pt <= 0) { b.phase = 'rev'; b.pt = BOG.REV * 0.6; }
+        if (b.pt <= 0) { b.phase = 'rev'; b.pt = MV.REV * 0.6; }
       }
     }
     b.moving += (mv - b.moving) * Math.min(1, dt * 10); b.speed = speed;
     poseBog(b, dt, tt, nk);
-  });
-}
-function poseBog(b, dt, tt, nk) {
+  }
+};
+
+function poseBog(b, dt, tt, nk, show) {
   const I = islands[b.isl], g = I.g;
   b.squash = Math.max(0, b.squash - dt * 3);
   const q = Math.sin(b.squash * Math.PI * 2) * 0.2 * b.squash;
@@ -2365,10 +2501,12 @@ function poseBog(b, dt, tt, nk) {
   const pant = b.phase === 'pant' ? 1 : 0, rev = b.phase === 'rev' ? 1 : 0, wind = b.wind > 0 ? 1 : 0;
   const heave = pant ? Math.sin(tt * 13) * 0.06 : 0;
   b.root.scale.set(sc * (1 + q + heave * 0.5), sc * (1 - q - heave * 0.3), sc * (1 + q));
-  const gy = L.heightAt(g, b.x, b.z) || L.HEIGHT.stone;
   const fast = b.moving * (b.speed > 2 ? 1 : 0.4), stepK = b.speed > 2 ? 26 : 10;
-  b.root.position.set(b.x, gy + Math.abs(Math.sin(tt * stepK)) * 0.07 * b.moving + (b.stun > 0 ? Math.sin(b.stun / 0.55 * Math.PI) * 0.3 : 0) + (b.chomp > 0 && actor.mode === 'ride' ? Math.sin(b.chomp / 0.3 * Math.PI) * 0.35 : 0), b.z);
-  b.root.rotation.y = b.yaw;
+  if (!show) {
+    const gy = L.heightAt(g, b.x, b.z) || L.HEIGHT.stone;
+    b.root.position.set(b.x, gy + Math.abs(Math.sin(tt * stepK)) * 0.07 * b.moving + (b.stun > 0 ? Math.sin(b.stun / 0.55 * Math.PI) * 0.3 : 0) + (b.chomp > 0 && actor.mode === 'ride' ? Math.sin(b.chomp / 0.3 * Math.PI) * 0.35 : 0), b.z);
+    b.root.rotation.y = b.yaw;
+  }
   b.body.rotation.x = fast * 0.12 - wind * 0.15 + rev * 0.18;
   b.body.rotation.z = Math.sin(tt * stepK) * 0.06 * b.moving;
   b.legs.forEach(l => { l.pv.rotation.x = Math.sin(tt * (b.speed > 2 ? 30 : 12) + l.ph) * (b.speed > 2 ? 0.9 : 0.45) * Math.max(b.moving, rev); });
@@ -2899,7 +3037,7 @@ window.addEventListener('keydown', e => {
     if (chestOpen) { if (k === 'q' && !e.repeat) quickStackNow(); }
     else if (gearOpen) { if (/^[1-9]$/.test(k) && +k <= bar.length && !e.repeat) equipFromBar(+k - 1); }
     else if (phoneOpen) { if (k === 'backspace' && !e.repeat) showView('home'); }
-    else if (paused) { }
+    else if (paused) { if (dexOpen && !e.repeat && (k === 'arrowleft' || k === 'arrowright')) stepDexSel(k === 'arrowleft' ? -1 : 1); else if (dexOpen && k === 'backspace' && !e.repeat) showDex(false); }
     else if (fireOpen) { if (e.repeat) { } else if (/^[1-9]$/.test(k) && L.COOKS[+k - 1]) cookItem(L.COOKS[+k - 1]); else if (k === 'l') lightFireNow(); else if (k === 'f') logsNow(); }
     else if (/^[1-9]$/.test(k)) { const id = L.recipesIn(craftTab)[+k - 1]; if (id) craftItem(id); }
     else if ((k === 'arrowleft' || k === 'arrowright' || k === 'tab') && !e.repeat) { e.preventDefault(); stepTab(k === 'arrowleft' || e.shiftKey ? -1 : 1); }
@@ -2973,7 +3111,7 @@ function start(d) {
   (d.finds || []).slice(0, C.FINDS_MAX).forEach(q => { if (L.ITEMS[q.id] && islands[q.isl]) { const p = spawnDrop(q.id, +q.x, L.HEIGHT.sand + 0.25, +q.z, 0, 0, 0, q.isl | 0); p.find = true; } });
   (d.lost || []).slice(0, 60).forEach(q => { if (L.ITEMS[q.id] && islands[q.isl] && L.canStand(islands[q.isl].g, +q.x, +q.z, 0.2)) { const p = spawnDrop(q.id, +q.x, (L.heightAt(islands[q.isl].g, +q.x, +q.z) || 0.6) + 0.25, +q.z, 0, 0, 0, q.isl | 0); p.lost = true; p.n = Math.max(1, Math.min(L.capOf(q.id), q.n | 0 || 1)); } });
   (d.sea || []).slice(0, 20).forEach(q => { if (L.ITEMS[q.id] && q.n > 0) seaLost.push({ id: q.id, n: Math.min(L.capOf(q.id), q.n | 0) }); });
-  setupCrabs(); setupBogs(); renderBar(); renderHearts(health.hp);
+  setupMobs(); renderBar(); renderHearts(health.hp);
   showTool();
   if (d.day > 1 || d.t > 0) { clock.day = Math.max(1, d.day | 0); clock.t = Math.min(C.DAY - 0.01, Math.max(0, +d.t || 0)); layoutPebble(clock.day); }
   else clock.t = C.START_T;
@@ -2985,12 +3123,13 @@ function start(d) {
     const sp = uni.met ? uniSpotNear(p.x, p.z) : null, u = uni.met ? (sp || p) : L.center(hg, U.c, U.r);
     placeUni(u.x, u.z, uni.met ? Math.atan2(p.x - u.x, p.z - u.z) : Math.PI); showUniWear(); poseUni(0, 0); }
   if (d.quests) quests = L.questsFrom(d.quests);
+  dex = L.dexFrom(d.dex, quests); showMenuDot();
   L.questDay(quests, clock.day); L.fillTasks(quests, questAvail(), Math.random); showPhoneDot();
   showDay();
   $('jobi').innerHTML = ICONS.axe;
   if (!introStart(d)) showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
   else camPos.copy(actor.pos).add(CAM_WALK), camLook.copy(actor.pos);
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), tips: Object.keys(told), quests: L.cloneQuests(quests), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), tips: Object.keys(told), quests: L.cloneQuests(quests), dex: L.dexSave(dex), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
     uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined, cook: q.cook ? L.fireSave(q.cook) : undefined })),
     buffs: { gallop: Math.round(buffs.gallop * 10) / 10 }, flintDry, isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
@@ -3002,9 +3141,9 @@ function start(d) {
 }
 
 /* ---------------- actions ---------------- */
-const hittables = () => trees.concat(rocks, crabs, bogs);
-const isFoe = k => k === 'crab' || k === 'bog'; // things you bonk with your weapon (or paws)
-function canHit(h) { return h.kind === 'tree' ? h.s.state === 'up' && !h.young : h.kind === 'crab' ? h.s.hp > 0 && h.grow >= 1 : h.kind === 'bog' ? h.on && !h.out && h.root.visible && h.s.hp > 0 && h.grow >= 1 : h.cell && h.s.left > 0; }
+const hittables = () => trees.concat(rocks, mobs);
+const isFoe = k => !!L.CREATURES[k]; // creatures: things you bonk with your weapon (or paws)
+function canHit(h) { return h.kind === 'tree' ? h.s.state === 'up' && !h.young : isFoe(h.kind) ? h.on && !h.out && h.root.visible && h.s.hp > 0 && h.grow >= 1 : h.cell && h.s.left > 0; }
 function nearestHit() {
   let best = null, bd = C.REACH;
   for (const h of hittables()) {
@@ -3078,14 +3217,13 @@ function doAction() {
 }
 function hitPoint(h) {
   const dx = actor.pos.x - h.x, dz = actor.pos.z - h.z, d = Math.hypot(dx, dz) || 1;
-  const k = h.kind === 'tree' ? 0.32 : h.kind === 'crab' ? 0.3 : h.kind === 'bog' ? 0.45 : 0.55;
-  return new THREE.Vector3(h.x + dx / d * k, (h.kind === 'tree' ? L.HEIGHT.grass + 0.75 : h.root.position.y + (h.kind === 'crab' ? 0.4 : h.kind === 'bog' ? 0.55 : 0.45)), h.z + dz / d * k);
+  const aim = h.def && h.def.look.aim, k = h.kind === 'tree' ? 0.32 : aim ? aim[0] : 0.55;
+  return new THREE.Vector3(h.x + dx / d * k, (h.kind === 'tree' ? L.HEIGHT.grass + 0.75 : h.root.position.y + (aim ? aim[1] : 0.45)), h.z + dz / d * k);
 }
 function onImpact() {
   const h = swingTarget;
   if (!h || !canHit(h) || Math.hypot(h.x - actor.pos.x, h.z - actor.pos.z) > C.REACH + 0.6) { L.cancelQueue(swing); return; }
-  if (h.kind === 'crab') return bonkCrab(h);
-  if (h.kind === 'bog') return bonkBog(h);
+  if (isFoe(h.kind)) return bonkMob(h);
   if (!L.equipped(kit, toolFor(h.kind))) { L.cancelQueue(swing); return; } // took it off mid-swing
   if (h.kind === 'tree') return chopTree(h);
   mineRock(h);
@@ -3752,7 +3890,7 @@ function openSheet(el) {
 }
 function closeSheet() {
   if (!menuOpen) return;
-  menuOpen = false; craftEl.classList.add('hide'); chestEl.classList.add('hide'); cookEl.classList.add('hide'); fireOpen = null; gearEl.classList.add('hide'); pauseEl.classList.add('hide'); paused = false;
+  menuOpen = false; craftEl.classList.add('hide'); chestEl.classList.add('hide'); cookEl.classList.add('hide'); fireOpen = null; gearEl.classList.add('hide'); pauseEl.classList.add('hide'); paused = false; if (dexOpen) showDex(false);
   if (phoneOpen) { phoneEl.classList.add('hide'); phoneOpen = false; showPhoneDot(); }
   if (nameOpen) finishName();
   if (chestOpen) { chestOpen = null; Sfx.shut(); }
@@ -4076,7 +4214,7 @@ function renderHearts(hp, popI) {
   if (popI >= 0) { const el = heartsEl.children[popI]; if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
 }
 function stepHealth(dt) {
-  const threat = actor.mode === 'walk' && (crabs.some(cr => cr.isl === actor.isl && cr.s.hp > 0 && cr.root.visible && cr.mood !== 'calm') || bogs.some(b => b.isl === actor.isl && b.on && b.s.hp > 0 && b.root.visible && b.mood !== 'calm'));
+  const threat = actor.mode === 'walk' && mobs.some(m => m.isl === actor.isl && m.on && m.s.hp > 0 && m.root.visible && m.mood !== 'calm');
   if (!koOn() && L.tickHealth(health, dt, threat)) {
     renderHearts(health.hp, health.hp - 1); Sfx.heal();
     if (health.hp === health.max) tellOnce('healed', 'Hearts all back', 2);
@@ -4183,9 +4321,10 @@ let paused = false, wiping = false;
 function setSound(on) { Sfx.setOn(on); $('ptog').classList.toggle('on', on); $('psound').setAttribute('aria-checked', on); }
 function openPause() {
   if (menuOpen || voyage || sleepOn() || koOn()) return;
-  openSheet(pauseEl); paused = true; showConfirm(false); setSound(Sfx.on);
+  openSheet(pauseEl); paused = true; showDex(false); showConfirm(false); setSound(Sfx.on);
 }
 function showConfirm(on) {
+  if (on) { dexOpen = false; pbestEl.classList.add('hide'); }
   pmain.classList.toggle('hide', on); pconfirm.classList.toggle('hide', !on);
   if (on) $('pask').textContent = 'Start a brand new island? Your things, what you built' + (uni.met ? ', and ' + uni.name + "'s name" : '') + ' will all be gone.';
 }
@@ -4204,6 +4343,104 @@ $('ptips').addEventListener('click', () => { for (const k in told) delete told[k
 $('pnew').addEventListener('click', () => { Sfx.pop(2); buzz(8); showConfirm(true); });
 $('pno').addEventListener('click', () => { Sfx.pop(2); showConfirm(false); });
 $('pyes').addEventListener('click', () => startOver());
+
+/* ---------------- toy 13: the bestiary (on the pause Menu) ----------------
+   Every creature from L.CREATURES. One you haven't met is a dark shadow with ???; once you've met it you see the
+   real model up close, slowly turning, with its name, a funny line, where and when it shows up, what it drops,
+   whether it can be tamed, and how many you've met and bonked. A pink dot on Menu (and New on the row) marks
+   creatures you've met but not looked at yet. The model is drawn by a second small renderer made the first time
+   the bestiary opens (no real shadows, just a soft ground spot in the page), so the game's own view is untouched. */
+let dex = L.newDex(), dexOpen = false, dexSel = L.CREATURE_IDS[0];
+let dexR = null, dexScene = null, dexCam = null, dexDark = null, dexW = 0, dexH = 0;
+const dexShow = {}; // a model per creature, built the first time it's shown
+const DEX_TINT = { crab: '#ffd8cc', bog: '#e4ecc8' };
+const pbestEl = $('pbest'), mdotEl = $('mdot');
+function showMenuDot() {
+  const n = L.dexNew(dex);
+  mdotEl.textContent = n > 9 ? '9+' : n; mdotEl.classList.toggle('hide', !n);
+  menuB.setAttribute('aria-label', 'Menu' + (n ? ', ' + n + ' new in your bestiary' : ''));
+  const got = L.dexCount(dex), all = L.CREATURE_IDS.length;
+  $('pdexs').textContent = got ? got + ' of ' + all + ' creatures met' : 'Creatures you meet go here';
+  $('pdexn').classList.toggle('hide', !n);
+}
+function dexSetup() {
+  if (dexR !== null) return !!dexR;
+  try {
+    dexR = new THREE.WebGLRenderer({ canvas: $('dexcv'), antialias: true, alpha: true });
+    dexR.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    dexScene = new THREE.Scene();
+    dexScene.add(new THREE.HemisphereLight(0xffffff, 0x9ab7a0, 0.75));
+    const key = new THREE.DirectionalLight(0xfff2dd, 0.8); key.position.set(2, 4, 3); dexScene.add(key);
+    dexCam = new THREE.PerspectiveCamera(35, 1.8, 0.1, 50);
+    dexDark = new THREE.MeshBasicMaterial({ color: P.ink });
+  } catch (e) { dexR = false; }
+  return !!dexR;
+}
+// the model for one creature: the same look builder the island uses, in its calm pose
+function dexModel(id) {
+  if (dexShow[id]) return dexShow[id];
+  const def = L.CREATURES[id], root = new THREE.Group();
+  const m = Object.assign({ kind: def.kind, def, root, isl: def.island, x: 0, z: 0, yaw: 0, mood: 'calm', moving: 0, squash: 0, stun: 0, wind: 0,
+    grow: 1, out: 0, phase: 'roam', chomp: 0, sniff: 0, speed: 0, raise: 0, clackT: 1, cool: 0 }, MOB_LOOK[lookOf(def)](root));
+  dexScene.add(root); dexShow[id] = m; return m;
+}
+function openDex() { showDex(true); }
+function showDex(on) {
+  dexOpen = !!on;
+  pbestEl.classList.toggle('hide', !on); pmain.classList.toggle('hide', !!on); pconfirm.classList.add('hide');
+  $('ptitle').textContent = on ? 'Bestiary' : 'Paused';
+  if (!on) { showMenuDot(); return; }
+  const fresh = L.CREATURE_IDS.find(id => L.dexKnown(dex, id) && !dex[id].seen);
+  if (fresh) dexSel = fresh;
+  dexSetup(); renderDex(); Sfx.pop(5); buzz(8);
+}
+function pickDex(id) { if (!L.CREATURES[id]) return; dexSel = id; renderDex(); Sfx.pop(4); buzz(8); }
+function stepDexSel(d) { const ids = L.CREATURE_IDS, i = ids.indexOf(dexSel); pickDex(ids[(i + d + ids.length) % ids.length]); }
+function renderDex() {
+  const v = L.dexView(dex, dexSel);
+  if (v.known && !dex[dexSel].seen) { dex[dexSel].seen = true; showMenuDot(); }
+  const pick = $('dexpick'); pick.innerHTML = '';
+  L.CREATURE_IDS.forEach(id => {
+    const known = L.dexKnown(dex, id), b = document.createElement('button');
+    b.className = 'dexchip' + (known ? '' : ' unmet') + (id === dexSel ? ' on' : '') + (known && !dex[id].seen ? ' fresh' : '');
+    b.dataset.id = id; b.textContent = known ? L.CREATURES[id].name : '???';
+    if (known) b.style.background = DEX_TINT[id] || '#fff';
+    b.setAttribute('aria-pressed', id === dexSel);
+    b.addEventListener('click', () => pickDex(id));
+    pick.appendChild(b);
+  });
+  const box = $('dexbox'); box.classList.toggle('unmet', !v.known); box.style.setProperty('--dt', DEX_TINT[dexSel] || '#fff');
+  if (!box.dataset.jp) jellyPhase(box);
+  $('dexq').classList.toggle('hide', v.known);
+  $('dexnm').textContent = v.name; $('dexwhat').textContent = v.what; $('dexds').textContent = v.desc;
+  const facts = $('dexfacts'); facts.innerHTML = '';
+  v.facts.forEach(f => { const r = document.createElement('div'); r.className = 'dexfact'; const k = document.createElement('b'); k.textContent = f.k; const t = document.createElement('span'); t.textContent = f.v; r.append(k, t); facts.appendChild(r); });
+  $('dexcounts').classList.toggle('hide', !v.known);
+  $('dexmet').textContent = v.met; $('dexbonk').textContent = v.bonked;
+  if (dexR) for (const id in dexShow) dexShow[id].root.visible = false;
+}
+// while it's open (the game is paused): turn the model slowly and wobble the box like jelly
+function stepDex(tt, dt) {
+  if (!dexOpen || !dexR) return;
+  const cv = $('dexcv'), w = cv.clientWidth || 300, h = cv.clientHeight || 170;
+  if (w !== dexW || h !== dexH) { dexW = w; dexH = h; dexR.setSize(w, h, false); dexCam.aspect = w / h; dexCam.updateProjectionMatrix(); }
+  const def = L.CREATURES[dexSel], m = dexModel(dexSel), known = L.dexKnown(dex, dexSel);
+  for (const id in dexShow) dexShow[id].root.visible = id === dexSel;
+  m.sniff += dt; m.clackT += dt;
+  MOB_POSE[lookOf(def)](m, dt, tt);
+  m.root.rotation.y = tt * 0.6; m.root.position.y = Math.sin(tt * 2) * 0.03;
+  const V = def.view; dexCam.position.set(0, V.y + V.dist * 0.35, V.dist); dexCam.lookAt(0, V.y, 0);
+  dexScene.overrideMaterial = known ? null : dexDark; // not met yet: just its shadow
+  dexR.render(dexScene, dexCam);
+  if (calmMotion) return;
+  [$('dexbox'), pbestEl.querySelector('.dexchip.on')].forEach(el => {
+    if (!el) return; if (!el.dataset.jp) jellyPhase(el);
+    const ph = +el.dataset.jp || 0, r = JELLY_BASE.map((b, i) => (b + 9 * Math.sin(tt * JELLY_W[i] + ph + i * 1.9)).toFixed(1) + 'px');
+    el.style.borderRadius = r.slice(0, 4).join(' ') + ' / ' + r.slice(4).join(' ');
+  });
+}
+$('pdex').addEventListener('click', () => openDex());
+$('dexback').addEventListener('click', () => { Sfx.pop(2); showDex(false); });
 
 /* ---------------- toy 9: the phone, daily tasks and goals ----------------
    Horseshoes are the money. Tasks come 5 at a time and refill forever: finish one in the world, then tap it on the
@@ -4373,7 +4610,7 @@ function stepPips(dt) {
   if (!pip) return;
   pip.t -= dt; const h = pip.h;
   if (pip.t <= 0) { pip = null; pipsEl.classList.remove('on'); return; }
-  const y = h.kind === 'tree' ? L.HEIGHT.grass + (h.h || 1.7) + 1.5 : h.root.position.y + (h.kind === 'crab' ? 1.3 : h.kind === 'bog' ? 1.35 : 1.5);
+  const y = h.kind === 'tree' ? L.HEIGHT.grass + (h.h || 1.7) + 1.5 : h.root.position.y + (h.def ? h.def.look.pips : 1.5);
   const [x, sy] = screenOf(new THREE.Vector3(h.x, y, h.z));
   pipsEl.style.left = x + 'px'; pipsEl.style.top = sy + 'px'; pipsEl.style.opacity = Math.min(1, pip.t / 0.3);
 }
@@ -4399,8 +4636,7 @@ function fadeTargets() {
   const ax = actor.pos.x, az = actor.pos.z, near = (x, z) => Math.abs(x - ax) < 16 && Math.abs(z - az) < 16;
   const out = [{ x: ax, y: actor.pos.y + (actor.mode === 'ride' ? 1.7 : 0.9), z: az, r: 0.55 }];
   for (const d of drops) if (d.alive && d.isl === actor.isl && near(d.x, d.z)) out.push({ x: d.x, y: d.y, z: d.z, r: 0.3 });
-  for (const cr of crabs) if (cr.isl === actor.isl && cr.root.visible && near(cr.x, cr.z)) out.push({ x: cr.x, y: cr.root.position.y + 0.3, z: cr.z, r: 0.4 });
-  for (const b of bogs) if (b.isl === actor.isl && b.root.visible && near(b.x, b.z)) out.push({ x: b.x, y: b.root.position.y + 0.5, z: b.z, r: 0.5 });
+  for (const m of mobs) if (m.isl === actor.isl && m.root.visible && near(m.x, m.z)) out.push({ x: m.x, y: m.root.position.y + m.def.look.fade[0], z: m.z, r: m.def.look.fade[1] });
   for (const b of blooms) if (!b.picked && b.isl === actor.isl && near(b.x, b.z)) out.push({ x: b.x, y: L.HEIGHT.grass + 0.3, z: b.z, r: 0.3 });
   if (uni.met && actor.mode !== 'ride' && withUni() && near(uni.pos.x, uni.pos.z)) out.push({ x: uni.pos.x, y: uni.pos.y + 1, z: uni.pos.z, r: 0.7 });
   return out.map(o => { const [sx, sy] = scr(o.x, o.y, o.z), [ex] = scr(o.x + o.r, o.y, o.z); return { sx, sy, sr: Math.abs(ex - sx), d: camera.position.distanceTo(fv.set(o.x, o.y, o.z)) }; });
@@ -4751,8 +4987,7 @@ function stepShadows() {
     else if (t.s.state === 'down') add(t.isl, t.x, t.z, 0.38, 0.3);
   }
   for (const rk of rocks) if (rk.cell && rk.root.visible) add(rk.isl, rk.x, rk.z, 0.75 * rk.show, (rk.s.kind === 'crystal' ? 1.4 : 0.9) * rk.show);
-  for (const cr of crabs) if (cr.root.visible) add(cr.isl, cr.x, cr.z, 0.42 * cr.root.scale.x, 0.4);
-  for (const b of bogs) if (b.root.visible) add(b.isl, b.x, b.z, 0.55 * b.root.scale.x, 0.6);
+  for (const m of mobs) if (m.root.visible) add(m.isl, m.x, m.z, m.def.look.shadow[0] * m.root.scale.x, m.def.look.shadow[1]);
   for (const b of benches) add(b.isl, b.x, b.z, 0.95, 1.0);
   for (const q of placed) { const f = PLACED_BLOB[q.id] || [0.6, 0.9], sc = q.obj.scale.x; add(q.isl, q.obj.position.x, q.obj.position.z, f[0] * sc, f[1] * sc); }
   if (actor.mode === 'walk') add(actor.isl, actor.pos.x, actor.pos.z, 0.42, 1.4);
@@ -5395,7 +5630,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
   if (document.hidden) return;
-  if (paused) { stepHud(); renderer.render(scene, camera); return; }
+  if (paused) { stepHud(); stepDex(now / 1000, dt); renderer.render(scene, camera); return; }
   introT += dt;
   if (L.tickClock(clock, dt)) newDay();
   stepSleep(dt); stepKo(dt); applySky();
@@ -5408,7 +5643,7 @@ function frame(now) {
       Sfx.whoosh();
     }
   }
-  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepCrabs(dt, now / 1000); stepBogs(dt, now / 1000); stepBogSay(dt); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows(); stepLights(now / 1000);
+  stepActor(dt); poseDoll(dt); stepTrees(dt); stepRocks(dt); stepDrops(dt); stepParts(dt); stepMobs(dt, now / 1000); stepMobSay(dt); stepUni(dt, now / 1000); stepBlooms(dt, now / 1000); stepRiver(dt, now / 1000); stepTosses(dt); stepIntro(dt, now / 1000); stepTalk(dt); stepSay(dt); stepTips(dt); stepPips(dt); stepBench(dt, now / 1000); stepFires(dt, now / 1000); stepBuffs(dt); stepChests(dt); stepBuild(dt, now / 1000); updateButton(); updateBuildButton(); stepHealth(dt); stepHud(); stepJelly(now / 1000); stepCamera(dt); stepFade(dt); stepShadows(); stepLights(now / 1000);
   const tt = now / 1000;
   foamMat.opacity = (0.45 + Math.sin(tt * 0.9) * 0.18) * (0.5 + 0.5 * skyNow.day);
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
@@ -5422,8 +5657,9 @@ window.__ui = { PLIGHTS, get lightSrc() { return lightSrc; }, stepLights, intro,
   openCraft, closeCraft, closeSheet, craftItem, setBuild, tapSlot, gain, openChest, moveStack, quickStackNow, pickUp, bonkCrab, renderBar, spawnDrop, placeItem,
   clearBar() { bar.fill(null); renderBar(); },
   get sel() { return sel; }, get chestOpen() { return chestOpen; }, get menuOpen() { return menuOpen; }, get voyage() { return voyage; }, get target() { return target; },
-  set crabPause(v) { crabPause = v; }, set crabRand(f) { crabRand = f; }, newDay, layoutPebble,
-  bogs, get bogSaid() { return document.getElementById('bogsay').textContent; }, set bogOff(v) { bogOff = v; }, set bogRand(f) { bogRand = f; }, bonkBog, biteYou, bogWant, BOG, uniI: () => islands[uni.isl], board, get hop() { return hop; },
+  set crabPause(v) { crabPause = v; }, set crabRand(f) { mobRand.crab = f; }, newDay, layoutPebble,
+  bogs, get bogSaid() { return document.getElementById('bogsay').textContent; }, set bogOff(v) { mobOff.bog = v; }, set bogRand(f) { mobRand.bog = f; }, bonkBog, biteYou, bogWant, BOG,
+  mobs, bonkMob, mobOff, get dex() { return dex; }, openDex, showDex, get dexOpen() { return dexOpen; }, get dexSel() { return dexSel; }, dexCam: () => dexCam, uniI: () => islands[uni.isl], board, get hop() { return hop; },
   openPause, startOver, setSound, Sfx, TIPS, get quests() { return quests; }, openPhone, showView, collect, stampGoal, quest, questAvail, get phoneOpen() { return phoneOpen; }, get phoneView() { return phoneView; }, get paused() { return paused; }, get wiping() { return wiping; }, told, get pip() { return pip; },
   set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree, blobs, clouds, cloudMat };
 
