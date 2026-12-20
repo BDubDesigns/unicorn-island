@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unicorn Island</title>
-<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, fend off grumpy Bogdogs, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound, start over and a bestiary of the creatures you meet, and a cute in-game phone holds daily tasks and long goals with stamps that pay Horseshoes. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
+<meta name="claude:search" content="Unicorn Island is a cozy island game for phones and computers: walk a plush character with a floating joystick, chop pastel trees, mine rocks, bonk beach crabs, fend off grumpy Bogdogs in crab shell armor, sail to a crystal island and craft tools, fences, lamps, a chest and a bed on a tabbed workbench. A day and night clock brings sunrise surprises, and your own unicorn can be named, ridden and leapt across a river to a meadow of glowing starflowers. A pause menu has sound, start over and a bestiary of the creatures you meet, and a cute in-game phone holds daily tasks and long goals with stamps that pay Horseshoes. Low poly cel shaded 3D with a soft pastel interface, like a tiny Animal Crossing style sandbox.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -59,6 +59,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .slot svg{width:80%;height:80%;pointer-events:none}
 .slot b{position:absolute;right:3px;bottom:1px;font-size:16px;line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;pointer-events:none}
 .slot b.max{color:var(--gold)}
+/* toy 14: how much wear is left on armor, a little bar along the bottom of its slot */
+.slot .dur{position:absolute;left:14%;right:14%;bottom:5px;height:7px;border:2px solid var(--ink);border-radius:5px 4px 5px 4px;background:var(--cream);overflow:hidden;pointer-events:none}
+.slot .dur s{display:block;height:100%;background:#7fd6a0;border-radius:0 3px 3px 0}
+.slot .dur.low s{background:var(--gold)}
+.slot .dur.out{background:var(--pink)}
+.slot .dur.out s{width:0!important}
+.slot.cracked svg{filter:saturate(.35) brightness(1.08)}
+#hearts .h.half svg{opacity:1}
 .slot.empty{background:rgba(207,233,255,.45);border-style:dashed}
 .slot.sel{background:var(--butter);outline:3.5px solid var(--accent);outline-offset:1px}
 .slot.bump{animation:jelly .45s}
@@ -221,7 +229,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #hint.off{pointer-events:none}
 #gearb:active{transform:translateY(3px) scale(1.06,.9);box-shadow:0 1px 0 var(--ink)}
 /* gear sheet: one big slot per job, your bar under them */
-.gearrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 4px}
+.gearrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 2px}
 .gearrow .gs{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
 .gearrow .slot{width:100%;height:auto;aspect-ratio:1;max-width:96px;background:var(--mint)}
 .gearrow .slot.empty{background:rgba(215,244,227,.5)}
@@ -493,7 +501,15 @@ var L = (function () {
     BITE: 1,         // hearts a Bogdog bite takes
     FANG_CHANCE: 0.2, // a Bogdog drops its big fang about 1 time in 5
     HEAL_BOG: 3,     // hearts a bog roast gives back
-    MEET_TILES: 6    // toy 13: a creature this close counts as met (it goes in your bestiary)
+    MEET_TILES: 6,   // toy 13: a creature this close counts as met (it goes in your bestiary)
+    // toy 14: half hearts and armor. Damage counts in half hearts (0.5 steps), so 1.5 is a heart and a half
+    PINCH_BIG: 1.5,      // a big pinch: a heart and a half (Brandon: crabs 1 to 1.5 hearts naked)
+    PINCH_BIG_CHANCE: 0.35, // about 1 pinch in 3 is a big one
+    MIN_HIT: 0.5,        // armor never takes a hit below half a heart
+    SHELL_BLOCK: 0.5,    // crab shell armor takes half a heart off every hit...
+    SHELL_DUR: 15,       // ...for this many hits, then it's cracked until you fix it
+    ARMOR_LOW: 4,        // a tip when this many hits are left
+    SHELL_FIX: 2         // cracked shells that fix crab shell armor at the workbench
   };
   C.BURN = C.DAY;        // 3 logs burn one game day (Brandon's pick)
   C.BURN_MAX = 3 * C.DAY; // tend it ahead: up to 3 days of logs at once
@@ -821,10 +837,16 @@ var L = (function () {
   var GEAR = [
     { id: 'axe', name: 'Axe', job: 'Chops trees', on: 'tree' },
     { id: 'pick', name: 'Pickaxe', job: 'Mines rocks', on: 'rock' },
-    { id: 'weapon', name: 'Weapon', job: 'Bonks crabs and Bogdogs', on: 'crab' }];
+    { id: 'weapon', name: 'Weapon', job: 'Bonks crabs and Bogdogs', on: 'crab', only: 'a weapon' },
+    // toy 14: armor is always on (no job to wait for). It takes some of every hit, wears down and needs fixing
+    { id: 'armor', name: 'Armor', job: 'Takes some of each hit', on: null, only: 'armor' }];
+  GEAR[0].only = 'an axe'; GEAR[1].only = 'a pickaxe';
   var CATALOG = {
     axe2:  { name: 'Sturdy axe', kind: 'tool', cat: 'tools', cost: { wood: 6, stone: 4 }, desc: 'Fells a tree in 4 hits, not 5. Your old axe goes into it' },
     gloves: { name: 'Claw gloves', kind: 'tool', cat: 'tools', cost: { claw: 2 }, desc: 'Your first weapon. Beats a crab in 2 bonks, not 3' },
+    // toy 14: armor. `fix` is what mends it at the workbench once it's worn down (the card turns into a Fix button)
+    shellArmor: { name: 'Crab shell armor', kind: 'tool', cat: 'tools', cost: { shellIntact: 1, shellCracked: 4 }, fix: { shellCracked: C.SHELL_FIX },
+      desc: 'Takes half a heart off every hit. Wears down; ' + C.SHELL_FIX + ' cracked shells fix it' },
     fence: { name: 'Fence', kind: 'place', cat: 'outdoor', block: 2, cost: { wood: 2 }, desc: 'Joins up with fences beside it' },
     lamp:  { name: 'Crystal lamp', kind: 'place', cat: 'outdoor', block: 1, cost: { wood: 2, stone: 2, crystal: 1 }, desc: 'Glows pink, brightest at night. Crystal is on Pebble Rock' },
     campfire: { name: 'Campfire', kind: 'place', cat: 'outdoor', block: 1, cost: { wood: 3, stone: 5 }, desc: 'A stone fire ring with logs ready. Light it with 1 flint; 3 logs keep it burning a day' },
@@ -833,7 +855,7 @@ var L = (function () {
     // kind 'wear': your unicorn puts it on as soon as it's made; it takes no slot
     crown: { name: 'Flower crown', kind: 'wear', cat: 'unicorn', cost: { starflower: 3 }, desc: 'For your unicorn. Starflowers grow across the river' }
   };
-  var RECIPES = ['axe2', 'gloves', 'fence', 'lamp', 'campfire', 'chest', 'bed', 'crown']; // the order they show at the workbench
+  var RECIPES = ['axe2', 'gloves', 'shellArmor', 'fence', 'lamp', 'campfire', 'chest', 'bed', 'crown']; // the order they show at the workbench
   // Workbench tabs. An item shows under the tab named by its `cat` (no cat, or one with no tab: the Home tab).
   var CATS = [{ id: 'tools', name: 'Tools' }, { id: 'outdoor', name: 'Outdoor' }, { id: 'home', name: 'Home' }, { id: 'unicorn', name: 'Unicorn' }];
   function recipesIn(cat) {
@@ -850,6 +872,9 @@ var L = (function () {
   var ITEMS = {
     axe: { name: 'Axe', tier: 'one', gear: 'axe', hits: 5 }, axe2: { name: 'Sturdy axe', tier: 'one', gear: 'axe', hits: 4 },
     pick: { name: 'Pickaxe', tier: 'one', gear: 'pick' }, gloves: { name: 'Claw gloves', tier: 'one', gear: 'weapon', dmg: 2 },
+    // block: hearts taken off each hit; dur: hits it lasts; fit: which avatar socket gets which piece (see SOCKETS)
+    shellArmor: { name: 'Crab shell armor', tier: 'one', gear: 'armor', block: C.SHELL_BLOCK, dur: C.SHELL_DUR,
+      fit: { chest: 'shellPlate', back: 'shellBack', head: 'shellCap' } },
     wood: { name: 'Wood', tier: 'bulk' }, stone: { name: 'Stone', tier: 'bulk' }, sand: { name: 'Sand', tier: 'bulk' },
     crystal: { name: 'Crystal', tier: 'rare' },
     meat: { name: 'Crab meat', tier: 'drop' }, claw: { name: 'Crab claw', tier: 'drop' }, shellCracked: { name: 'Cracked shell', tier: 'drop' },
@@ -903,11 +928,14 @@ var L = (function () {
 
   // kit.gear is a row of slots, one per GEAR entry, shaped like the bar ({ id, n } or null).
   // kit.wear lists what your unicorn wears (ids of 'wear' items, like the flower crown).
-  function newKit() { return { gear: [{ id: 'axe', n: 1 }, { id: 'pick', n: 1 }, null], wear: [] }; }
+  // kit.dur: hits left on each piece of armor you own, by item id (kept here, not on the stack, so moving it
+  // between bar, gear and chest never loses it).
+  function newKit() { return { gear: [{ id: 'axe', n: 1 }, { id: 'pick', n: 1 }, null, null], wear: [], dur: {} }; }
   // Old saves kept tools as levels ({ tools: { axe: 2 } }); turn them into gear.
   function kitFrom(old) {
     var k = newKit();
     if (old && Array.isArray(old.wear)) old.wear.forEach(function (id) { if (CATALOG[id] && CATALOG[id].kind === 'wear' && k.wear.indexOf(id) < 0) k.wear.push(id); });
+    if (old && old.dur) for (var di in old.dur) if (ITEMS[di] && ITEMS[di].dur) k.dur[di] = Math.max(0, Math.min(ITEMS[di].dur, Math.round(+old.dur[di]) || 0));
     if (old && old.gear && old.gear.length) { k.gear = GEAR.map(function (s, i) { var q = old.gear[i]; return q && q.id && gearOf(q.id) === s.id ? { id: q.id, n: 1 } : null; }); return k; }
     if (old && old.tools && old.tools.axe >= 2) k.gear[0] = { id: 'axe2', n: 1 };
     return k;
@@ -949,10 +977,67 @@ var L = (function () {
     var why = craftCheck(sl, kit, id); if (why !== 'ok') return why;
     var it = CATALOG[id];
     for (var k in it.cost) takeFrom(sl, k, it.cost[k]);
-    if (it.kind === 'tool') kit.gear[gearIndex(gearOf(id))] = { id: id, n: 1 };
+    if (it.kind === 'tool') { kit.gear[gearIndex(gearOf(id))] = { id: id, n: 1 }; if (ITEMS[id] && ITEMS[id].dur) { kit.dur = kit.dur || {}; kit.dur[id] = ITEMS[id].dur; } }
     else if (it.kind === 'wear') { kit.wear = kit.wear || []; kit.wear.push(id); }
     else addTo(sl, id, 1);
     return 'ok';
+  }
+
+  /* ---------- toy 14: armor, wear and fixing ----------
+     Armor sits in its own gear slot and is always on. Each hit that lands takes `block` hearts off (never below
+     MIN_HIT) and uses up one of its `dur` hits. At none left it's cracked: it still shows, but blocks nothing
+     until you fix it at the workbench (CATALOG[id].fix is the cost; fixing fills it back up). */
+  function durMax(id) { return ITEMS[id] && ITEMS[id].dur || 0; }
+  function durOf(kit, id) { if (!durMax(id)) return 0; var d = kit && kit.dur && kit.dur[id]; return d == null ? durMax(id) : d; }
+  function armorOn(kit) { return equipped(kit, 'armor'); }
+  function cracked(kit, id) { return !!durMax(id) && durOf(kit, id) <= 0; }
+  // A hit of n hearts against what you're wearing. Uses up armor. { n: hearts you take, blocked, id, left, broke, low }
+  function armorHit(kit, n) {
+    var id = armorOn(kit), it = id && ITEMS[id], out = { n: n, blocked: 0, id: id || null, left: 0, broke: false, low: false };
+    if (!it || !it.block) return out;
+    var d = durOf(kit, id); out.left = d;
+    if (d <= 0) return out;
+    out.n = Math.max(Math.min(n, C.MIN_HIT), n - it.block); out.blocked = n - out.n;
+    kit.dur = kit.dur || {}; kit.dur[id] = out.left = d - 1;
+    out.broke = out.left === 0; out.low = out.left === C.ARMOR_LOW;
+    return out;
+  }
+  // 'ok' | 'fine' (not worn down) | 'short' | 'none' (you don't have it, or it can't be fixed)
+  function fixCheck(sl, kit, id) {
+    var it = CATALOG[id]; if (!it || !it.fix || !owns(sl, kit, id)) return 'none';
+    if (durOf(kit, id) >= durMax(id)) return 'fine';
+    return shortOf(sl, it.fix) ? 'short' : 'ok';
+  }
+  function fix(sl, kit, id) {
+    var why = fixCheck(sl, kit, id); if (why !== 'ok') return why;
+    for (var k in CATALOG[id].fix) takeFrom(sl, k, CATALOG[id].fix[k]);
+    kit.dur = kit.dur || {}; kit.dur[id] = durMax(id); return 'ok';
+  }
+  // How much a creature takes off you, naked. roll: 0..1 (a big hit when it's under hurts.big.chance)
+  function hitHearts(def, roll) {
+    var h = def.hurts; if (h.big && roll < h.big.chance) return h.big.hearts;
+    return h.hearts;
+  }
+  // "half a heart", "1 heart", "1½ hearts"
+  function heartsText(n) {
+    var w = Math.floor(n), half = n - w >= 0.25;
+    if (!w) return half ? 'half a heart' : '0 hearts';
+    return w + (half ? '½' : '') + (w === 1 && !half ? ' heart' : ' hearts');
+  }
+
+  /* ---------- toy 14: sockets ----------
+     A socket is a named attach point on a body that gear snaps onto: no bending skeleton, since everything here
+     is built from shapes. Each rig lists its sockets; an item's `fit` says which piece goes in which socket.
+     The player has head, chest, back and both hands; your unicorn has head and back (the saddle bag goes on
+     the back later); a pet will have its own list. fitList says what to show where, first item wins a socket. */
+  var SOCKETS = { player: ['head', 'chest', 'back', 'handR', 'handL'], unicorn: ['head', 'back'], pet: ['head', 'neck', 'back'] };
+  function fitList(rig, ids) {
+    var have = SOCKETS[rig] || [], used = {}, out = [];
+    (ids || []).forEach(function (id) {
+      var f = ITEMS[id] && ITEMS[id].fit; if (!f) return;
+      for (var s in f) if (have.indexOf(s) >= 0 && !used[s]) { used[s] = true; out.push({ socket: s, piece: f[s], item: id }); }
+    });
+    return out;
   }
 
   /* ---------- the campfire: flint, cooking, eating ----------
@@ -1079,7 +1164,7 @@ var L = (function () {
   // 'hurt' | 'ko' | 'safe' (just hit, can't be hit again yet)
   function hurt(h, n) {
     if (h.hp <= 0 || h.safe > 0) return 'safe';
-    h.hp = Math.max(0, h.hp - (n || 1)); h.safe = C.SAFE; h.calm = 0; h.heal = 0;
+    h.hp = Math.max(0, Math.round((h.hp - (n || 1)) * 2) / 2); h.safe = C.SAFE; h.calm = 0; h.heal = 0; // in half hearts
     return h.hp ? 'hurt' : 'ko';
   }
   // threat: is a crab cross with you right now. Returns true when a heart came back.
@@ -1089,7 +1174,7 @@ var L = (function () {
     h.calm += dt;
     if (h.hp >= h.max || h.calm < C.HEAL_WAIT) { h.heal = 0; return false; }
     h.heal += dt;
-    if (h.heal >= C.HEAL_EVERY) { h.heal -= C.HEAL_EVERY; h.hp++; return true; }
+    if (h.heal >= C.HEAL_EVERY) { h.heal -= C.HEAL_EVERY; h.hp = Math.min(h.max, h.hp + 1); return true; }
     return false;
   }
   function healAll(h) { h.hp = h.max; h.safe = 0; h.heal = 0; }
@@ -1122,7 +1207,8 @@ var L = (function () {
       count: { day: C.CRABS, night: C.CRABS },
       mood: { type: 'warn', warn: C.CRAB_WARN, angry: C.CRAB_ANGRY },
       hp: C.CRAB_HP, back: C.CRAB_BACK,
-      hurts: { hearts: C.PINCH, kb: 7, sfx: ['pinch', 'ouch'], buzz: [30, 30, 40], shake: 0.45, ouch: true },
+      // hearts it takes naked (armor takes some off); big: now and then a harder one
+      hurts: { hearts: C.PINCH, big: { hearts: C.PINCH_BIG, chance: C.PINCH_BIG_CHANCE, pop: 'Big pinch!' }, kb: 7, sfx: ['pinch', 'ouch'], buzz: [30, 30, 40], shake: 0.45, ouch: true },
       bonk: { stun: 0.6, cool: 0.8, kb: 5, puffs: 8, spread: 1.1 },
       move: { WALK: 1.3, CHASE: 3, CLOSE: 1.15, PINCH: 1.7, WIND: 0.45, COOL: 1.4, R: 0.35 },
       spawn: { spread: true, away: 5, apart: 3, awayAlways: true, jitter: 0, pop: 'grow' },
@@ -1155,7 +1241,10 @@ var L = (function () {
       // later (Dec 19 plans): traps and bait, taming one as a pet, colour combos, the red-eyed night packs,
       // and three telegraphed attacks picked by distance (bite close, spin middle, lunge far)
       tame: false, bait: [], variants: [], night: null,
-      attacks: [] // planned: { id: 'bite', range: 'close', hearts: 3 }, { id: 'spin', range: 'middle', hearts: 2 }, { id: 'lunge', range: 'far', hearts: 3 }
+      // step 3 (next): three telegraphed attacks picked by distance, with these hearts naked (Brandon's numbers).
+      // Nothing reads them yet; until then a Bogdog's charge bite takes `hurts.hearts`.
+      attacks: [{ id: 'bite', range: 'close', hearts: 3, tell: 'butt wiggle, red circle' }, { id: 'spin', range: 'middle', hearts: 2, tell: 'growing red ring' },
+        { id: 'lunge', range: 'far', hearts: 3, tell: 'turns, red line' }]
     }
   };
   var CREATURE_IDS = ['crab', 'bog']; // bestiary order
@@ -1305,6 +1394,11 @@ var L = (function () {
     return 'about 1 in ' + Math.round(1 / ch);
   }
   // what the bestiary shows for one creature. An unmet one is a shadow with ???
+  // toy 14: what it takes off you, naked ("1 heart, sometimes 1½")
+  function hitsText(def) {
+    var h = def.hurts, t = heartsText(h.hearts);
+    return h.big ? t + ', sometimes ' + heartsText(h.big.hearts).replace(/ hearts?$/, '') : t;
+  }
   function dexView(dex, id) {
     var def = CREATURES[id], e = dex[id] || { met: 0, bonked: 0 }, known = dexKnown(dex, id);
     if (!def) return null;
@@ -1319,7 +1413,7 @@ var L = (function () {
     var dayTxt = typeof day === 'number' ? String(day) : day[0] + ' or ' + day[1];
     var when = dayTxt === String(night) ? dayTxt + ', day and night' : dayTxt + ' by day, ' + night + ' at night';
     return { id: id, known: true, name: def.name, what: def.what, desc: def.desc, met: e.met, bonked: e.bonked,
-      facts: [{ k: 'Lives', v: def.where }, { k: 'How many', v: when }, { k: 'Drops', v: drops.join(', ') },
+      facts: [{ k: 'Lives', v: def.where }, { k: 'How many', v: when }, { k: 'Hits', v: hitsText(def) }, { k: 'Drops', v: drops.join(', ') },
         { k: 'Tame', v: def.tame ? 'Yes' : 'Not yet' }] };
   }
 
@@ -1537,7 +1631,9 @@ var L = (function () {
     reachCount: reachCount, openCount: openCount, spaced: spaced, landFrom: landFrom, leapFrom: leapFrom, leapAt: leapAt, uniPath: uniPath, NAMES: NAMES, cleanName: cleanName, wears: wears,
     newSwing: newSwing, press: press, step: step, cancelQueue: cancelQueue,
     newTree: newTree, hitTree: hitTree, logsOf: logsOf, felled: felled, tickTree: tickTree,
-    GEAR: GEAR, CATALOG: CATALOG, RECIPES: RECIPES, CATS: CATS, recipesIn: recipesIn, morning: morning,
+    GEAR: GEAR, SOCKETS: SOCKETS, fitList: fitList, durMax: durMax, durOf: durOf, armorOn: armorOn, cracked: cracked, armorHit: armorHit,
+    fixCheck: fixCheck, fix: fix, hitHearts: hitHearts, heartsText: heartsText, hitsText: hitsText,
+    CATALOG: CATALOG, RECIPES: RECIPES, CATS: CATS, recipesIn: recipesIn, morning: morning,
     isNight: isNight, sleep: sleep, sky: sky, lightDir: lightDir, newKit: newKit, kitFrom: kitFrom, axeHits: axeHits, weaponDmg: weaponDmg,
     gearOf: gearOf, gearIndex: gearIndex, fitsGear: fitsGear, equipped: equipped, slotFor: slotFor, equip: equip, unequip: unequip, dropOn: dropOn,
     newHealth: newHealth, hurt: hurt, tickHealth: tickHealth, healAll: healAll, koLoss: koLoss, shortOf: shortOf, craftCheck: craftCheck, craft: craft, placeable: placeable,
@@ -2280,19 +2376,37 @@ function stepMobSay(dt) {
 }
 
 /* ---- hurting you, being bonked, poofing ---- */
+let hitRand = Math.random; // tests pin it
+// toy 14: a hit is in half hearts. The creature list says how hard (sometimes a big one); armor takes some off.
 function hurtYou(m, dx, dz, d) {
-  const h = m.def.hurts, res = L.hurt(health, h.hearts);
+  const h = m.def.hurts;
   if (h.always) { Sfx[h.always](); m.chomp = 0.35; }
-  if (res === 'safe') return; // just hit: a moment's grace before the next one counts
-  h.sfx.forEach(s => Sfx[s]()); buzz(h.buzz); shake = Math.min(1, shake + h.shake);
+  if (health.hp <= 0 || health.safe > 0) return; // just hit: a moment's grace before the next one counts
+  const naked = L.hitHearts(m.def, hitRand()), big = naked > h.hearts, ar = L.armorHit(kit, naked);
+  const res = L.hurt(health, ar.n);
+  lastHit = { naked, n: ar.n, blocked: ar.blocked, big };
+  h.sfx.forEach(s => Sfx[s]()); buzz(h.buzz); shake = Math.min(1, shake + h.shake * (big ? 1.4 : 1));
+  if (ar.blocked) { Sfx.clink(0.6); armorPuff(); }
   actor.kb = { vx: dx / d * h.kb, vz: dz / d * h.kb, t: 0.25 };
   m.squash = 0.6; hurtFlash = 1;
   if (h.line) mobLine(m, h.line, true);
-  if (h.ouch) popText('Ouch!', new THREE.Vector3(actor.pos.x, actor.pos.y + 1.8, actor.pos.z), false);
+  if (h.ouch || big) popText(big && h.big.pop ? h.big.pop : 'Ouch!', new THREE.Vector3(actor.pos.x, actor.pos.y + 1.8, actor.pos.z), false);
   renderHearts(health.hp); shakeEl(heartsEl);
+  if (ar.id) armorNews(ar);
   if (res === 'ko') { faint(); return; }
   BRAIN[m.def.brain].hurtTip(m);
 }
+let lastHit = null;
+// what your armor just did: wearing down, cracking
+function armorNews(ar) {
+  renderArmor();
+  const nm = L.nameOf(ar.id);
+  if (ar.broke) { Sfx.crack ? Sfx.crack() : Sfx.nope(); tellAgain('armorBroke', 'Your ' + nm.toLowerCase() + ' cracked! It blocks nothing until you fix it at the workbench with ' + C.SHELL_FIX + ' cracked shells', 5.5); return; }
+  if (ar.low) { tellAgain('armorLow', 'Your ' + nm.toLowerCase() + ' is wearing thin: ' + ar.left + ' hits left. ' + C.SHELL_FIX + ' cracked shells fix it at the workbench', 5); return; }
+  if (ar.blocked) tellOnce('armorTip', 'Your ' + nm.toLowerCase() + ' took ' + L.heartsText(ar.blocked) + ' off that! It wears down a little with every hit', 4.5);
+}
+// a few shell chips fly off you when armor blocks
+function armorPuff() { for (let i = 0; i < 5; i++) spawn('chip', actor.pos.x + (Math.random() - 0.5) * 0.5, actor.pos.y + 0.8, actor.pos.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 2.4, 2 + Math.random() * 1.5, (Math.random() - 0.5) * 2.4, 0.6, P.crab); }
 const pinch = hurtYou, biteYou = hurtYou;
 function bonkMob(m) {
   const def = m.def, b = def.bonk, dmg = L.weaponDmg(kit), res = L.hitMob(def, m.s, dmg);
@@ -2366,7 +2480,7 @@ BRAIN.scuttle = {
   reset(m) { },
   bonked(m) { },
   hurtTip(m) {
-    if (!tellOnce('pinch', 'Ouch! A pinch takes a heart. Bonk back, or walk away and your hearts come back', 4.5) && health.hp <= 2)
+    if (!tellOnce('pinch', 'Ouch! A pinch takes ' + L.hitsText(m.def) + ' hearts. Bonk back, or walk away and your hearts come back', 5) && health.hp <= 2)
       tellOnce('low', 'Low on hearts! Step away from the beach for a bit and they come back', 4);
   },
   step(cr, dt, tt) {
@@ -2435,7 +2549,7 @@ BRAIN.charger = {
   bonked(b) { if (b.mood === 'calm') { b.mood = 'charge'; b.phase = 'pant'; b.pt = 0.6; } }, // bonk a napping Bogdog and he's cross with you
   hurtTip(b) {
     const out = uni.met ? 'Bonk him back, run for the dock, or call ' + uniName() + ' and gallop off' : 'Bonk him back, or run for the dock. He never goes near it';
-    if (!tellOnce('bite', 'Chomp! A Bogdog bite takes a heart. ' + out, 5.5) && health.hp <= 2)
+    if (!tellOnce('bite', 'Chomp! A Bogdog bite takes ' + L.heartsText(b.def.hurts.hearts) + '. ' + out, 5.5) && health.hp <= 2)
       tellOnce('bogLow', 'Low on hearts! The dock is safe: Bogdogs stay away from it', 4);
   },
   step(b, dt, tt, here, nk) {
@@ -2597,7 +2711,69 @@ function makeDoll() {
     const cuff = mesh(new THREE.TorusGeometry(0.07, 0.025, 6, 12), P.crabSpot, { cast: false }); cuff.rotation.x = Math.PI / 2; cuff.position.y = 0.07; g.add(cuff);
     g.visible = false; return g;
   });
-  return { root, body, legs, arms, handle, axeHead, axe2, pickHead, gloves, head: headG, stride: 0, walk: 0, tool: 'axe' };
+  // toy 14: sockets, named attach points that gear snaps onto (L.SOCKETS.player). They ride along with the part
+  // they're on, so a helmet nods with the head and a chest plate leans with the body.
+  const sock = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+  const sockets = { head: sock(headG, 0, 0, 0), chest: sock(body, 0, 0.56, 0), back: sock(body, 0, 0.58, 0), handR: sock(arms[0], 0, -0.3, 0), handL: sock(arms[1], 0, -0.3, 0) };
+  return { root, body, legs, arms, handle, axeHead, axe2, pickHead, gloves, head: headG, sockets, stride: 0, walk: 0, tool: 'axe' };
+}
+/* toy 14: pieces that snap onto sockets, by name (an item's `fit` in the logic script names them). Each builder gets
+   `cracked` (worn out armor looks pale with a crack). A piece with no builder shows as a small crate, like items. */
+function shellSpots(g, pts, r, cracked) { pts.forEach(([x, y, z]) => { const d = mesh(new THREE.SphereGeometry(r, 8, 6), cracked ? P.crab : P.crabSpot, { cast: false }); d.scale.set(1, 1, 0.35); d.position.set(x, y, z); g.add(d); }); }
+function shellCrack(g, x, y, z, len, ry = 0) {
+  [[0, 0.45], [len * 0.5, -0.5], [len, 0.5]].forEach(([o, a], i) => { const c = mesh(new THREE.BoxGeometry(0.012, len * 0.55, 0.012), P.eye, { cast: false }); c.position.set(x + (i - 1) * 0.03, y - o * 0.6 + len * 0.3, z); c.rotation.set(0, ry, a); g.add(c); });
+}
+const PIECES = {
+  shellPlate(cracked) { // a round shell over the front of your shirt
+    const g = new THREE.Group(), c = cracked ? P.crabBelly : P.crab2;
+    const p = mesh(new THREE.SphereGeometry(0.21, 16, 12), c, { line: 0.07 }); p.scale.set(1, 0.95, 0.5); p.position.set(0, 0, 0.13); g.add(p);
+    shellSpots(g, [[-0.07, 0.06, 0.232], [0.06, 0.08, 0.232], [0.01, -0.06, 0.236]], 0.035, cracked);
+    if (cracked) shellCrack(g, 0.02, 0.02, 0.238, 0.2);
+    return g;
+  },
+  shellBack(cracked) { // a bigger shell on your back, like a crab's own
+    const g = new THREE.Group(), c = cracked ? P.crabBelly : P.crab;
+    const p = mesh(new THREE.SphereGeometry(0.25, 16, 12), c, { line: 0.07 }); p.scale.set(1.05, 0.95, 0.55); p.position.set(0, 0.02, -0.15); g.add(p);
+    const rim = mesh(new THREE.TorusGeometry(0.235, 0.025, 6, 18), cracked ? P.crabSpot : P.crab2, { cast: false }); rim.scale.set(1.05, 0.95, 1); rim.position.set(0, 0.02, -0.13); g.add(rim);
+    shellSpots(g, [[-0.09, 0.08, -0.28], [0.08, 0.1, -0.28], [0, -0.05, -0.29], [0.12, -0.06, -0.26]], 0.04, cracked);
+    if (cracked) { const k = new THREE.Group(); k.rotation.y = Math.PI; g.add(k); shellCrack(k, -0.03, 0.04, 0.29, 0.22); }
+    return g;
+  },
+  shellCap(cracked) { // half a shell as a helmet, with two little crab eyes on stalks
+    const g = new THREE.Group(), c = cracked ? P.crabBelly : P.crab;
+    const cap = mesh(new THREE.SphereGeometry(0.315, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.4), c, { line: 0.05 }); cap.rotation.x = -0.28; cap.position.set(0, 0.03, -0.02); g.add(cap);
+    shellSpots(g, [[-0.15, 0.24, -0.02], [0.14, 0.23, 0.0], [0.0, 0.29, -0.12]], 0.033, cracked);
+    [-0.08, 0.08].forEach(x => {
+      const st = mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.1, 6), cracked ? P.crabSpot : P.crab2, { cast: false }); st.position.set(x, 0.33, 0.1); st.rotation.x = 0.35; g.add(st);
+      const e = mesh(new THREE.SphereGeometry(0.03, 8, 6), P.eye, { cast: false }); e.position.set(x, 0.38, 0.12); g.add(e);
+      const hi = mesh(new THREE.SphereGeometry(0.01, 5, 4), P.white, { cast: false }); hi.position.set(x + 0.008, 0.39, 0.145); g.add(hi);
+    });
+    if (cracked) shellCrack(g, 0.05, 0.22, 0.2, 0.12);
+    return g;
+  }
+};
+// Dress a rig (anything with `sockets`) in the pieces its worn items fit. kind: 'player' | 'unicorn' | 'pet'.
+// Pieces are built once and kept, so putting armor on and off is just showing and hiding.
+function dress(rig, kind, ids, isCracked) {
+  const on = {};
+  L.fitList(kind, ids).forEach(w => { on[w.socket] = w.piece + (isCracked && isCracked(w.item) ? '~cracked' : ''); });
+  (L.SOCKETS[kind] || []).forEach(sk => {
+    const s = rig.sockets && rig.sockets[sk]; if (!s) return;
+    let have = false;
+    s.children.forEach(c => { if (!c.userData.piece) return; c.visible = c.userData.piece === on[sk]; if (c.visible) have = true; });
+    if (on[sk] && !have) {
+      const [name, cr] = on[sk].split('~'), make = PIECES[name];
+      const g = make ? make(!!cr) : (() => { const q = new THREE.Group(); q.add(mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), P.fence, { line: 0.1 })); return q; })();
+      g.userData.piece = on[sk]; s.add(g);
+    }
+  });
+  return on;
+}
+// your armor on your avatar (cracked when it's worn out)
+function renderArmor() {
+  const a = L.armorOn(kit);
+  doll.dressed = dress(doll, 'player', a ? [a] : [], id => L.cracked(kit, id));
+  if (gearOpen) renderGear();
 }
 function holdTool(k) { if (doll.tool === k) return; doll.tool = k; showTool(); }
 // Show whatever is on in the gear slot for the job at hand ('axe' | 'pick' | 'weapon'); nothing on, empty hands.
@@ -2607,6 +2783,7 @@ function showTool() {
   doll.pickHead.visible = t === 'pick' && !!pk;
   doll.handle.visible = (t === 'axe' && !!ax) || (t === 'pick' && !!pk);
   doll.gloves.forEach(g => { g.visible = t === 'weapon' && wp === 'gloves'; });
+  renderArmor();
 }
 
 const actor = {
@@ -2792,6 +2969,7 @@ const Sfx = (() => {
     place() { tone('sine', 220, 90, 0.8, 0.12); hiss('lowpass', 800, 300, 0.8, 0.35, 0.003, 0.12); },
     lift() { tone('sine', 380, 760, 0.2, 0.12); },
     nope() { tone('square', 200, 170, 0.07, 0.12); },
+    crack() { tone('square', 620, 180, 0.16, 0.11); tone('triangle', 300, 90, 0.3, 0.12, 0.05); tone('square', 900, 400, 0.06, 0.06, 0.12); },
     open() { tone('triangle', 660, 990, 0.12, 0.12); },
     crumble() { hiss('lowpass', 900, 200, 0.7, 0.5, 0.01, 0.4); tone('sine', 90, 50, 0.5, 0.3); },
     creak() { tone('sawtooth', 110, 70, 0.08, 0.5); hiss('bandpass', 600, 300, 4, 0.12, 0.05, 0.4); },
@@ -2915,6 +3093,10 @@ const ITEM_SVG = {
   bogMeat: '<path d="M33 25 L45 13" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M33 25 L45 13" stroke="#fff8e4" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="10" r="4" fill="#fff8e4" stroke="#4a2850" stroke-width="2.5"/><circle cx="48" cy="14" r="4" fill="#fff8e4" stroke="#4a2850" stroke-width="2.5"/><path d="M8 33 C5 21 17 14 28 18 C38 21 40 33 34 40 C27 47 11 45 8 33 Z" fill="#ff9ea6" stroke="#4a2850" stroke-width="3"/><path d="M14 30 C19 26 26 26 31 30" stroke="#fff0e6" stroke-width="3" fill="none" stroke-linecap="round"/>',
   bogCooked: '<path d="M33 25 L45 13" stroke="#4a2850" stroke-width="8" stroke-linecap="round"/><path d="M33 25 L45 13" stroke="#fff8e4" stroke-width="4" stroke-linecap="round"/><circle cx="45" cy="10" r="4" fill="#fff8e4" stroke="#4a2850" stroke-width="2.5"/><circle cx="48" cy="14" r="4" fill="#fff8e4" stroke="#4a2850" stroke-width="2.5"/><path d="M8 33 C5 21 17 14 28 18 C38 21 40 33 34 40 C27 47 11 45 8 33 Z" fill="#e0954f" stroke="#4a2850" stroke-width="3"/><path d="M13 28 L18 24 M18 34 L25 28 M24 39 L31 33" stroke="#a8613a" stroke-width="3" stroke-linecap="round"/><path d="M5 13 C4 9 7 8 6 4 M12 12 C11 8 14 7 13 3" fill="none" stroke="#4a2850" stroke-width="2" stroke-linecap="round" opacity=".45"/>',
   fang: '<path d="M18 46 C16 34 19 18 30 6 C34 18 37 32 34 46 C29 49 22 49 18 46 Z" fill="#fff8e4" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/><path d="M25 40 C24 31 26 22 29 15" stroke="#e8d4b4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M40 10 L42 15 L47 16 L42 18 L40 23 L38 18 L33 16 L38 15 Z" fill="#ffe14d" stroke="#4a2850" stroke-width="1.6" stroke-linejoin="round"/>',
+  // toy 14: crab shell armor, a shell chest plate with straps and a little helmet
+  shellArmor: '<path d="M17 21 L11 14 M37 21 L43 14" stroke="#4a2850" stroke-width="3" stroke-linecap="round"/><circle cx="11" cy="13" r="2.6" fill="#4a2850"/><circle cx="43" cy="13" r="2.6" fill="#4a2850"/>' +
+    '<path d="M8 30 C8 15 46 15 46 30 L44 40 C38 49 16 49 10 40 Z" fill="#ff7466" stroke="#4a2850" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M10 30 C20 34 34 34 44 30" fill="none" stroke="#ff9478" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="25" r="3" fill="#ffc2ae"/><circle cx="32" cy="23" r="2.4" fill="#ffc2ae"/><circle cx="27" cy="39" r="2.6" fill="#ffc2ae"/><path d="M14 23 C15 21 17 20 19 20" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
   axe: ICONS.axe, pick: ICONS.pick, gloves: ICONS.gloves,
   crate: '<rect x="10" y="12" width="34" height="32" rx="4" fill="#e2b07e" stroke="#4a2850" stroke-width="3"/><path d="M10 28 H44 M27 12 V44" stroke="#4a2850" stroke-width="2.5"/>'
 };
@@ -2931,10 +3113,17 @@ const bar = L.newSlots(C.BAR);
 let sel = -1; // the selected slot (what build mode places)
 const barEl = $('bar');
 const hasPlaceable = () => bar.some(q => q && L.placeable(q.id));
-function slotHtml(q) { return q ? itemSvg(q.id) + (L.capOf(q.id) > 1 || q.n > 1 ? `<b class="${q.n >= L.capOf(q.id) ? 'max' : ''}">${q.n}</b>` : '') : ''; }
+// toy 14: armor shows how many hits it has left as a little bar
+function durHtml(id) {
+  const mx = L.durMax(id); if (!mx) return '';
+  const d = L.durOf(kit, id);
+  return `<i class="dur${d <= 0 ? ' out' : d <= C.ARMOR_LOW ? ' low' : ''}"><s style="width:${Math.round(d / mx * 100)}%"></s></i>`;
+}
+const durText = id => L.durMax(id) ? (L.cracked(kit, id) ? ', cracked, fix it at the workbench' : ', ' + L.durOf(kit, id) + ' of ' + L.durMax(id) + ' hits left') : '';
+function slotHtml(q) { return q ? itemSvg(q.id) + (L.capOf(q.id) > 1 || q.n > 1 ? `<b class="${q.n >= L.capOf(q.id) ? 'max' : ''}">${q.n}</b>` : '') + durHtml(q.id) : ''; }
 function fillSlot(el, q, label) {
-  el.innerHTML = slotHtml(q); el.classList.toggle('empty', !q);
-  el.setAttribute('aria-label', q ? L.nameOf(q.id) + ', ' + q.n + ' of ' + L.capOf(q.id) : label);
+  el.innerHTML = slotHtml(q); el.classList.toggle('empty', !q); el.classList.toggle('cracked', !!q && L.cracked(kit, q.id));
+  el.setAttribute('aria-label', q ? L.nameOf(q.id) + ', ' + q.n + ' of ' + L.capOf(q.id) + durText(q.id) : label);
 }
 function renderBar() {
   barEl.classList.toggle('hide', menuOpen);
@@ -2997,6 +3186,7 @@ function showHint(t, secs) { placeHint(); hint.textContent = t; hint.classList.r
 function hideHint() { hint.classList.add('off'); }
 hint.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(hintTimer); hideHint(); });
 function tellOnce(k, t, secs) { if (told[k]) return false; told[k] = true; showHint(t, secs); return true; }
+function tellAgain(k, t, secs) { told[k] = true; showHint(t, secs); return true; } // news that's worth saying every time
 
 /* ---------------- input ---------------- */
 const keys = {};
@@ -3093,12 +3283,12 @@ function start(d) {
   if (d.opts && d.opts.sound === false) setSound(false);
   (d.bar || []).forEach(q => { if (q && q.id && q.n > 0) L.addTo(bar, q.id, q.n | 0); });
   if (d.inv) for (const k in d.inv) if (d.inv[k] > 0) L.addTo(bar, k, d.inv[k] | 0); // saves from before the bar
-  if (d.kit) { const k2 = L.kitFrom(d.kit); kit.gear = k2.gear; kit.wear = k2.wear; for (const k in d.kit.bag || {}) L.addTo(bar, k, d.kit.bag[k] | 0); }
+  if (d.kit) { const k2 = L.kitFrom(d.kit); kit.gear = k2.gear; kit.wear = k2.wear; kit.dur = k2.dur; for (const k in d.kit.bag || {}) L.addTo(bar, k, d.kit.bag[k] | 0); }
   if (d.uni && d.uni.met) { uni.met = true; uni.name = L.cleanName(d.uni.name) || L.NAMES[0]; }
   (d.blooms || []).forEach(i => { const b = blooms[i | 0]; if (b) { b.picked = true; b.grow = 0; } });
   if (d.buffs && +d.buffs.gallop > 0) buffs.gallop = Math.min(C.TEA_MAX, +d.buffs.gallop);
   if (d.flintDry > 0) flintDry = Math.min(C.FLINT_SURE - 1, d.flintDry | 0);
-  if (d.hp >= 0 && d.hp <= health.max) health.hp = d.hp > 0 ? d.hp | 0 : 1;
+  if (d.hp >= 0 && d.hp <= health.max) health.hp = d.hp > 0 ? Math.max(0.5, Math.round(d.hp * 2) / 2) : 1; // half hearts since toy 14
   (d.placed || []).forEach(q => {
     if (!islands[q.isl] || L.isSolid(islands[q.isl].g, q.c, q.r)) return;
     const p = placeItem(q.id, q.isl, q.c, q.r, false);
@@ -3129,7 +3319,7 @@ function start(d) {
   $('jobi').innerHTML = ICONS.axe;
   if (!introStart(d)) showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
   else camPos.copy(actor.pos).add(CAM_WALK), camLook.copy(actor.pos);
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), tips: Object.keys(told), quests: L.cloneQuests(quests), dex: L.dexSave(dex), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice() }, hp: health.hp,
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), tips: Object.keys(told), quests: L.cloneQuests(quests), dex: L.dexSave(dex), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice(), dur: Object.assign({}, kit.dur) }, hp: health.hp,
     uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined, cook: q.cook ? L.fireSave(q.cook) : undefined })),
     buffs: { gallop: Math.round(buffs.gallop * 10) / 10 }, flintDry, isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
@@ -3537,7 +3727,11 @@ function makeUnicorn() {
     const a = i / 7 * Math.PI * 2, f = mesh(bloomStarG, i % 2 ? P.bloom : P.starflower, { line: 0.14, cast: false });
     f.scale.setScalar(0.62); f.position.set(Math.sin(a) * 0.25, 0.04, Math.cos(a) * 0.25); f.rotation.y = a; crown.add(f);
   }
-  return { root, body, legs, neck, head, eyes, ears, horn, halo, mane, tail, seat, crown };
+  // toy 14: sockets (L.SOCKETS.unicorn), the same idea as yours: head (where the crown sits) and back, behind the
+  // seat, where the saddle bag will hang. Nothing goes in them yet.
+  const sockets = { head: new THREE.Group(), back: new THREE.Group() };
+  sockets.head.position.set(0, 0.25, 0.02); head.add(sockets.head); sockets.back.position.set(0, 1.32, -0.36); body.add(sockets.back);
+  return { root, body, legs, neck, head, eyes, ears, horn, halo, mane, tail, seat, crown, sockets };
 }
 const uni = Object.assign(makeUnicorn(), {
   met: false, name: '', pos: new THREE.Vector3(), yaw: 0, state: 'idle', // 'idle' | 'come' | 'ridden'
@@ -3901,7 +4095,7 @@ function closeSheet() {
 const closeCraft = closeSheet;
 const tabsEl = $('tabs');
 let craftTab = L.CATS[0].id;
-const tabReady = cat => L.recipesIn(cat).some(id => L.craftCheck(bar, kit, id) === 'ok');
+const tabReady = cat => L.recipesIn(cat).some(id => L.craftCheck(bar, kit, id) === 'ok' || L.fixCheck(bar, kit, id) === 'ok');
 function openCraft(b) {
   menuBench = b || benches[0];
   // open on the tab you used last if you can make something there, else the first tab where you can
@@ -3928,20 +4122,37 @@ function renderCraft() {
   const list = L.recipesIn(craftTab);
   list.forEach(id => {
     const it = L.CATALOG[id], why = L.craftCheck(bar, kit, id), card = document.createElement('div');
+    // toy 14: armor you own that's worn down turns its card into a Fix card, with the fix cost
+    const fx = why === 'owned' && it.fix ? L.fixCheck(bar, kit, id) : 'none', fixing = fx === 'ok' || fx === 'short';
     card.className = 'card'; card.dataset.id = id;
-    const cost = Object.keys(it.cost).map(k => { const n = L.countOf(bar, k); return `<span class="${n < it.cost[k] ? 'low' : ''}">${itemSvg(k)}${Math.min(n, it.cost[k])}/${it.cost[k]}</span>`; }).join('');
+    const costOf = c => Object.keys(c).map(k => { const n = L.countOf(bar, k); return `<span class="${n < c[k] ? 'low' : ''}">${itemSvg(k)}${Math.min(n, c[k])}/${c[k]}</span>`; }).join('');
+    const cost = costOf(fixing ? it.fix : it.cost);
     const n = L.countOf(bar, id), have = it.kind === 'place' && n ? ` · ${n} in your bar` : '';
-    card.innerHTML = `<div class="ic">${itemSvg(id)}</div><div class="tx"><div class="nm">${it.name}</div><div class="ds">${it.desc}${have}</div><div class="cost">${why === 'owned' ? '' : cost}</div></div>`;
+    const wear = L.durMax(id) && why === 'owned' ? (L.cracked(kit, id) ? ' · Cracked! Fix it' : ' · ' + L.durOf(kit, id) + ' of ' + L.durMax(id) + ' hits left') : '';
+    card.innerHTML = `<div class="ic">${itemSvg(id)}</div><div class="tx"><div class="nm">${it.name}</div><div class="ds">${it.desc}${have}${wear}</div><div class="cost">${why === 'owned' && !fixing ? '' : cost}</div></div>`;
     const btn = document.createElement('button');
-    btn.textContent = why === 'owned' ? (it.kind === 'wear' ? 'Wearing' : 'Have it') : why === 'full' ? 'Bar full' : 'Craft'; btn.disabled = why !== 'ok';
-    btn.setAttribute('aria-label', (why === 'owned' ? 'You already have ' : why === 'full' ? 'No room in your bar for ' : 'Craft ') + it.name);
+    btn.textContent = fixing ? 'Fix' : why === 'owned' ? (it.kind === 'wear' ? 'Wearing' : 'Have it') : why === 'full' ? 'Bar full' : 'Craft'; btn.disabled = fixing ? fx !== 'ok' : why !== 'ok';
+    btn.setAttribute('aria-label', fixing ? 'Fix ' + it.name : (why === 'owned' ? 'You already have ' : why === 'full' ? 'No room in your bar for ' : 'Craft ') + it.name);
     btn.addEventListener('click', () => craftItem(id));
     card.appendChild(btn); cardsEl.appendChild(card);
   });
   if (!list.length) cardsEl.innerHTML = '<div class="empty">Nothing here yet</div>';
   footEl.textContent = touchy ? '' : 'Press 1 to ' + Math.max(1, list.length) + ' to craft, left and right arrows for tabs. Esc to close';
 }
+// toy 14: mend worn armor (the same card and key as crafting it)
+function fixItem(id) {
+  const r = L.fix(bar, kit, id);
+  if (r !== 'ok') { Sfx.nope(); buzz(10); if (r === 'short') showHint('You need ' + C.SHELL_FIX + ' cracked shells to fix it. Crabs drop them, and they wash up at sunrise', 3); return r; }
+  const b = menuBench || benches[0], it = L.CATALOG[id];
+  renderBar(); renderArmor(); Sfx.craft(); buzz([14, 40, 14]); b.squash = 1;
+  for (let i = 0; i < 6; i++) spawn('star', b.x, L.HEIGHT.grass + 1.1, b.z, (Math.random() - 0.5) * 3, 3 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.7);
+  popText('Good as new!', new THREE.Vector3(b.x, L.HEIGHT.grass + 2.2, b.z), true);
+  showHint(it.name + ' is fixed: ' + L.durMax(id) + ' hits again', 3);
+  if (menuOpen) { renderCraft(); const c = cardsEl.querySelector(`[data-id="${id}"]`); if (c) c.classList.add('bump'); }
+  return r;
+}
 function craftItem(id) {
+  if (L.CATALOG[id] && L.CATALOG[id].fix && L.craftCheck(bar, kit, id) === 'owned') return fixItem(id);
   const r = L.craft(bar, kit, id);
   if (r !== 'ok') { Sfx.nope(); buzz(10); if (r === 'full') showHint('No room in your bar for that. Put something in a chest first', 2.6); return r; }
   const it = L.CATALOG[id], b = menuBench || benches[0];
@@ -3956,6 +4167,7 @@ function craftItem(id) {
   } else if (it.kind === 'tool') {
     showTool(); bumpGear();
     if (id === 'gloves') showHint('Claw gloves are on! They come out by themselves when you bonk a crab', 4);
+    else if (L.gearOf(id) === 'armor') { renderArmor(); showHint(it.name + ' is on! It takes ' + L.heartsText(L.ITEMS[id].block) + ' off every hit, and wears down. Fix it here with ' + C.SHELL_FIX + ' cracked shells', 5.5); }
     else showHint(it.name + ' is on. It comes out by itself when you walk up to a ' + (L.gearOf(id) === 'pick' ? 'rock' : 'tree'), 3.5);
   } else { sel = bar.findIndex(q => q && q.id === id); bumpBuild = true; }
   if (menuOpen) { renderCraft(); const c = cardsEl.querySelector(`[data-id="${id}"]`); if (c) c.classList.add('bump'); }
@@ -4118,7 +4330,7 @@ function eatSlot(i) {
   if (r.r === 'heal') {
     renderHearts(health.hp, health.hp - 1); Sfx.eat(); setTimeout(() => Sfx.heal(), 380); buzz([10, 40, 10]);
     hearts(actor.pos.x, actor.pos.y + 1.6, actor.pos.z, 2 + r.n * 2);
-    popText('+' + r.n + (r.n === 1 ? ' heart' : ' hearts'), at, true);
+    popText('+' + L.heartsText(r.n).replace('half a heart', '½ heart'), at, true);
   } else {
     Sfx.sip(); buzz([8, 30, 8]); showBuff(true);
     const u = actor.mode === 'ride' ? actor.pos : uni.pos;
@@ -4198,8 +4410,17 @@ function stepChests(dt) {
    stays where you fell, sparkling, for you to go back for. Gear is never lost. */
 const health = L.newHealth();
 const heartsEl = $('hearts'), hurtEl = $('hurt');
-// a full heart is pink; a lost one is an empty outline (dashed, pale), so the row always reads as 5 even slots
-const HEART = full => `<span class="h${full ? '' : ' off'}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.2C4.3 13.4 1.6 10 2.4 6.7 3.2 3.5 7.4 2.6 10 5.9 12.6 2.6 16.8 3.5 17.6 6.7 18.4 10 15.7 13.4 10 17.2Z" fill="${full ? '#ff4f9a' : '#f3ecf7'}" stroke="#4a2850" stroke-width="${full ? 2 : 1.6}" ${full ? '' : 'stroke-dasharray="2.4 1.8" '}stroke-linejoin="round"/>${full ? '<path d="M5.4 7.2C5.8 5.9 6.9 5.3 8 5.5" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>' : ''}</svg></span>`;
+// a full heart is pink; a lost one is an empty outline (dashed, pale), so the row always reads as 5 even slots.
+// toy 14: a half heart is the empty one with its left half filled pink (hearts go in half steps now).
+const HEART_D = 'M10 17.2C4.3 13.4 1.6 10 2.4 6.7 3.2 3.5 7.4 2.6 10 5.9 12.6 2.6 16.8 3.5 17.6 6.7 18.4 10 15.7 13.4 10 17.2Z';
+const HEART = f => {
+  const full = f >= 1, half = !full && f > 0;
+  const shine = '<path d="M5.4 7.2C5.8 5.9 6.9 5.3 8 5.5" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>';
+  const inner = full ? `<path d="${HEART_D}" fill="#ff4f9a" stroke="#4a2850" stroke-width="2" stroke-linejoin="round"/>${shine}`
+    : half ? `<path d="${HEART_D}" fill="#f3ecf7" stroke="none"/><path d="${HEART_D}" fill="#ff4f9a" clip-path="url(#hhalf)"/><path d="M10 5.9V17.2" stroke="#4a2850" stroke-width="1.4"/><path d="${HEART_D}" fill="none" stroke="#4a2850" stroke-width="2" stroke-linejoin="round"/>${shine}`
+    : `<path d="${HEART_D}" fill="#f3ecf7" stroke="#4a2850" stroke-width="1.6" stroke-dasharray="2.4 1.8" stroke-linejoin="round"/>`;
+  return `<span class="h${full ? '' : half ? ' half' : ' off'}"><svg viewBox="0 0 20 20" aria-hidden="true">${half ? '<defs><clipPath id="hhalf"><rect x="0" y="0" width="10" height="20"/></clipPath></defs>' : ''}${inner}</svg></span>`;
+};
 heartsEl.addEventListener('animationend', e => { if (e.target.classList) e.target.classList.remove('pop'); });
 let heartsShown = '', hurtFlash = 0, koT = -1, koMoved = false, koLost = 0;
 const koOn = () => koT >= 0;
@@ -4207,11 +4428,11 @@ function renderHearts(hp, popI) {
   const key = hp + '/' + health.max;
   if (key !== heartsShown) {
     heartsShown = key;
-    let h = ''; for (let i = 0; i < health.max; i++) h += HEART(i < hp);
+    let h = ''; for (let i = 0; i < health.max; i++) h += HEART(Math.max(0, Math.min(1, hp - i)));
     heartsEl.innerHTML = h; heartsEl.classList.toggle('low', hp <= 2);
-    heartsEl.setAttribute('aria-label', 'Hearts: ' + hp + ' of ' + health.max);
+    heartsEl.setAttribute('aria-label', 'Hearts: ' + String(hp).replace('.5', ' and a half') + ' of ' + health.max);
   }
-  if (popI >= 0) { const el = heartsEl.children[popI]; if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
+  if (popI >= 0) { const el = heartsEl.children[Math.ceil(popI)]; if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
 }
 function stepHealth(dt) {
   const threat = actor.mode === 'walk' && mobs.some(m => m.isl === actor.isl && m.on && m.s.hp > 0 && m.root.visible && m.mood !== 'calm');
@@ -4266,7 +4487,7 @@ function stepKo(dt) {
    Tap a tool in your bar to put it on (what was on goes to the bar); tap a gear slot to take it off. */
 const gearEl = $('gear'), gslotsEl = $('gslots'), gbarEl = $('gbar'), gfootEl = $('gearfoot'), gearB = $('gearb');
 $('gico').innerHTML = ICONS.gear;
-const EMPTY_LOOK = { axe: 'axe', pick: 'pick', weapon: 'gloves' };
+const EMPTY_LOOK = { axe: 'axe', pick: 'pick', weapon: 'gloves', armor: 'shellArmor' };
 function openGear() {
   if (menuOpen || actor.mode !== 'walk' || sleepOn() || koOn()) return;
   gearOpen = true; openSheet(gearEl); renderGear();
@@ -4283,13 +4504,15 @@ function renderGear() {
   }
   L.GEAR.forEach((g, i) => {
     const q = kit.gear[i], el = gslotsEl.children[i].firstElementChild;
-    el.innerHTML = q ? itemSvg(q.id) : itemSvg(EMPTY_LOOK[g.id]).replace('<svg ', '<svg class="ghost" ');
-    el.classList.toggle('empty', !q);
-    el.setAttribute('aria-label', g.name + ' slot: ' + (q ? L.nameOf(q.id) + ', tap to take it off' : 'empty' + (g.id === 'weapon' ? ', you bonk with your paws' : '')));
+    el.innerHTML = q ? itemSvg(q.id) + durHtml(q.id) : itemSvg(EMPTY_LOOK[g.id]).replace('<svg ', '<svg class="ghost" ');
+    el.classList.toggle('empty', !q); el.classList.toggle('cracked', !!q && L.cracked(kit, q.id));
+    el.setAttribute('aria-label', g.name + ' slot: ' + (q ? L.nameOf(q.id) + durText(q.id) + ', tap to take it off' : 'empty' + (g.id === 'weapon' ? ', you bonk with your paws' : g.id === 'armor' ? ', nothing takes the hits' : '')));
   });
   slotButtons(gbarEl, bar.length, i => equipFromBar(i), 'bar');
   bar.forEach((x, i) => fillSlot(gbarEl.children[i], x, 'Empty bar slot'));
-  gfootEl.textContent = (!kit.gear[L.gearIndex('weapon')] ? 'No weapon yet, so you bonk with your paws. 2 crab claws make claw gloves. ' : '') + (touchy ? 'Hold a stack to drag it' : 'Press 1 to 5 to put on a tool. Hold a stack to drag it. Esc to close');
+  const ar = L.armorOn(kit);
+  gfootEl.textContent = (!kit.gear[L.gearIndex('weapon')] ? 'No weapon yet, so you bonk with your paws. 2 crab claws make claw gloves. ' : '') +
+    (ar && L.cracked(kit, ar) ? 'Your ' + L.nameOf(ar).toLowerCase() + ' is cracked: ' + C.SHELL_FIX + ' cracked shells fix it at the workbench. ' : '') + (touchy ? 'Hold a stack to drag it' : 'Press 1 to 5 to put on a tool. Hold a stack to drag it. Esc to close');
 }
 function bumpGear() { gearB.classList.remove('bump'); void gearB.offsetWidth; gearB.classList.add('bump'); }
 function bumpWhere(name, i) { document.querySelectorAll(`.slot[data-list="${name}"][data-i="${i}"]`).forEach(el => { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }); }
@@ -4587,6 +4810,7 @@ const TIPS = [
   { k: 'phoneTip', when: () => hasPhone() && L.readyCount(quests) > 0, t: () => 'Task done! Open your Phone, top right, and tap the task to collect Horseshoes', s: 6 },
   { k: 'gearTip', when: () => told.felled, t: () => 'Your axe and pickaxe live in Gear, top right. They come out by themselves', s: 5 },
   { k: 'dragTip', when: () => bar.filter(Boolean).length >= 3, t: () => 'Hold a stack in your bar to lift it. Drag it to another slot, onto grass to drop it, or into the sea to toss it', s: 6.5 },
+  { k: 'armorIdea', when: () => actor.isl === 0 && !L.armorOn(kit) && L.craftCheck(bar, kit, 'shellArmor') === 'ok', t: () => 'You have the shells for armor! A whole shell and 4 cracked ones make crab shell armor at the workbench (Tools)', s: 5 },
   { k: 'craftTip', when: () => !told.crafted && actor.isl === 0 && L.RECIPES.some(id => L.craftCheck(bar, kit, id) === 'ok'), t: () => 'You have enough to make something! Visit the workbench by your start spot', s: 5 },
   { k: 'callTip', when: () => uni.met && actor.mode === 'walk' && actor.isl === 0 && Math.hypot(uni.pos.x - actor.pos.x, uni.pos.z - actor.pos.z) > 16, t: () => 'Far from ' + uniName() + '? Tap Call, bottom left, and ' + uniName() + ' comes to you', s: 5 },
   { k: 'leapTip0', when: () => uni.met && actor.mode === 'ride' && !told.leapt && (rideT += 1) > 25, t: () => 'The river in the south: ride straight at it and ' + uniName() + ' leaps across', s: 5 }
@@ -4744,7 +4968,7 @@ function dropStack(fromName, i, toName, j) {
   const r = L.dropOn(A, i, B, j, okFor(toName, j), okFor(fromName, i));
   if (r === 'no') {
     Sfx.nope(); buzz(10);
-    showHint(toName === 'gear' ? 'Only ' + (L.GEAR[j].id === 'axe' ? 'an axe' : 'a ' + L.GEAR[j].name.toLowerCase()) + ' goes in that slot' : 'Swap it with another tool, or drop it on an empty slot', 2.4);
+    showHint(toName === 'gear' ? 'Only ' + L.GEAR[j].only + ' goes in that slot' : 'Swap it with another tool, or drop it on an empty slot', 2.4);
     return r;
   }
   if (r === 'same' || r === 'none') return r;
@@ -5659,6 +5883,7 @@ window.__ui = { PLIGHTS, get lightSrc() { return lightSrc; }, stepLights, intro,
   get sel() { return sel; }, get chestOpen() { return chestOpen; }, get menuOpen() { return menuOpen; }, get voyage() { return voyage; }, get target() { return target; },
   set crabPause(v) { crabPause = v; }, set crabRand(f) { mobRand.crab = f; }, newDay, layoutPebble,
   bogs, get bogSaid() { return document.getElementById('bogsay').textContent; }, set bogOff(v) { mobOff.bog = v; }, set bogRand(f) { mobRand.bog = f; }, bonkBog, biteYou, bogWant, BOG,
+  hurtYou, set hitRand(f) { hitRand = f || Math.random; }, get lastHit() { return lastHit; }, dress, PIECES, renderArmor, fixItem, renderHearts,
   mobs, bonkMob, mobOff, get dex() { return dex; }, openDex, showDex, get dexOpen() { return dexOpen; }, get dexSel() { return dexSel; }, dexCam: () => dexCam, uniI: () => islands[uni.isl], board, get hop() { return hop; },
   openPause, startOver, setSound, Sfx, TIPS, get quests() { return quests; }, openPhone, showView, collect, stampGoal, quest, questAvail, get phoneOpen() { return phoneOpen; }, get phoneView() { return phoneView; }, get paused() { return paused; }, get wiping() { return wiping; }, told, get pip() { return pip; },
   set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree, blobs, clouds, cloudMat };

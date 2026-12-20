@@ -16,7 +16,7 @@ const frame=(n=1)=>{for(let i=0;i<n;i++){now+=16;const f=cb;cb=null;f(now);}};
 const key=(k,down)=>w.dispatchEvent(new w.KeyboardEvent(down?'keydown':'keyup',{key:k}));
 const tap=()=>{key(' ',true);key(' ',false);};
 const G=()=>ui.islands[A.isl].g;
-frame(2);ui.crabPause=true;ui.bogOff=true; // crabs get their own section below; Bogdogs have toy 12
+frame(2);ui.crabPause=true;ui.bogOff=true;ui.hitRand=()=>1; // no big pinches here (toy 14 tests those); crabs get their own section below; Bogdogs have toy 12
 ui.newsOff=true; // sunrise news (shells, saplings, glimmer rocks) gets its own section at the end
 ui.flintOff=true; // flint (toy 10) gets its own test
 ui.uni.meetT=-1e9; // your unicorn comes to say hi in its own section (19), at the end
@@ -118,7 +118,7 @@ const shown=()=>[...doc.querySelectorAll('#cards .card')].map(c=>c.dataset.id).j
 tabs[1].click();frame(2);assert.strictEqual(shown(),'fence,lamp,campfire','Outdoor tab: fence, lamp and campfire');assert(doc.querySelector('#tabs .tab.on').textContent==='Outdoor','tapped tab is on');
 doc.querySelectorAll('#tabs .tab')[2].click();frame(2);assert.strictEqual(shown(),'chest,bed','Home tab: chest and bed');
 key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'crown','right arrow: the Unicorn tab, with the flower crown');
-key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'axe2,gloves','right arrow wraps round to Tools');assert(ui.menuOpen,'arrows switch tabs, they do not close the sheet');
+key('ArrowRight',true);key('ArrowRight',false);frame(2);assert.strictEqual(shown(),'axe2,gloves,shellArmor','right arrow wraps round to Tools');assert(ui.menuOpen,'arrows switch tabs, they do not close the sheet');
 assert(doc.getElementById('bar').classList.contains('hide'),'bar hides behind the sheet');
 const btn=id=>{if(ui.craftTab!==L.CATALOG[id].cat)ui.setTab(L.CATALOG[id].cat);return doc.querySelector('#cards .card[data-id="'+id+'"] button');};
 // stock up so all three can be made (the toy run above already earned some)
@@ -337,7 +337,7 @@ const gb=doc.getElementById('gearb');assert(!gb.classList.contains('hide'),'Gear
 gb.dispatchEvent(new w.Event('pointerdown',{bubbles:true,cancelable:true}));frame(2);
 assert(ui.gearOpen&&!doc.getElementById('gear').classList.contains('hide'),'gear sheet opens');
 assert(doc.getElementById('hearts').classList.contains('hide')&&gb.classList.contains('hide'),'hearts and the Gear button step aside for the sheet');
-let gs=[...doc.querySelectorAll('#gslots .slot')];assert.strictEqual(gs.length,3,'three gear slots');
+let gs=[...doc.querySelectorAll('#gslots .slot')];assert.strictEqual(gs.length,4,'four gear slots (armor since toy 14)');
 assert(/Sturdy axe/.test(gs[0].getAttribute('aria-label'))&&/Pickaxe/.test(gs[1].getAttribute('aria-label'))&&/empty.*paws/.test(gs[2].getAttribute('aria-label')),'sturdy axe and pickaxe on, weapon empty');
 assert(/paws/.test(doc.getElementById('gearfoot').textContent),'says you bonk with your paws for now');
 ui.clearBar();ui.renderBar();

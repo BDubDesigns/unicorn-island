@@ -136,10 +136,10 @@ let kit=L.newKit();ok(L.axeHits(kit)===5,'starting axe: 5 hits');
 const t=L.newTree();ok(L.hitTree(t,L.axeHits(kit))==='hit');ok(L.hitTree(t,3)==='hit');ok(L.hitTree(t,3)==='fell');ok(L.logsOf(t)===C.LOGS,'always 3 logs');
 L.felled(t);ok(L.hitTree(t,3)==='none','no hit on stump');ok(!L.tickTree(t,C.REGROW-1,false));ok(!L.tickTree(t,2,true),'blocked');ok(L.tickTree(t,0.1,false)&&t.state==='up'&&t.hits===0,'regrow');
 // ---- catalog and crafting ----
-ok(L.RECIPES.length===8&&L.RECIPES.every(id=>L.CATALOG[id]),'eight recipes, all in the catalog');
+ok(L.RECIPES.length===9&&L.RECIPES.every(id=>L.CATALOG[id]),'nine recipes, all in the catalog');
 // workbench tabs: every recipe sits under exactly one tab, in recipe order
 ok(L.CATS.map(k=>k.id).join()==='tools,outdoor,home,unicorn','four tabs: tools, outdoor, home, unicorn');
-ok(L.recipesIn('tools').join()==='axe2,gloves'&&L.recipesIn('outdoor').join()==='fence,lamp,campfire'&&L.recipesIn('home').join()==='chest,bed'&&L.recipesIn('unicorn').join()==='crown','recipes sorted into tabs');
+ok(L.recipesIn('tools').join()==='axe2,gloves,shellArmor'&&L.recipesIn('outdoor').join()==='fence,lamp,campfire'&&L.recipesIn('home').join()==='chest,bed'&&L.recipesIn('unicorn').join()==='crown','recipes sorted into tabs');
 ok(L.CATS.reduce((n,k)=>n+L.recipesIn(k.id).length,0)===L.RECIPES.length,'none missing, none twice');
 L.CATALOG.mystery={name:'Mystery',kind:'place',block:1,cost:{wood:1},desc:'?'};L.RECIPES.push('mystery');
 ok(L.recipesIn('home').includes('mystery'),'an item with no tab lands in the Home tab');L.RECIPES.pop();delete L.CATALOG.mystery;
@@ -234,8 +234,8 @@ ok(HZ.marks.D.every(d=>hz.every(k=>Math.abs(k.c-d.c)+Math.abs(k.r-d.r)>C.CRAB_CA
  let anySap=false;for(let d=2;d<40;d++)if(L.morning(d,beach,open,fits,{trees:C.EXTRA_TREES}).sapling)anySap=true;ok(!anySap,'no more saplings once the island has its extra trees');
  ok(L.morning(7,beach,open,()=>false,{}).shells.length===0,'nothing goes where it does not fit');}
 // ---- gear: one slot per job, used by itself ----
-{const k=L.newKit();ok(L.GEAR.map(g=>g.id).join()==='axe,pick,weapon'&&k.gear.length===3,'three gear slots: axe, pickaxe, weapon');
- ok(L.equipped(k,'axe')==='axe'&&L.equipped(k,'pick')==='pick'&&L.equipped(k,'weapon')===null,'you start with an axe and a pickaxe on, no weapon');
+{const k=L.newKit();ok(L.GEAR.map(g=>g.id).join()==='axe,pick,weapon,armor'&&k.gear.length===4,'four gear slots: axe, pickaxe, weapon, armor (toy 14)');
+ ok(L.equipped(k,'axe')==='axe'&&L.equipped(k,'pick')==='pick'&&L.equipped(k,'weapon')===null&&L.equipped(k,'armor')===null,'you start with an axe and a pickaxe on, no weapon');
  ok(L.slotFor('tree')==='axe'&&L.slotFor('rock')==='pick'&&L.slotFor('crab')==='weapon','trees get the axe, rocks the pickaxe, crabs the weapon');
  ok(L.weaponDmg(k)===1&&C.CRAB_HP===3,'no weapon: paws bonk for 1, a crab takes 3');
  ok(['axe','axe2','pick','gloves'].every(id=>L.capOf(id)===1),'tools are one to a slot');

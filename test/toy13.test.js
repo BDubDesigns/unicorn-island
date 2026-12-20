@@ -87,7 +87,7 @@ $('pdex').click();assert(ui.dexOpen&&!$('pbest').classList.contains('hide')&&$('
 assert.strictEqual($('ptitle').textContent,'Bestiary');assert.strictEqual(ui.dexSel,'crab','opens on the new one');
 assert.strictEqual($('dexnm').textContent,'Clacker');assert(/sideways/.test($('dexds').textContent));
 assert.strictEqual($('dexmet').textContent,'1');assert.strictEqual($('dexbonk').textContent,'1');
-assert(doc.querySelectorAll('.dexfact').length===4&&/Not yet/.test($('dexfacts').textContent),'facts: '+$('dexfacts').textContent);
+assert(doc.querySelectorAll('.dexfact').length===5&&/Not yet/.test($('dexfacts').textContent),'facts: '+$('dexfacts').textContent);
 assert(ui.dex.crab.seen&&$('mdot').classList.contains('hide'),'looked at: the dot goes');
 const chips=[...doc.querySelectorAll('.dexchip')];assert.deepStrictEqual(chips.map(c=>c.textContent),['Clacker','???'],'Bogdog not met yet');
 const r0=renders;frame(10);assert(renders-r0>=20,'the model is drawn while it is open (as well as the island)');
