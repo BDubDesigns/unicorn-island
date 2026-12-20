@@ -180,9 +180,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .prow small{display:block;font-size:13px;font-weight:500;opacity:.75;line-height:1.15}
 .prow:active{transform:translateY(3px) scale(1.02,.95);box-shadow:0 1px 0 var(--ink)}
 .tog{flex:none;width:62px;height:34px;border-radius:18px;border:3px solid var(--ink);background:var(--lilac);position:relative;transition:background-color .2s}
-.tog::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);transition:transform .2s}
+/* toy 16: the knob is border-box (the * rule doesn't reach ::after), so 24px is its whole size: 2px gap all round inside the 56x28 track */
+.tog::after{content:'';box-sizing:border-box;position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);transition:transform .2s}
 .tog.on{background:var(--mint)}
-.tog.on::after{transform:translateX(27px)}
+.tog.on::after{transform:translateX(28px)}
 .big{display:block;width:100%;margin-top:12px;border:3px solid var(--ink);border-radius:18px 15px 19px 16px/16px 19px 15px 18px;background:var(--accent);color:#fff;font:700 20px Fredoka,system-ui,sans-serif;box-shadow:0 4px 0 var(--ink);padding:10px;cursor:pointer}
 .big.soft{background:var(--mint);color:var(--ink)}
 .big:active{transform:translateY(3px) scale(1.03,.94);box-shadow:0 1px 0 var(--ink)}
@@ -1780,6 +1781,24 @@ var L = (function () {
     return out;
   }
 
+  /* toy 16: saves. Every save carries v (the save format's version, SAVE_V) and at (when it was made, ms).
+     Saves from before toy 16 have neither: they count as version 15 and as made at time 0, so any newer save wins.
+     Saves come from three places (the app's hot snapshot, the phone's localStorage, the cloud db); the newest wins. */
+  var SAVE_V = 16;
+  function saveOk(d) { return !!d && typeof d === 'object' && !Array.isArray(d); }
+  function saveVer(d) { return saveOk(d) && d.v > 0 ? d.v | 0 : 15; }
+  function saveAt(d) { return saveOk(d) && +d.at > 0 ? +d.at : 0; }
+  // the newest of several saves (missing ones skipped); ties go to the earlier one in the list
+  function pickSave(list) {
+    var best = null;
+    (list || []).forEach(function (d) { if (!saveOk(d) || !Object.keys(d).length) return; if (!best || saveAt(d) > saveAt(best)) best = d; });
+    return best;
+  }
+  // a save as text, without its time stamp, so an unchanged game isn't written again
+  function saveKey(d) { var o = {}; for (var k in d) if (k !== 'at') o[k] = d[k]; return JSON.stringify(o); }
+  function stampSave(d, now) { var o = {}; for (var k in d) o[k] = d[k]; o.v = SAVE_V; o.at = now; return o; }
+  function readSave(text) { try { var d = JSON.parse(text); return saveOk(d) ? d : null; } catch (e) { return null; } }
+
   return { C: C, MAPS: MAPS, HEIGHT: HEIGHT, joyVec: joyVec, hitProg: hitProg,
     makeGrid: makeGrid, groundOf: groundOf, isSolid: isSolid, setSolid: setSolid, cellAt: cellAt, center: center,
     groundAt: groundAt, heightAt: heightAt, canStand: canStand, move: move, walkTile: walkTile, path: path,
@@ -1807,7 +1826,8 @@ var L = (function () {
     bonusLeft: bonusLeft, goalTier: goalTier, questEvent: questEvent, collectTask: collectTask, claimGoal: claimGoal, readyCount: readyCount, questsFrom: questsFrom, cloneQuests: cloneQuests,
     GUIDES: GUIDES, GUIDE_IDS: GUIDE_IDS, pickGuide: pickGuide, guideLine: guideLine, introFrom: introFrom, introSave: introSave,
     GAITS: GAITS, CASTAWAYS: CASTAWAYS, CAST_IDS: CAST_IDS, castLine: castLine, castGate: castGate, castNext: castNext, castLines: castLines, castQuest: castQuest,
-    castFrom: castFrom, castSave: castSave, castHere: castHere, questRecipes: questRecipes };
+    castFrom: castFrom, castSave: castSave, castHere: castHere, questRecipes: questRecipes,
+    SAVE_V: SAVE_V, saveVer: saveVer, saveAt: saveAt, pickSave: pickSave, saveKey: saveKey, stampSave: stampSave, readSave: readSave };
 })();
 if (typeof module !== 'undefined') module.exports = L;
 </script>
@@ -3338,6 +3358,7 @@ const told = {};
 let hintTimer = 0;
 // tips sit just under the whole top row (place and day pills, Horseshoes, Phone, Menu, Gear), never over it
 function placeHint() {
+  const je = document.getElementById('job'); if (je && !je.classList.contains('hide')) placeJob(); // toy 16: put the quest pill in its place first, so the tip clears it
   let b = 0;
   ['.hud', '#hsp', '#phoneb', '#menub', '#gearb', '#job'].forEach(q => { const el = document.querySelector(q); if (!el || el.classList.contains('hide')) return; const r = el.getBoundingClientRect(); if (r.height > 0) b = Math.max(b, r.bottom); });
   if (b > 0) hint.style.top = Math.round(b + 12) + 'px';
@@ -3481,14 +3502,17 @@ function start(d) {
   if (!introStart(d)) showHint(touchy ? 'Drag on the left side to walk' : 'WASD or arrows to walk');
   else camPos.copy(actor.pos).add(CAM_WALK), camLook.copy(actor.pos);
   castStart(d);
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), cast: L.castSave(cast), tips: Object.keys(told), quests: L.cloneQuests(quests), dex: L.dexSave(dex), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice(), dur: Object.assign({}, kit.dur) }, hp: health.hp,
+  // everything a save holds (toy 16: the same shape the hot snapshot always had, plus v and at when it's written)
+  saveData = () => wiping ? { opts: { sound: Sfx.on } } : ({ opts: { sound: Sfx.on }, intro: L.introSave(intro), cast: L.castSave(cast), tips: Object.keys(told), quests: L.cloneQuests(quests), dex: L.dexSave(dex), bar: L.cloneSlots(bar), kit: { gear: L.cloneSlots(kit.gear), wear: kit.wear.slice(), dur: Object.assign({}, kit.dur) }, hp: health.hp,
     uni: { met: uni.met, name: uni.name }, blooms: blooms.map((b, i) => b.picked ? i : -1).filter(i => i >= 0), placed: placed.map(q => ({ id: q.id, isl: q.isl, c: q.c, r: q.r, store: q.store ? L.cloneSlots(q.store) : undefined, cook: q.cook ? L.fireSave(q.cook) : undefined })),
     buffs: { gallop: Math.round(buffs.gallop * 10) / 10 }, flintDry, isl: actor.isl, day: clock.day, t: clock.t,
     grown: trees.filter(t => t.extra).map(t => ({ c: t.cell.c, r: t.cell.r, young: !!t.young })),
     glimmer: glimmer && glimmer.cell ? { c: glimmer.cell.c, r: glimmer.cell.r, left: glimmer.s.left } : null,
     finds: drops.filter(q => q.alive && q.find && !q.mag).map(q => ({ id: q.item, isl: q.isl, x: +q.x.toFixed(2), z: +q.z.toFixed(2) })),
     lost: drops.filter(q => q.alive && q.lost && !q.mag).slice(0, 60).map(q => ({ id: q.item, n: q.n || 1, isl: q.isl, x: +q.x.toFixed(2), z: +q.z.toFixed(2) })).concat(tosses.filter(q => !q.sea).map(q => ({ id: q.id, n: q.n, isl: q.isl, x: +q.to.x.toFixed(2), z: +q.to.z.toFixed(2) }))),
-    sea: seaLost.concat(tosses.filter(q => q.sea).map(q => ({ id: q.id, n: q.n }))) })); } catch (e) { }
+    sea: seaLost.concat(tosses.filter(q => q.sea).map(q => ({ id: q.id, n: q.n }))) });
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => saves.hold ? saves.held : L.stampSave(saveData(), wiping ? wipeAt : Date.now())); } catch (e) { }
+  startSaves();
   requestAnimationFrame(frame);
 }
 
@@ -4705,7 +4729,7 @@ $('gearx').addEventListener('click', () => closeSheet());
 /* ---------------- the pause menu: sound, tips again, start over ----------------
    The world stops while it's open. Start over saves an empty island, then reloads. */
 const menuB = $('menub'), pauseEl = $('pause'), pmain = $('pmain'), pconfirm = $('pconfirm');
-let paused = false, wiping = false;
+let paused = false, wiping = false, wipeAt = 0, saveData = () => ({});
 function setSound(on) { Sfx.setOn(on); $('ptog').classList.toggle('on', on); $('psound').setAttribute('aria-checked', on); }
 function openPause() {
   if (menuOpen || voyage || sleepOn() || koOn()) return;
@@ -4717,9 +4741,12 @@ function showConfirm(on) {
   if (on) $('pask').textContent = 'Start a brand new island? Your things, what you built' + (uni.met ? ', and ' + uni.name + "'s name" : '') + ' will all be gone.';
 }
 function startOver() {
-  if (wiping) return; wiping = true; Sfx.dawn(); buzz([20, 40, 20]);
+  if (wiping) return; wiping = true; wipeAt = Date.now(); Sfx.dawn(); buzz([20, 40, 20]);
   fadeEl.style.transition = 'opacity .6s'; fadeEl.style.opacity = 1;
-  setTimeout(() => { try { location.reload(); } catch (e) { } }, 900);
+  // toy 16: the fresh start is itself a save, stamped now, so the old island can't win the next boot
+  saves.hold = false; saveLocal(true);
+  const cloudDone = Promise.race([saveCloud(true), new Promise(r => setTimeout(r, 2500))]);
+  Promise.all([cloudDone, new Promise(r => setTimeout(r, 900))]).then(() => { try { location.reload(); } catch (e) { } });
   setTimeout(() => showHint('Close the game and open it again to see your new island', 8), 3000);
 }
 menuB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sfx.init(); openPause(); });
@@ -5937,13 +5964,18 @@ function besideYou() {
   }
   return { x: actor.pos.x - 1.6, z: actor.pos.z - 1.6 };
 }
-// you turn to whoever you're talking to; they turn toward you but never further than a little off the camera,
-// so you always see their face
-const GUIDE_TURN = 0.75;
+// you and whoever you're talking to turn to face each other, all the way (toy 16, Brandon: walk up behind someone
+// and they turn round to look at you; walking round them without talking still shows their back). Someone sitting
+// (the Emperor on his throne) stays put. The opening still lands Owliver north of you, so he faces the camera there.
+// Both of you also "cheat to camera" (Brandon, Dec 19), as stage actors do: face each other, but turned part of the way
+// toward the camera (yaw 0 faces it) so faces still read when you stand side by side. Only at the start of a talk:
+// once you walk, your facing follows the stick again, and castaways go back to their own moves.
+const CHEAT = 0.3, CHEAT_MAX = 0.6;
+function cheatCam(yaw) { const d = Math.atan2(Math.sin(-yaw), Math.cos(-yaw)); return yaw + Math.sign(d) * Math.min(Math.abs(d) * CHEAT, CHEAT_MAX); }
 function faceEachOther(n = gd) {
   const toYou = Math.atan2(actor.pos.x - n.pos.x, actor.pos.z - n.pos.z);
-  if (!n.sit) n.yaw = Math.max(-GUIDE_TURN, Math.min(GUIDE_TURN, toYou));
-  actor.yaw = Math.atan2(n.pos.x - actor.pos.x, n.pos.z - actor.pos.z);
+  if (!n.sit) n.yaw = cheatCam(toYou);
+  actor.yaw = cheatCam(Math.atan2(n.pos.x - actor.pos.x, n.pos.z - actor.pos.z));
 }
 // ---- speech bubbles: short lines that type themselves; tap to finish a line, tap again for the next ----
 function startTalk(lines, opts = {}) {
@@ -6017,8 +6049,11 @@ let pillKey = '';
 function setPill(icon, text, count) {
   const key = icon + '|' + text + '|' + count; if (key === pillKey) return; pillKey = key;
   $('jobi').innerHTML = ICONS[icon] || ITEM_SVG[icon] || ''; jobEl.querySelector('span').textContent = text; $('jobn').textContent = count;
-  jobEl.classList.remove('hide'); bumpEl(jobEl);
+  jobEl.classList.remove('hide'); placeJob(); bumpEl(jobEl);
+  if (!hint.classList.contains('off')) placeHint();
 }
+// the quest pill sits just under the place and day pills, wherever they wrap to
+function placeJob() { const hb = document.querySelector('.hud').getBoundingClientRect(); if (hb.height > 0) jobEl.style.top = Math.round(hb.bottom + 8) + 'px'; }
 function hidePill() { pillKey = ''; jobEl.classList.add('hide'); }
 function showJob(on) { if (on) { setPill('axe', 'Chop down a tree', '0/1'); $('jobn').textContent = '0/1'; } else hidePill(); }
 function introEvent(ev) {
@@ -6077,9 +6112,8 @@ function stepIntro(dt, tt) {
     }
   }
   if (intro.step === 'job' && jobFelled && !talkOn() && actor.isl === 0 && actor.mode === 'walk' && !menuOpen && !voyage && !sleepOn() && !koOn() && !swing.on) startReward();
-  if (!jobEl.classList.contains('hide') && (jobPlaceT -= dt) <= 0) {
-    jobPlaceT = 0.5; const hb = document.querySelector('.hud').getBoundingClientRect(); jobEl.style.top = Math.round(hb.bottom + 8) + 'px';
-  }
+  // twice a second: the top row can change size (fonts arriving, a pill showing), so the quest pill and any tip follow it
+  if ((jobPlaceT -= dt) <= 0) { jobPlaceT = 0.5; if (!jobEl.classList.contains('hide')) placeJob(); if (!hint.classList.contains('off')) placeHint(); }
   npcs.forEach(n => stepNpc(n, dt));
 }
 // one castaway's frame: move (fly, walk, belly-slide), then pose the body: its gait while moving, a little idle
@@ -6404,6 +6438,7 @@ let last = 0, dayShown = -1;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
+  stepSaves(now);
   if (document.hidden) return;
   if (paused) { stepHud(); stepDex(now / 1000, dt); renderer.render(scene, camera); return; }
   introT += dt;
@@ -6424,7 +6459,7 @@ function frame(now) {
   clouds.forEach((c, i) => { c.position.x += dt * (0.4 + i * 0.05); if (c.position.x > 60) c.position.x = -60; });
   renderer.render(scene, camera);
 }
-window.__ui = { npcs, npcOf, get cast() { return cast; }, huts, castArrive, chatCast, findHutSpot, findArriveSpot, stepCast, npcGo, makePenguin, CAST_WAIT, get castNews() { return castNews; }, set castOff(v) { castOff = v; }, set castRand(f) { castRand = f || Math.random; }, PLIGHTS, get lightSrc() { return lightSrc; }, stepLights, intro, gd, besideYou, GUIDE_TURN, get talk() { return talk; }, nextTalk, wakeUp, introAct, nearGuide, findWakeSpot, get jobFelled() { return jobFelled; }, hasPhone, openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
+window.__ui = { npcs, npcOf, get cast() { return cast; }, huts, castArrive, chatCast, findHutSpot, findArriveSpot, stepCast, npcGo, makePenguin, CAST_WAIT, get castNews() { return castNews; }, set castOff(v) { castOff = v; }, set castRand(f) { castRand = f || Math.random; }, PLIGHTS, get lightSrc() { return lightSrc; }, stepLights, intro, gd, besideYou, get talk() { return talk; }, nextTalk, wakeUp, introAct, nearGuide, findWakeSpot, get jobFelled() { return jobFelled; }, hasPhone, openCook, cookItem, lightNow: lightFireNow, logsNow, burnAll, eatSlot, buffs, stepFires, get fireOpen() { return fireOpen; }, get flintDry() { return flintDry; }, set flintDry(v) { flintDry = v; }, set flintOff(v) { flintOff = v; }, mineRock, nearFire,
   actor, trees, rocks, drops, swing, islands, boat, clock, bar, kit, benches, placed, build, doAction, L, doll, crabs, health,
   tossTo, tossKind, groundPoint, seaLost, screenOf, camera, get tosses() { return tosses; }, say,
   uni, blooms, streaks, callUni, mountUni, dismountUni, startMeet, nearBloom, placeUni, leapHere, get nameOpen() { return nameOpen; }, ISLAND_Z, CAM_RIDE,
@@ -6436,11 +6471,92 @@ window.__ui = { npcs, npcOf, get cast() { return cast; }, huts, castArrive, chat
   bogs, get bogSaid() { return document.getElementById('bogsay').textContent; }, set bogOff(v) { mobOff.bog = v; }, set bogRand(f) { mobRand.bog = f; }, bonkBog, biteYou, bogWant, BOG,
   hurtYou, set hitRand(f) { hitRand = f || Math.random; }, get lastHit() { return lastHit; }, dress, PIECES, renderArmor, fixItem, renderHearts,
   mobs, bonkMob, mobOff, get dex() { return dex; }, openDex, showDex, get dexOpen() { return dexOpen; }, get dexSel() { return dexSel; }, dexCam: () => dexCam, uniI: () => islands[uni.isl], board, get hop() { return hop; },
-  openPause, startOver, setSound, Sfx, TIPS, get quests() { return quests; }, openPhone, showView, collect, stampGoal, quest, questAvail, get phoneOpen() { return phoneOpen; }, get phoneView() { return phoneView; }, get paused() { return paused; }, get wiping() { return wiping; }, told, get pip() { return pip; },
+  openPause, startOver, setSound, Sfx, TIPS, get quests() { return quests; }, openPhone, showView, collect, stampGoal, quest, questAvail, get phoneOpen() { return phoneOpen; }, get phoneView() { return phoneView; }, get paused() { return paused; }, get wiping() { return wiping; }, get saves() { return saves; }, saveLocal, saveCloud, readLocal, get SAVE_KEY() { return SAVE_KEY; }, placeHint, placeJob, setPill, showHint, cheatCam, faceEachOther, told, get pip() { return pip; },
   set newsOff(v) { newsOff = v; }, setTab, get craftTab() { return craftTab; }, goSleep, get sleeping() { return sleepOn(); }, get glimmer() { return glimmer; }, get sky() { return skyNow; }, sun, hemi, addTree, blobs, clouds, cloudMat };
 
+/* ---------------- toy 16: real saves ----------------
+   The same save is kept in three places, and boot takes the newest (L.pickSave, by its `at` stamp):
+   - the Claude app's hot snapshot: carries a game across my updates while it's open (as before);
+   - this phone's localStorage: written every few seconds and whenever the game is hidden or closed;
+   - the cloud (the artifact's db, at data/users/<your id>/island, private to you): written every 30 seconds
+     and when the game is hidden, so it survives closing the app, clearing the browser and other devices.
+   Saves from before toy 16 (hot snapshot only, no `at`) load as before and are written to the other two at once.
+   Boot waits up to BOOT_WAIT seconds for the cloud's answer. If it answers later with a newer save than the one
+   that loaded, nothing is overwritten: the newer save is kept, saving stops for this visit, and a tip asks you
+   to reopen the game. Nothing is written to the cloud until the cloud has answered, so a slow start can't
+   overwrite a better save made on another visit. */
+const SAVE_KEY = 'unicorn-island-save', LOCAL_EVERY = 4, CLOUD_EVERY = 30, CLOUD_FIRST = 5, BOOT_WAIT = 6;
+const saves = { localKey: '', cloudKey: '', ref: null, cloudOk: false, busy: null, hold: false, held: null, loadedAt: 0, booted: false, nextLocal: 0, nextCloud: 0, clock0: 0 };
+function readLocal() { try { return L.readSave(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } }
+function writeLocal(d) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
+function saveLocal(force) {
+  if (saves.hold || !saves.booted) return false;
+  const d = saveData(), k = L.saveKey(d); if (!force && k === saves.localKey) return false;
+  if (writeLocal(L.stampSave(d, wiping ? wipeAt : Date.now()))) { saves.localKey = k; return true; }
+  return false;
+}
+// one cloud write at a time; a write asked for while one is running follows it
+function saveCloud(force) {
+  if (saves.hold || !saves.booted || !saves.cloudOk || !saves.ref) return Promise.resolve(false);
+  if (saves.busy) return saves.busy.then(() => saveCloud(force));
+  const d = saveData(), k = L.saveKey(d); if (!force && k === saves.cloudKey) return Promise.resolve(false);
+  saves.busy = saves.ref.set(L.stampSave(d, wiping ? wipeAt : Date.now()))
+    .then(() => { saves.cloudKey = k; return true; })
+    .catch(e => { if (e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'quota_exceeded' || e.code === 'not_granted')) saves.cloudOk = false; return false; })
+    .then(ok => { saves.busy = null; return ok; });
+  return saves.busy;
+}
+function saveAll() { saveLocal(); saveCloud(); }
+function startSaves() { saves.booted = true; saveLocal(true); }
+// called every frame with the frame's clock (ms), also while paused or hidden
+function stepSaves(now) {
+  if (!saves.booted) return;
+  if (!saves.clock0) { saves.clock0 = now; saves.nextLocal = now + LOCAL_EVERY * 1000; saves.nextCloud = now + CLOUD_FIRST * 1000; return; }
+  if (now >= saves.nextLocal) { saves.nextLocal = now + LOCAL_EVERY * 1000; saveLocal(); }
+  if (now >= saves.nextCloud) { saves.nextCloud = now + CLOUD_EVERY * 1000; saveCloud(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveAll(); });
+addEventListener('pagehide', saveAll);
+// the cloud's answer: calls back once with { ok, data } when the store has really answered (not a cached copy), or
+// { ok: false } if it can't be reached. ok means it's safe to write there from now on.
+function cloudConnect(done) {
+  let finished = false; const end = r => { if (finished) return; finished = true; done(r); };
+  (async () => {
+    const c = window.claude; if (!c || typeof c.use !== 'function') return end({ ok: false });
+    const [db, user] = await Promise.all([c.use('db'), c.use('user')]); if (!db || !user) return end({ ok: false });
+    const id = await user.id(); if (!id) return end({ ok: false });
+    const ref = db.doc('data/users/' + id + '/island'); saves.ref = ref;
+    let un = null;
+    un = ref.onSnapshot(sn => {
+      if (sn.metadata && sn.metadata.fromCache) return; // a copy from an earlier visit: wait for the real answer
+      if (un) { un(); un = null; }
+      end({ ok: true, data: sn.exists ? L.readSave(JSON.stringify(sn.data())) : null });
+    }, () => end({ ok: false }));
+    if (finished && un) { un(); un = null; }
+  })().catch(() => end({ ok: false }));
+}
+function boot(hotData) {
+  const local = readLocal();
+  let started = false, waitHint = 0;
+  const go = cloud => {
+    if (started) return; started = true; clearTimeout(waitHint); clearTimeout(giveUp); hideHint();
+    const d = L.pickSave([hotData, local, cloud]) || {};
+    saves.loadedAt = L.saveAt(d); start(d);
+  };
+  const late = r => { // the cloud answered after the game had started
+    if (!r.ok) return;
+    if (r.data && L.saveAt(r.data) > saves.loadedAt) {
+      saves.hold = true; saves.held = r.data; writeLocal(r.data);
+      showHint('Found a newer save of your island. Close the game and open it again to load it', 12);
+    } else saves.cloudOk = true;
+  };
+  const giveUp = setTimeout(() => go(null), BOOT_WAIT * 1000);
+  if (!window.claude || typeof window.claude.use !== 'function') { go(null); return; }
+  waitHint = setTimeout(() => showHint('Finding your island...'), 900);
+  cloudConnect(r => { if (started) return late(r); saves.cloudOk = r.ok; go(r.ok ? r.data : null); });
+}
 const hot = window.claude && window.claude.hot;
-if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 }
 </script>
 </body>

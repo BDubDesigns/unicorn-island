@@ -2,7 +2,7 @@
   "name": "unicorn-island",
   "private": true,
   "scripts": {
-    "test": "node test/logic.test.js index.html && node test/game.test.js index.html && node test/save.test.js index.html && node test/toy8.test.js index.html && node test/toy9.test.js index.html && node test/toy10.test.js index.html && node test/toy11.test.js index.html && node test/toy12.test.js index.html && node test/toy13.test.js index.html && node test/toy14.test.js index.html && node test/toy15.test.js index.html"
+    "test": "node test/logic.test.js index.html && node test/game.test.js index.html && node test/save.test.js index.html && node test/toy8.test.js index.html && node test/toy9.test.js index.html && node test/toy10.test.js index.html && node test/toy11.test.js index.html && node test/toy12.test.js index.html && node test/toy13.test.js index.html && node test/toy14.test.js index.html && node test/toy15.test.js index.html && node test/toy16.test.js index.html"
   },
   "devDependencies": {
     "jsdom": "24.1.3",
